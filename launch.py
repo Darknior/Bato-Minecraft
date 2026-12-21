@@ -4,8 +4,12 @@ root=Path(__file__).resolve().parent
 def run(mode,extra=()):
     if mode not in ('coop','solo','iris-coop'): raise ValueError(mode)
     game=root/mode
-    worlds=game/'saves' if mode=='iris-coop' else root/'worlds'
-    if (game/'saves').resolve()!=worlds or worlds.is_symlink(): raise RuntimeError('Dossier mondes inattendu')
+    worlds=root/'worlds'
+    target=worlds.resolve(strict=True)
+    if target not in (worlds,Path('/userdata/saves/minecraft/saves')) or not target.is_dir():
+        raise RuntimeError('Dossier mondes inattendu')
+    if (game/'saves').resolve(strict=True)!=target:
+        raise RuntimeError('Mondes non partagés')
     shared=root/'shared'
     java=root/'runtime/java/current/bin/java'
     args=shlex.split((root/'java.template').read_text())

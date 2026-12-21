@@ -2,7 +2,7 @@
 
 ## Jouer
 
-Dans Windows → SSD → Minecraft Lab, le menu de la bouteille démarre Java nativement via la directive ENV de autorun.cmd. Le port Minecraft d'origine conserve son installation. Le dossier de travail des scripts est drive_c/Minecraft. Les mondes de solo et de coop sont communs à cette bouteille via les liens relatifs saves → ../worlds. Aucun monde n'est transféré vers le port.
+Dans Windows → SSD → Minecraft Lab, le menu de la bouteille démarre Java nativement via la directive ENV de autorun.cmd. Le port Minecraft d'origine conserve son installation. Le dossier de travail des scripts est drive_c/Minecraft. Les trois modes utilisent saves → ../worlds. Sur Batocera, worlds pointe vers /userdata/saves/minecraft/saves, commun au port Thomsonite. Un dossier worlds local reste accepté sur une installation autonome. Sauvegarder le contenu réel avant de déplacer la bouteille.
 
 - Solo charge Iris, Complementary Unbound et Controlify. Le rendu utilise les textures Vanilla.
 - Coop locale charge Couchcraft Omega et Visual Brilliance. SELECT attribue une manette à J1. START permet de rejoindre la partie à J2, J3 et J4. Les deux modes utilisent Sodium et Fabric API.
