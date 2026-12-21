@@ -149,7 +149,7 @@ def show():
                 txt(101,y+29,'0'+str(i+1),22,'#245e55' if sel else '#94aabd',True)
                 txt(160,y+11,title,27,'#0e2931' if sel else '#ffffff',True)
                 txt(160,y+51,desc,17,'#21404a' if sel else '#b5c5d6')
-        txt(80,642,'↑ ↓   Choisir        A  /  Entrée   Valider        B  /  Échap   Retour' if info else '↑ ↓   Choisir        A  /  Entrée   Valider        B  /  Échap   Retour        HOTKEY + START   Quitter le jeu',19,'#e1e9ee')
+        txt(80,642,'↑ ↓   Choisir        A  /  Entrée   Valider        B  /  Échap   Retour' if info else '↑ ↓  Choisir    A  Valider    B  Retour    HOTKEY + SELECT  FPS / F3    HOTKEY + START  Quitter',19,'#e1e9ee')
         if popup:
             veil=p.Surface(canvas.get_size(),p.SRCALPHA);veil.fill((4,9,24,202));canvas.blit(veil,(0,0))
             action,items=popup

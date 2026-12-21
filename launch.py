@@ -24,6 +24,12 @@ def run(mode,extra=()):
         if k.startswith(('PROTON_','DXVK_','VKD3D_','UMU_','WINE_')) or k in ('LD_PRELOAD','LD_LIBRARY_PATH','JAVA_TOOL_OPTIONS','_JAVA_OPTIONS','JDK_JAVA_OPTIONS','SDL_JOYSTICK_DEVICE','SDL_AUDIODRIVER','SDL_VIDEODRIVER','PYTHONPATH'): env.pop(k)
     env.update(HOME=str(root/'home'),XDG_CONFIG_HOME=str(root/'home/.config'),XDG_CACHE_HOME=str(root/'home/.cache'),XDG_DATA_HOME=str(root/'home/.local/share'),SDL_VIDEO_DRIVER='x11',LANG='fr_FR.UTF-8')
     args += ['-Duser.home='+str(root/'home'),'-Djava.io.tmpdir='+str(root/'home/tmp'),'net.fabricmc.loader.impl.launch.knot.KnotClient','--username',name,'--uuid',player.hex,'--version','26.3','--gameDir',str(game),'--assetsDir',str(shared/'assets'),'--assetIndex','34','--accessToken','0','--versionType','release',*extra]
+    for card in Path('/sys/class/drm').glob('card[0-9]*'):
+        try:
+            if (card/'device/device').read_text().strip()=='0x7550' and (card/'device/vendor').read_text().strip()=='0x1002' and '-' not in card.name:
+                args.insert(0,'-Dcouchcraft.drmCard='+card.name)
+                break
+        except OSError:continue
     os.chdir(game)
     with (root/'logs'/(mode+'.log')).open('wb') as log:
         os.dup2(log.fileno(),1);os.dup2(log.fileno(),2)

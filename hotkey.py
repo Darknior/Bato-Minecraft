@@ -15,7 +15,7 @@ def mappings():
                     guid=bytes.fromhex(node.get('deviceGUID',''))
                     ids=tuple(int.from_bytes(guid[n:n+2],'little') for n in (0,4,8,12))
                     buttons={x.get('name'):int(x.get('code','-1')) for x in node.findall('input') if x.get('type')=='button'}
-                    pair=(buttons['hotkey'],buttons['start'])
+                    pair=(buttons['hotkey'],buttons['start'],buttons.get('select',E.BTN_SELECT))
                     if min(pair)>=0 and pair[0]!=pair[1]:
                         result.append((ids,node.get('deviceName'),pair))
                 except (KeyError,ValueError):continue
@@ -28,8 +28,8 @@ def buttons(d,configs):
     ident=tuple(getattr(d.info,k) for k in ('bustype','vendor','product','version'))
     for exact in (True,False):
         for ids,name,pair in configs:
-            if (ident==ids if exact else name==d.name) and keys.issuperset(pair):return pair
-    if {E.BTN_MODE,E.BTN_START}<=keys:return (E.BTN_MODE,E.BTN_START)
+            if (ident==ids if exact else name==d.name) and keys.issuperset(pair[:2]):return pair
+    if {E.BTN_MODE,E.BTN_START}<=keys:return (E.BTN_MODE,E.BTN_START,E.BTN_SELECT)
 
 class Chord:
     def __init__(self,pair):
@@ -43,6 +43,16 @@ class Chord:
             self.held.add(event.code)
             return len(self.held)==2
         return False
+
+def send_f3(pid):
+    # Never type into EmulationStation or a window belonging to another program.
+    try:
+        focus=subprocess.check_output(['xdotool','getwindowfocus','getwindowpid'],timeout=1)
+        if int(focus)==pid:
+            subprocess.run(['xdotool','key','--delay','40','F3'],check=True,timeout=2)
+            print('Hotkey+Select: F3',flush=True)
+    except (OSError,ValueError,subprocess.SubprocessError) as error:
+        print('Hotkey+Select:',error,flush=True)
 
 def wait_chord(game):
     configs=mappings()
@@ -61,19 +71,22 @@ def wait_chord(game):
                         d=evdev.InputDevice(path)
                         pair=buttons(d,configs)
                         if pair:
-                            pads[path]=(d,Chord(pair))
+                            fps=Chord((pair[0],pair[2])) if len(set(pair))==3 else None
+                            pads[path]=(d,Chord(pair[:2]),fps)
                             print('Hotkey+Start:',path,d.name,pair,flush=True)
                     except OSError:pass
                     finally:
                         if d and path not in pads:d.close()
-            for dev in select.select([d for d,_ in pads.values()],[],[],0.25)[0]:
+            for dev in select.select([d for d,_,_ in pads.values()],[],[],0.25)[0]:
                 try:
                     for e in dev.read():
-                        if pads[dev.path][1].feed(e):return True
+                        _,quit_chord,fps=pads[dev.path]
+                        if quit_chord.feed(e):return True
+                        if fps and fps.feed(e):send_f3(game.pid)
                 except BlockingIOError:pass
                 except OSError:pads.pop(dev.path)[0].close()
     finally:
-        for d,_ in pads.values():d.close()
+        for d,_,_ in pads.values():d.close()
     return False
 
 def window_close(pid):
