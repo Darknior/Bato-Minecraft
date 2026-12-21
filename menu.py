@@ -107,11 +107,15 @@ def show():
             if k in pending:ask('install',{k:pending[k]})
             elif k in failed:notice='Source inaccessible • relancez la vérification'
             else:notice=up.COMP[k][0]+' est à jour'
+    experimental=(root/'iris-coop/READY').is_file()
+    modes=['solo','coop']+(['iris-coop'] if experimental else [])
     def entries():
-        return [('Solo avec Iris','Complementary Unbound  '+current['shader']+'    /    Manette ou clavier / souris'),
-                ('Coop locale','Omega '+current['couchcraft_omega']+'    /    SELECT : curseur J1    •    START : rejoindre'),
-                ('Versions et mises à jour',notice[:58] or 'Composants installés'),
-                ('Quitter','Retour à EmulationStation')]
+        rows=[('Solo avec Iris','Complementary Unbound  '+current['shader']+'    /    Manette ou clavier / souris'),
+              ('Coop locale','Visual Brilliance    /    SELECT : J1    •    START : rejoindre')]
+        if experimental:
+            rows.append(('Coop Iris  •  Expérimental','Complementary Unbound    /    2 – 4 joueurs    /    Monde de test'))
+        return rows+[('Versions et mises à jour',notice[:58] or 'Composants installés'),
+                     ('Quitter','Retour à EmulationStation')]
     idx=0; info=False; pads={}; axes={};clock=p.time.Clock()
     for j in range(p.joystick.get_count()):
         pad=p.joystick.Joystick(j);pads[pad.get_instance_id()]=pad
@@ -140,7 +144,7 @@ def show():
             txt(78,57,'JAVA EDITION    /    26.3',19,'#9de6cb',True)
             txt(73,83,'Minecraft Lab',63,bold=True)
             for i,(title,desc) in enumerate(entries()):
-                y=188+102*i;sel=idx==i
+                y=168+92*i if experimental else 188+102*i;sel=idx==i
                 p.draw.rect(canvas,'#a5f2d4' if sel else '#1a293f',(78,y,658,90),border_radius=9)
                 txt(101,y+29,'0'+str(i+1),22,'#245e55' if sel else '#94aabd',True)
                 txt(160,y+11,title,27,'#0e2931' if sel else '#ffffff',True)
@@ -213,9 +217,9 @@ def show():
                 elif move:row=(row+move)%(4+len(keys))
                 elif ok:choose()
             elif back:return None
-            elif move:idx=(idx+move)%4
-            elif idx==2:info=True
-            else:return ('solo','coop',None,None)[idx]
+            elif move:idx=(idx+move)%len(entries())
+            elif idx==len(modes):info=True
+            else:return modes[idx] if idx<len(modes) else None
             draw()
 
 def main():

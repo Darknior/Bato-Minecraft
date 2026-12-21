@@ -2,9 +2,10 @@ from pathlib import Path
 import os,sys,shlex,json,hashlib,fcntl
 root=Path(__file__).resolve().parent
 def run(mode,extra=()):
-    if mode not in ('coop','solo'): raise ValueError(mode)
+    if mode not in ('coop','solo','iris-coop'): raise ValueError(mode)
     game=root/mode
-    if (game/'saves').resolve()!=root/'worlds' or (root/'worlds').is_symlink(): raise RuntimeError('Dossier mondes inattendu')
+    worlds=game/'saves' if mode=='iris-coop' else root/'worlds'
+    if (game/'saves').resolve()!=worlds or worlds.is_symlink(): raise RuntimeError('Dossier mondes inattendu')
     shared=root/'shared'
     java=root/'runtime/java/current/bin/java'
     args=shlex.split((root/'java.template').read_text())
@@ -25,7 +26,7 @@ def run(mode,extra=()):
         import subprocess
         env.setdefault("WAYLAND_DISPLAY","wayland-0")
         try:
-            action="hide" if mode=="coop" and any(Path("/dev/input").glob("js*")) else "show"
+            action="hide" if mode in ("coop","iris-coop") and any(Path("/dev/input").glob("js*")) else "show"
             rc=subprocess.run(["/usr/bin/batocera-mouse",action],env=env,timeout=3).returncode
             print("Batocera pointer:",action,rc,flush=True)
         except (OSError,subprocess.TimeoutExpired) as e:
