@@ -1,0 +1,45 @@
+--- a/ChunkBuilderMeshingTask.java
++++ b/ChunkBuilderMeshingTask.java
+@@ -53,6 +53,7 @@
+  * array allocations, they are pooled to ensure that the garbage collector doesn't become overloaded.
+  */
+ public class ChunkBuilderMeshingTask extends ChunkBuilderTask<ChunkBuildOutput> {
++    private final SharedTerrain.Scope scope = SharedTerrain.scope();
+     private final ChunkRenderContext renderContext;
+     private final SortBehavior sortBehavior;
+     private final boolean forceSort;
+@@ -70,6 +71,15 @@
+ 
+     @Override
+     public ChunkBuildOutput execute(ChunkBuildContext buildContext, CancellationToken cancellationToken) {
++        var visibleSlices = DefaultChunkRenderer.getVisibleFaces(
++                (int) this.absoluteCameraPos.x(), (int) this.absoluteCameraPos.y(), (int) this.absoluteCameraPos.z(),
++                this.section.getChunkX(), this.section.getChunkY(), this.section.getChunkZ());
++        var probe = SharedTerrain.lookup(scope, renderContext, visibleSlices, sortBehavior, this.absoluteCameraPos);
++        if (probe != null && probe.hit()) {
++            var data = this.sortBehavior == SortBehavior.OFF ? null :
++                    net.caffeinemc.mods.sodium.client.render.chunk.translucent_sorting.data.NoData.forNoTranslucent(section.getPosition());
++            return new ChunkBuildOutput(section, submitTime, data, probe.info(), probe.restore(), blockingTask, chunkCaptureTime);
++        }
+         ProfilerFiller profiler = Profiler.get();
+         BuiltSectionInfo.Builder renderData = new BuiltSectionInfo.Builder();
+         DirectionalVisGraph occluder = new DirectionalVisGraph();
+@@ -216,9 +226,7 @@
+         profiler.popPush("meshing");
+ 
+         Map<TerrainRenderPass, BuiltSectionMeshParts> meshes = new Reference2ReferenceOpenHashMap<>();
+-        var visibleSlices = DefaultChunkRenderer.getVisibleFaces(
+-                (int) this.absoluteCameraPos.x(), (int) this.absoluteCameraPos.y(), (int) this.absoluteCameraPos.z(),
+-                this.section.getChunkX(), this.section.getChunkY(), this.section.getChunkZ());
++
+ 
+         if (translucentData != null && translucentData.meshesWereModified()) {
+             meshes.put(DefaultTerrainRenderPasses.TRANSLUCENT, buffers.createModifiedTranslucentMesh(translucentData.getUpdatedQuads()));
+@@ -272,6 +280,7 @@
+ 
+         profiler.pop();
+ 
++        if (probe != null) probe.finish(output);
+         return output;
+     }
+ 
