@@ -71,7 +71,7 @@ rejoining in reverse order and loading profiles without a saved value.
 
 ## Integration measurements
 
-Tested on Batocera with the packaged overlays from CouchcraftOmega
+Tested on Batocera with the packaged overlays from CouchcraftOmegaIris
 753217f, Sodium 0.9.4 and the lab Iris build. The virtual display ran
 Vulkan at 1080p, 60 Hz with VSync and Complementary Unbound HIGH.
 Automated joins were 18 seconds apart in copies of the same world.

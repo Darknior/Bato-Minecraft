@@ -16,7 +16,7 @@ def show():
     p.display.init()
     p.font.init()
     p.joystick.init()
-    p.display.set_caption('Minecraft Lab')
+    p.display.set_caption('Bato Minecraft')
     screen = p.display.set_mode((0, 0), p.FULLSCREEN)
     p.mouse.set_visible(False)
     canvas = p.Surface((1280, 720))
@@ -130,7 +130,7 @@ def show():
         }.get(busy, notice)
         if page == 'main':
             txt(80, 82, 'JAVA EDITION    /    BATOCERA', 19, '#9de6cb', True)
-            txt(75, 109, 'Minecraft Lab', 61, bold=True)
+            txt(75, 109, 'Bato Minecraft', 61, bold=True)
             for i, (label, note) in enumerate(data):
                 y = 223 + 108 * i
                 sel = row == i

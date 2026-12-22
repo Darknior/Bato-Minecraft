@@ -6,12 +6,12 @@ from packaging.version import Version
 from packaging.specifiers import SpecifierSet
 
 ROOT = Path(__file__).resolve().parent
-LAB = 'minecraft-lab-batocera'
+LAB = 'Bato-Minecraft'
 COMP = {
     'minecraft': ('Minecraft', LAB, r'minecraft-(.+)\.json'),
     'fabricloader': ('Fabric Loader', LAB, r'fabric-loader-(.+)\.zip'),
     'fabric-api': ('Fabric API', LAB, r'fabric-api-(.+)\.jar'),
-    'couchcraft_omega': ('Couchcraft Omega', 'CouchcraftOmega', r'couchcraft[-_]omega-(.+)\.jar'),
+    'couchcraft_omega': ('CouchcraftOmegaIris', 'CouchcraftOmegaIris', r'couchcraft[-_]omega-(.+)\.jar'),
     'sodium': ('Sodium', LAB, r'sodium(?:-fabric)?-(.+)\.jar'),
     'iris': ('Iris', 'Iris', r'iris(?:-fabric)?-(.+)\.jar'),
     'shader': ('Complementary Unbound', LAB, r'ComplementaryUnbound_r(.+)\.zip'),

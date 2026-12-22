@@ -1,18 +1,20 @@
-# Minecraft Lab · Batocera Ports
+# Bato Minecraft · Batocera Ports
 
-[Omega with Iris](https://github.com/Darknior/CouchcraftOmega) · [Iris](https://github.com/Darknior/Iris) · [Benchmark data](docs/benchmarks/README.md) · [Experimental shadows](https://github.com/Darknior/minecraft-lab-batocera/tree/codex/terrain-shadows/docs/benchmarks)
+[CouchcraftOmegaIris](https://github.com/Darknior/CouchcraftOmegaIris) · [Iris](https://github.com/Darknior/Iris) · [Benchmark data](docs/benchmarks/README.md) · [Experimental shadows](https://github.com/Darknior/Bato-Minecraft/tree/codex/terrain-shadows/docs/benchmarks)
 
-Minecraft Lab starts one native Java installation for one to four local players. Select **Lancer Minecraft** and open a world. Use SELECT to assign player one and START to join. HOTKEY + SELECT cycles F3. HOTKEY + START requests a normal shutdown. Independent shadows remain enabled.
+Bato Minecraft starts one native Java installation for one to four local players. Select **Lancer Minecraft** and open a world. Use SELECT to assign player one and START to join. HOTKEY + SELECT cycles F3. HOTKEY + START requests a normal shutdown. Independent shadows remain enabled.
 
 ![Launcher background](background.png)
 
-## Lab 0.1.0
+## Bato Minecraft 0.1.1
 
-[Download the Ports launcher](https://github.com/Darknior/minecraft-lab-batocera/releases/tag/lab-v0.1.0). This archive updates an existing Lab installation. Back up the launcher, then extract into Ports including the hidden directory. If .minecraft-lab is a symbolic link, copy the contents into its target. Keep the existing runtime, game data and profiles.
+[Download the Ports launcher](https://github.com/Darknior/Bato-Minecraft/releases/tag/v0.1.1). This archive updates an existing Lab installation. Back up the launcher, then extract into Ports including the hidden directory. If .bato-minecraft is a symbolic link, copy the contents into its target. Keep the existing runtime, game data and profiles.
+
+For 0.1.0 installations, rename the hidden .minecraft-lab directory or link to .bato-minecraft before installation. Replace the old Minecraft Lab.sh entry with Bato Minecraft.sh. Keep your existing worlds.
 
 ## Layout
 
-Install `Minecraft Lab.sh` under Ports. Its sibling `.minecraft-lab` can be a directory or a link to the installation on the SSD. The script starts menu.py. Keep launch.py, updates.py, hotkey.py, background.png and java.template beside it in the installation. Use an existing licensed Minecraft installation. This repository contains no game, JRE, profiles or worlds.
+Install `Bato Minecraft.sh` under Ports. Its sibling `.bato-minecraft` can be a directory or a link to the installation on the SSD. The script starts menu.py. Keep launch.py, updates.py, hotkey.py, background.png and java.template beside it in the installation. Use an existing licensed Minecraft installation. This repository contains no game, JRE, profiles or worlds.
 
 - `base.json` selects minecraft and fabricloader versions. The launcher builds the classpath from their metadata.
 - `shared/versions/<version>` holds the Minecraft JAR, JSON and Linux libraries. The assets live in shared/assets.
@@ -28,12 +30,12 @@ Only releases published by Darknior are listed. Source branches and tags alone c
 
 | Repository | Release asset |
 | --- | --- |
-| CouchcraftOmega | couchcraft-omega-VERSION.jar |
+| CouchcraftOmegaIris | couchcraft-omega-VERSION.jar |
 | Iris | iris-VERSION.jar |
-| minecraft-lab-batocera | sodium-fabric-VERSION.jar or fabric-api-VERSION.jar |
-| minecraft-lab-batocera | ComplementaryUnbound_rVERSION.zip |
-| minecraft-lab-batocera | fabric-loader-VERSION.zip containing loader.json and its libraries/ tree |
-| minecraft-lab-batocera | minecraft-VERSION.json matching the official release manifest byte for byte |
+| Bato-Minecraft | sodium-fabric-VERSION.jar or fabric-api-VERSION.jar |
+| Bato-Minecraft | ComplementaryUnbound_rVERSION.zip |
+| Bato-Minecraft | fabric-loader-VERSION.zip containing loader.json and its libraries/ tree |
+| Bato-Minecraft | minecraft-VERSION.json matching the official release manifest byte for byte |
 
 Only distribute assets with permission. Minecraft binaries, libraries and assets come from Mojang after checking the selected metadata against its official manifest. Java is checked separately and remains locally managed. Changing Minecraft creates a local world backup. Restoring a game version does not downgrade worlds. Restore an appropriate copy separately before opening a newer save in an older game.
 

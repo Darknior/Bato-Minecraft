@@ -1,11 +1,11 @@
 # Coop Iris expérimentale pour Minecraft Java 26.3
 
-Dépôts voisins de minecraft-lab-batocera
+Dépôts voisins de Bato-Minecraft
 
-- CouchcraftOmega, branche codex/adaptive-views, 7d0d1cf (Omega 0.2.0)
+- CouchcraftOmegaIris, branche codex/adaptive-views, 7d0d1cf (Omega 0.2.0)
 - Iris, branche codex/adaptive-views, 3da1567 (Iris 1.12.3)
 
-Depuis un dossier de travail vide, préparer shared/ avec les JAR du client et ses bibliothèques du profil actif, original/omega.jar et original/iris.jar avec les versions Fabric de référence, et annotations.jar (JetBrains 26.0.2). Lancer `bash /chemin/vers/minecraft-lab-batocera/tools/iris/build.sh` avec JDK 27 et Python 3. Ce prototype remplace les classes compilées pour Java 25 dans deux copies des JAR de référence. Utiliser uniquement la paire ainsi produite. Aucune publication automatique.
+Depuis un dossier de travail vide, préparer shared/ avec les JAR du client et ses bibliothèques du profil actif, original/omega.jar et original/iris.jar avec les versions Fabric de référence, et annotations.jar (JetBrains 26.0.2). Lancer `bash /chemin/vers/Bato-Minecraft/tools/iris/build.sh` avec JDK 27 et Python 3. Ce prototype remplace les classes compilées pour Java 25 dans deux copies des JAR de référence. Utiliser uniquement la paire ainsi produite. Aucune publication automatique.
 
 Le mode unique de Ports utilise game/saves et les textures vanilla. Terminer la compilation avec [tools/f3](../f3/README.md).
 

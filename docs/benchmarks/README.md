@@ -1,4 +1,4 @@
-# Minecraft Lab performance evidence
+# Bato Minecraft performance evidence
 
 ![Four-player terrain comparison](terrain.png)
 

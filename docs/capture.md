@@ -2,7 +2,7 @@
 
 Keep recordings unchaptered unless the user explicitly requests chapters.
 
-For every future Minecraft Lab gameplay recording, start Batocera recording
+For every future Bato Minecraft gameplay recording, start Batocera recording
 just before J1 enters the world. Include J1 loading, each profile selection,
 J2–J4 joining and all terrain ramps in one continuous video. Count the
 two full minutes of simultaneous movement separately, after J4 has loaded.

@@ -2,7 +2,7 @@ set -eu
 g="$(cd "$(dirname "$0")/../../.." && pwd)"
 tools="$(cd "$(dirname "$0")" && pwd)"
 test ! -e out
-c=$g/CouchcraftOmega/src/main/java/dev/couchcraft
+c=$g/CouchcraftOmegaIris/src/main/java/dev/couchcraft
 i=$g/Iris/common/src/main/java/net/irisshaders/iris
 cp="$(find -H shared -name '*.jar' | paste -sd:):original/iris.jar:original/omega.jar:annotations.jar"
 mkdir -p out/{cc,ir}
