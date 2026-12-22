@@ -1,5 +1,7 @@
 # Four-player TV benchmark
 
+Keep recordings unchaptered unless the user explicitly requests chapters.
+
 For every future Minecraft Lab gameplay recording, start Batocera recording
 just before J1 enters the world. Include J1 loading, each profile selection,
 J2–J4 joining and all terrain ramps in one continuous video. Count the
