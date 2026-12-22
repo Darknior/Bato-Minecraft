@@ -1,4 +1,17 @@
-# Minecraft Lab pour Batocera
+# Minecraft Lab for Batocera
+
+**[Couchcraft Omega with Iris](https://github.com/Darknior/CouchcraftOmega)** · [Multi-view Iris](https://github.com/Darknior/Iris) · [Benchmark data and graphs](docs/benchmarks/README.md)
+
+This repository contains the Batocera launcher, build tools and [Sodium terrain patch](tools/sodium/README.md) for the four-player fork. Minecraft, player worlds and shader packs are distributed separately. The launcher expects an existing installation. For the history of the project, see [Couchcraft](https://github.com/zortos293/Couchcraft) and [Couchcraft Omega](https://github.com/Vasissualiyp/CouchcraftOmega).
+
+![Four-player terrain benchmarks](docs/benchmarks/terrain.png)
+
+The [experimental shadow branch](https://github.com/Darknior/minecraft-lab-batocera/tree/codex/terrain-shadows/docs/benchmarks) records why we kept independent shadows. The short stress test fell from 53.19 to 44.24 FPS.
+
+## Utilisation sur Batocera
+
+Le mode Coop Iris utilise les versions adaptées de Couchcraft Omega et d’Iris. Le partage de géométrie concerne uniquement le calcul de certaines sections opaques. Chaque joueur conserve ses propres ombres.
+
 
 ## Jouer
 
