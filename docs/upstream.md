@@ -153,3 +153,5 @@ Rebuild Iris first, then apply the F3 overlays as described in tools/f3.
 With the game closed, restore all three jars from
 `drive_c/Minecraft/backups/before-adaptive-views/` to their corresponding
 locations under `drive_c/Minecraft/` to roll back.
+
+[Performance evidence and graphs](docs/benchmarks/README.md)

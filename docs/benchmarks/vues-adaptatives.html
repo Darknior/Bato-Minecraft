@@ -1,0 +1,32 @@
+<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Minecraft Lab • Connexion locale</title>
+<style>
+*{box-sizing:border-box}body{background:#101923;color:#edf4fd;max-width:980px;margin:4vh auto;padding:0 4%;font:16px/1.5 system-ui}h1{font-size:clamp(23px,4vw,36px);line-height:1.2;margin:.4em 0}p,small,footer{color:#bacbda}header{color:#88ead8;font-size:.81em;letter-spacing:2px;font-weight:bold}nav{display:flex;gap:6px;flex-wrap:wrap;margin:24px 0 15px}button{background:#223248;color:inherit;border:0;border-radius:7px;padding:10px 18px;font:inherit;cursor:pointer}button[aria-pressed=true]{color:#10202c;background:#91efd6;font-weight:bold}figure{background:#152436;border-radius:14px;padding:15px;margin:0}svg{width:100%;height:auto}text{fill:#bbd1e5;font:14px system-ui}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th,td{text-align:right;padding:10px 5px;border-bottom:1px solid #314258}th{font-size:13px;color:#c0d0dd}td:first-child,th:first-child{text-align:left}footer{font-size:.86em;margin:20px 0}b{color:#fff}@media(max-width:600px){table{font-size:12px}th{font-size:11px}button{font-size:13px;padding:8px}figure{padding:5px}}
+</style>
+<header>BATOCERA &nbsp; / &nbsp; MINECRAFT LAB &nbsp; / &nbsp; 26.3</header>
+<h1>Coop Iris · Arrivées en écran partagé</h1>
+<p>Cadence de l’image complète, en FPS. Chaque point représente une seconde depuis l’ouverture du choix de profil. La connexion est demandée après 2,2 secondes.</p>
+<nav><button>Arrivée de J2</button><button>Arrivée de J3</button><button>Arrivée de J4</button></nav>
+<figure><svg id="chart" viewBox="0 0 780 300" role="img" aria-label="Évolution des FPS par seconde"></svg>
+<table><thead><tr><th>Essai</th><th>6 s après validation</th><th>Images &gt; 50 ms</th><th>10–18 s</th><th>Image la plus lente</th></tr></thead><tbody id="results"></tbody></table></figure>
+<p id="note"></p>
+<footer><b>Conditions.</b> Batocera, RX 9070 XT, écran virtuel 1080p 60 Hz, Vulkan, Iris et Complementary Unbound HIGH. Portée et simulation à 32 chunks. Joueurs immobiles sur des copies du même monde avec un J4 neuf. Une mesure par variante avec profilage Java actif.<br><br><b>Lecture.</b> Chaque arrivée dure 18 secondes, sélection du profil comprise. Les deux versions expérimentales préparent Iris pendant cette sélection. La dernière réserve au moins deux travailleurs par vue sur cette machine et tient compte du temps CPU en attente. Le temps de la pire image baisse pour les trois arrivées. Les pauses plus courtes restent parfois plus nombreuses, surtout à J3.</footer>
+<script>
+const data=[[{"y": [61, 61, 44, 37, 34, 47, 49, 50, 62, 61, 62, 61, 62, 61, 61, 61, 61, 61], "peak": 156, "join": 43.5, "slow": 3}, {"y": [61, 60, 41, 32, 31, 27, 28, 41, 49, 61, 62, 62, 61, 62, 61, 39, 29, 30], "peak": 139, "join": 32.833333333333336, "slow": 6}, {"y": [30, 30, 27, 29, 27, 28, 29, 27, 29, 28, 30, 30, 30, 30, 30, 30, 30, 30], "peak": 104, "join": 27.833333333333332, "slow": 8}], [{"y": [59, 61, 47, 38, 46, 43, 47, 57, 61, 62, 62, 60, 61, 61, 60, 61, 61, 61], "peak": 94, "join": 46.166666666666664, "slow": 5}, {"y": [60, 61, 45, 35, 34, 37, 42, 39, 47, 58, 59, 64, 61, 61, 61, 36, 30, 30], "peak": 82, "join": 38.0, "slow": 8}, {"y": [29, 30, 29, 30, 30, 29, 29, 28, 27, 30, 30, 30, 30, 30, 30, 30, 30, 30], "peak": 73, "join": 29.166666666666668, "slow": 7}], [{"y": [59, 61, 43, 37, 36, 45, 40, 54, 62, 61, 62, 62, 61, 61, 60, 61, 61, 61], "peak": 82, "join": 42.666666666666664, "slow": 5}, {"y": [61, 60, 45, 29, 24, 29, 31, 39, 39, 41, 56, 61, 63, 62, 61, 42, 30, 30], "peak": 65, "join": 31.833333333333332, "slow": 14}, {"y": [29, 30, 29, 29, 27, 29, 29, 28, 29, 28, 30, 30, 30, 30, 30, 30, 30, 30], "peak": 79, "join": 28.5, "slow": 9}]];
+const labels=['Avant · portée progressive','Essai · tâches envoyées','Installé · tâches et attente'];
+const colors=['#ff9b80','#80d7ff','#91efd6','#ebbcff','#ffe38b'];
+function draw(j){
+ document.querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',j===i));
+ let svg='',html='';
+ for(let y=0;y<=60;y+=15){let h=262-y*3.9;svg+='<path stroke="#354860" d="M43 '+h+'H757"/><text x="8" y="'+(h+5)+'">'+y+'</text>'}
+ for(let i=0;i<18;i++)svg+='<text x="'+(51+i*41)+'" y="286" text-anchor="middle">'+(i+1)+'</text>';
+ data.forEach((s,i)=>{const a=s[j],c=colors[i],avg=(l,r)=>(a.y.slice(l,r).reduce((x,y)=>x+y,0)/(r-l)).toFixed(1).replace('.',',');
+ const pts=a.y.map((y,t)=>[51+t*41,262-y*3.9]);
+ svg+='<polyline stroke="'+c+'" stroke-width="2.6" fill="none" points="'+pts.join(' ')+'"/>';
+ pts.forEach(([x,y],k)=>svg+='<circle cx="'+x+'" cy="'+y+'" r="3.5" fill="'+c+'"><title>'+labels[i]+' · '+(k+1)+' s · '+a.y[k]+' FPS</title></circle>');
+ html+='<tr><td style="color:'+c+'">'+labels[i]+'</td><td>'+a.join.toFixed(1).replace('.',',')+'</td><td>'+a.slow+'</td><td>'+avg(10,18)+'</td><td>'+a.peak+' ms</td></tr>'});
+ document.getElementById('chart').innerHTML=svg;document.getElementById('results').innerHTML=html;
+ document.getElementById('note').textContent='Les FPS sont ceux de l’écran complet. La dernière colonne indique la plus longue image sur les 18 secondes.';
+}
+document.querySelectorAll('button').forEach((b,i)=>b.onclick=()=>draw(i));draw(1);
+</script></html>
