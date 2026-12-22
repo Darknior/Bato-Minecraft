@@ -1,4 +1,5 @@
 from pathlib import Path
+import xml.etree.ElementTree as ET
 import os, sys, fcntl, traceback
 from launch import root, run
 
@@ -7,6 +8,49 @@ os.chdir(root)
 import updates as up
 from threading import Thread
 from queue import Queue
+
+
+ES = Path("/usr/share/emulationstation/resources/help")
+SETTINGS = Path("/userdata/system/configs/emulationstation/es_settings.cfg")
+ROOTS = (Path("/userdata/themes"), Path("/usr/share/emulationstation/themes"))
+KEYS = {"a":"A", "b":"B", "updown":"UpDown", "leftright":"LeftRight",
+        "select":"Select", "start":"Start", "button_hotkey":"Hotkey",
+        "key_enter":"KeyEnter", "key_escape":"KeyEscape", "key_f3":"KeyF3",
+        "key_up":"KeyUp", "key_down":"KeyDown", "key_left":"KeyLeft", "key_right":"KeyRight"}
+
+
+def artwork():
+    settings = {x.get("name"):x.get("value") for x in ET.parse(SETTINGS).iter("string")}
+    name = settings["ThemeSet"]
+    if name in (".","..") or Path(name).name != name:
+        return {}
+    root = next((p/name for p in ROOTS if (p/name).is_dir()), None)
+    if not root:
+        return {}
+    subset = next((v for k,v in settings.items() if k and k.lower().endswith(".helpsystem")), "")
+    main = root/"theme.xml"
+    files = [main]
+    if subset and Path(subset).name == subset:
+        files.insert(0,root/"config/help"/(subset+".xml"))
+    result = {}
+    for file in files:
+        if not file.is_file():
+            continue
+        xml = ET.parse(file)
+        for key, suffix in KEYS.items():
+            value = xml.findtext(".//helpsystem/icon"+suffix)
+            if value:
+                path = (ES/value[7:] if value.startswith(":/help/") else file.parent/value).resolve()
+                if (path.is_relative_to(root.resolve()) or path.is_relative_to(ES)) and path.is_file():
+                    result.setdefault(key,path)
+    # Animatics-DX's default colored style only sets a tint. Use its Xbox artwork.
+    for key in KEYS:
+        for folder in (root/"art/icons/keyboard",root/"art/icons/xboxlegacy",root/"art/icons",root/"icons"):
+            for ext in (".png",".svg"):
+                path = folder/(key+ext)
+                if path.is_file():
+                    result.setdefault(key,path)
+    return result
 
 
 def show():
@@ -33,6 +77,54 @@ def show():
             f = '/usr/share/fonts/dejavu/DejaVuSans' + ('-Bold' if bold else '') + '.ttf'
             fonts[n, bold] = p.font.Font(f if Path(f).exists() else None, n)
         canvas.blit(fonts[n, bold].render(s, True, color), (x, y))
+
+    try:
+        theme = artwork()
+    except (OSError, KeyError, ValueError, ET.ParseError, TypeError):
+        theme = {}
+
+    def icon(key, label):
+        path = theme.get(key)
+        if path and path.parent.name == "xboxlegacy" and key in ("a", "b") and path.stem == key:
+            path = path.with_stem("b" if key == "a" else "a")
+        for src in (path, ES / (key + ".svg"), ES / ("dpad_" + key + ".svg")):
+            if src and src.is_file():
+                try:
+                    raw = p.image.load(str(src)).convert_alpha()
+                    box = raw.get_rect().fit((0, 0, 48, 25))
+                    return p.transform.smoothscale(raw, box.size)
+                except (p.error, OSError, ValueError):
+                    pass
+        glyph = keyfont.render(label, True, "#102036")
+        cap = p.Surface((max(24, glyph.get_width()+12), 23), p.SRCALPHA)
+        p.draw.rect(cap, "#8298ad", cap.get_rect(), border_radius=5)
+        p.draw.rect(cap, "#eff6fc", (0, 0, cap.get_width(), 20), border_radius=5)
+        cap.blit(glyph, glyph.get_rect(center=(cap.get_width()//2, 10)))
+        return cap
+
+    keypath = Path('/usr/share/fonts/dejavu/DejaVuSans-Bold.ttf')
+    keyfont = p.font.Font(str(keypath) if keypath.exists() else None, 14)
+    labels = dict(a="A", b="B", button_hotkey="HK", select="Select", start="Start",
+                  updown="↕", leftright="↔", key_up="↑", key_down="↓", key_left="←",
+                  key_right="→", key_enter="Entrée", key_escape="Échap", key_f3="F3")
+    icons = {key: icon(key, label) for key, label in labels.items()}
+
+    def legend(x, y, *parts, color="#e1e9ee"):
+        for part in parts:
+            if part in icons:
+                img = icons[part]
+                canvas.blit(img, img.get_rect(midleft=(x, y)))
+                x += img.get_width() + 7
+            else:
+                txt(x, y-11, part, 18, color)
+                x += fonts[18, False].size(part)[0] + 8
+
+    def controls(y, dialog=False):
+        x = 195 if dialog else 80
+        arrows = ("leftright", "/", "key_left", "key_right") if dialog else ("updown", "/", "key_up", "key_down")
+        legend(x, y, *arrows, "Choisir")
+        legend(x+244, y, "a", "/", "key_enter", "Confirmer" if dialog else "Valider")
+        legend(x+491, y, "b", "/", "key_escape", "Annuler" if dialog else "Retour")
 
     current = up.installed()
     auto_file = root / 'updates-disabled'
@@ -137,7 +229,8 @@ def show():
                 p.draw.rect(canvas, '#a5f2d4' if sel else '#1a293f', (78, y, 678, 91), border_radius=9)
                 txt(102, y + 13, label, 27, '#0e2931' if sel else '#ffffff', True)
                 txt(103, y + 53, (msg if i == 1 and msg else note)[:60], 17, '#21404a' if sel else '#b5c5d6')
-            txt(80, 601, 'HOTKEY + SELECT    FPS / F3             HOTKEY + START    Quitter', 17, '#9de6cb')
+            legend(80, 608, "button_hotkey", "+", "select", "/", "key_f3", "FPS", color="#9de6cb")
+            legend(324, 608, "button_hotkey", "+", "start", "Quitter", color="#9de6cb")
         else:
             p.draw.rect(canvas, '#152539', (64, 38, 1152, 582), border_radius=12)
             title = 'Mises à jour' if page == 'updates' else up.COMP[selected][0]
@@ -157,8 +250,7 @@ def show():
             txt(
                 100, 567, msg[:100] or ('Choisir un composant pour voir ses versions.' if page == 'updates' else
                                         'Choisir une version pour vérifier sa compatibilité.'), 17, '#ffd7a3')
-        txt(80, 646, '↑ ↓   Choisir             A  /  Entrée   Valider             B  /  Échap   Retour', 19,
-            '#e1e9ee')
+        controls(658)
         if prepared:
             item, _, issues = prepared
             shade = p.Surface(canvas.get_size(), p.SRCALPHA)
@@ -175,7 +267,7 @@ def show():
                 195, 394, 'Copie des mondes avant le changement. Un retour de version ne convertit pas les mondes.'
                 if selected == 'minecraft' else 'Sauvegarde locale de la version actuelle avant remplacement.', 17,
                 '#c4d6e8')
-            txt(195, 425, "← →   Choisir     ·     A   Confirmer     ·     B   Annuler", 16, "#9de6cb")
+            controls(434, True)
             for n, label in enumerate(
                 ('ANNULER', 'FORCER' if issues else 'RESTAURER' if 'local' in item else 'INSTALLER')):
                 x = 195 + n * 448

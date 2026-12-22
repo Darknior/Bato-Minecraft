@@ -6,9 +6,9 @@ Bato Minecraft starts one native Java installation for one to four local players
 
 ![Launcher background](background.png)
 
-## Bato Minecraft 0.1.1
+## Bato Minecraft 0.1.2
 
-[Download the Ports launcher](https://github.com/Darknior/Bato-Minecraft/releases/tag/v0.1.1). This archive updates an existing Lab installation. Back up the launcher, then extract into Ports including the hidden directory. If .bato-minecraft is a symbolic link, copy the contents into its target. Keep the existing runtime, game data and profiles.
+[Download the Ports launcher](https://github.com/Darknior/Bato-Minecraft/releases/tag/v0.1.2). This archive updates an existing Lab installation. Back up the launcher, then extract into Ports including the hidden directory. If .bato-minecraft is a symbolic link, copy the contents into its target. Keep the existing runtime, game data and profiles.
 
 For 0.1.0 installations, rename the hidden .minecraft-lab directory or link to .bato-minecraft before installation. Replace the old Minecraft Lab.sh entry with Bato Minecraft.sh. Keep your existing worlds.
 
