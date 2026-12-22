@@ -17,7 +17,7 @@ for profile in ('coop','iris-coop','solo'):
         data.update(classes)
         name='couchcraft.mixins.json'
         mix=json.loads(data[name])
-        for key in ("KeyboardHandlerMixin","DebugScreenOverlayMixin","DebugCrosshairMixin","ProfileFovMixin"):
+        for key in ("KeyboardHandlerMixin","DebugScreenOverlayMixin","DebugCrosshairMixin","ProfileFovMixin","IrisViewReloadMixin","SodiumBuilderMixin","SodiumQueueMixin","ViewCountMixin"):
             if key not in mix["client"]:mix["client"].append(key)
         lang="assets/couchcraft/lang/fr_fr.json"
         data[lang]=json.dumps({**json.loads(data.get(lang,"{}")),**json.loads((Path(sys.argv[1])/lang).read_text())})

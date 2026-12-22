@@ -9,3 +9,11 @@ Pour revenir en arrière, fermer le jeu puis restaurer les fichiers de backups/b
 En coop, le diagnostic complet et le viseur F3 sont réservés au premier joueur par défaut. Activer « Diagnostic par joueur » dans les paramètres de Couchcraft pour les afficher dans toutes les vues. Le réglage debugPerPlayer est enregistré dans config/couchcraft.json pour chaque mode coop. Le compteur compact reste unique dans les deux cas.
 
 Le curseur Champ de vision de Minecraft utilise une valeur par profil invité (30 à 110 degrés) dans config/couchcraft-profiles.json. Chaque profil sans valeur hérite du champ de vision de l’hôte à sa première connexion. J1 conserve le réglage de options.txt. Les modes coop et iris-coop conservent leurs listes de profils distinctes. Le code de la branche codex/profile-fov remplace codex/compact-f3 pour les compilations intégrant ce réglage.
+
+## Performances de la coop
+
+Utiliser la branche codex/coop-performance de CouchcraftOmega. Les deux JAR d’Omega contiennent les extensions pour Sodium 0.9.4. La version avec Iris utilise également les appels locaux de reconstruction pour une vue invitée dans la même dimension. Vérifier les signatures de ChunkBuilder, ChunkJobQueue et des deux appels Iris avant chaque montée de version.
+
+Le nombre de tâches concurrentes par vue suit la capacité choisie par Sodium divisée par le nombre de vues, arrondie au plus proche et avec un minimum de un. Les autres travailleurs attendent sans retenir de tâche. Le journal indique « active terrain workers per view » à chaque changement. Les lignes « Started 10 worker threads » comptent aussi les travailleurs en attente. L’affichage, la simulation et les shaders sont inchangés.
+
+Pour revenir à la version précédente, jeu fermé, restaurer uniquement les deux JAR sous backups/before-coop-performance dans les mêmes chemins relatifs. Cette opération conserve les profils et les mondes.
