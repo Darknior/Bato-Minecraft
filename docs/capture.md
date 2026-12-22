@@ -17,3 +17,15 @@ Use the actual output GPU for hardware encoding. On the tested machine the
 RX 9070 XT drove the TV and automatic detection initially picked the iGPU.
 Verify device mapping on each boot. Preserve system recording settings.
 The previous tv2 script starts too late and must not be used unchanged.
+
+### Avoid the idle cap during synthetic input
+
+Couchcraft.handleControllerJoins calls Minecraft's onInputReceived for
+active pads. Direct ClientInput injection skips this path. While a test
+driver is actively walking, report its input to the frame limiter just
+like the pad handler does. Leave real idle behavior and options untouched.
+Log getFramerateLimit(), getThrottleReason() and the actual presentation
+mode for each phase. Reject active-play benchmarks showing SHORT_AFK
+(30 FPS after 60 seconds) or LONG_AFK (10 FPS after 600 seconds).
+The earlier two TV walks did not log this flag and are not reliable
+measurements of maximum four-player throughput.
