@@ -158,17 +158,53 @@ def catalog(repo):
     return items
 
 
+MANIFEST = 'https://piston-meta.mojang.com/mc/game/version_manifest_v2.json'
+
+
+def minecraft_catalog():
+    manifest = json.loads(fetch(MANIFEST, 8 * MiB))
+    latest = manifest['latest']['release']
+    items = []
+    for ref in manifest['versions']:
+        if ref['type'] != 'release' or ref['id'] not in (latest, '26.3'):
+            continue
+        v = version_id(ref['id'])
+        items.append(dict(key='minecraft', version=v, tag=v, preview=False,
+                          mojang=True, url=ref['url'], digest=ref['sha1']))
+    require(any(x['version'] == latest for x in items), 'Version Mojang absente')
+    return sorted(items, key=lambda x: x['version'] != latest)
+
+
+def client_ready(v):
+    folder = ROOT / 'shared/versions' / v
+    try:
+        meta = read(folder / (v + '.json'))
+        jar = folder / (v + '.jar')
+        with jar.open('rb') as f:
+            if hashlib.file_digest(f, 'sha1').hexdigest() != meta['downloads']['client']['sha1']:
+                return False
+        index = ROOT / 'shared/assets/indexes' / (meta['assetIndex']['id'] + '.json')
+        return (meta['id'] == v and index.is_file() and all(
+            under(folder / 'libraries', lib['downloads']['artifact']['path']).is_file()
+            for lib in meta['libraries'] if allowed(lib)))
+    except (OSError, KeyError, TypeError, ValueError):
+        return False
+
+
 def check():
     result = {k: [] for k in COMP}
     failed = set()
-    with futures.ThreadPoolExecutor(max_workers=3) as pool:
+    with futures.ThreadPoolExecutor(max_workers=4) as pool:
         jobs = {repo: pool.submit(catalog, repo) for repo in {v[1] for v in COMP.values()}}
+        jobs['Mojang'] = pool.submit(minecraft_catalog)
         for repo, job in jobs.items():
             try:
                 for item in job.result():
-                    result[item['key']].append(item)
+                    if repo == 'Mojang' or item['key'] != 'minecraft':
+                        result[item['key']].append(item)
             except Exception as e:
-                failed.update(k for k, v in COMP.items() if v[1] == repo)
+                if repo == 'Mojang': failed.add('minecraft')
+                else: failed.update(k for k, v in COMP.items() if v[1] == repo and k != 'minecraft')
                 log(f'{repo} {e!r}')
     return result, failed
 
@@ -226,6 +262,13 @@ def compatibility(k, v, raw=None):
                     verb = ' requiert ' if field == 'depends' else ' exclut '
                     issues.append(m['id'] + verb + dep + ' ' + str(rule))
     if k == 'minecraft' and raw:
+        loader_path = ROOT / 'shared/loaders' / ids['fabricloader'] / 'loader.json'
+        if loader_path.is_file():
+            target = read(loader_path).get('inheritsFrom')
+            if target and target != v:
+                issues.append('Profil Fabric prévu pour Minecraft ' + target)
+        if v != '26.3':
+            issues.append('Version non testée avec CouchcraftOmegaIris et Iris')
         need = json.loads(raw)['javaVersion']['majorVersion']
         if int(ids['java'].split('.')[0]) < need: issues.append('Java ' + str(need) + ' requis')
     if k in ('iris', 'couchcraft_omega', 'sodium') and raw:
@@ -363,6 +406,8 @@ def prepare(item):
         elif k == 'shader': data = saved[f'game/shaderpacks/ComplementaryUnbound_r{v}.zip']
         elif k == 'minecraft': data = (ROOT / f'shared/versions/{v}/{v}.json').read_bytes()
         else: data = None
+    elif k == 'minecraft' and item.get('mojang'):
+        data = official(item['url'], 'piston-meta.mojang.com', item['digest'], 8 * MiB)
     else: data = download(item)
     if k == 'minecraft':
         meta = json.loads(data)
@@ -388,13 +433,13 @@ def official(url, host, digest, limit):
 
 
 def minecraft(v, data, report=None):
-    manifest = json.loads(fetch('https://piston-meta.mojang.com/mc/game/version_manifest_v2.json', 8 * MiB))
+    manifest = json.loads(fetch(MANIFEST, 8 * MiB))
     ref = next((x for x in manifest['versions'] if x['id'] == v and x['type'] == 'release'), None)
     require(ref and hashlib.sha1(data).hexdigest() == ref['sha1'], 'Manifeste différent de Mojang')
     meta = json.loads(data)
     shared = ROOT / 'shared'
     dst = under(shared / 'versions', v)
-    if dst.exists():
+    if dst.exists() and client_ready(v):
         require(json.loads(data) == read(dst / (v + '.json')), 'Version déjà installée différente')
         return
     index = meta['assetIndex']
@@ -431,7 +476,18 @@ def minecraft(v, data, report=None):
             info = lib['downloads']['artifact']
             atomic(under(folder / 'libraries', info['path']),
                    official(info['url'], 'libraries.minecraft.net', info['sha1'], 150 * MiB))
-        folder.rename(dst)
+        if dst.exists():
+            backup = ROOT / 'backups'
+            backup.mkdir(exist_ok=True)
+            old = Path(tempfile.mkdtemp(prefix='client-', dir=backup)) / v
+            dst.rename(old)
+            try:
+                folder.rename(dst)
+            except OSError:
+                old.rename(dst)
+                raise
+        else:
+            folder.rename(dst)
 
 
 def loader(v, data):

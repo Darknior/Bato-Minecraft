@@ -152,6 +152,13 @@ class Updates(unittest.TestCase):
         self.assertEqual(u.apply(ready)['fabricloader'], '0.21')
         self.assertEqual(u.apply(u.prepare(u.history('fabricloader')[0]))['fabricloader'], '0.20.1')
 
+    def test_mojang_stable_only(self):
+        versions = [dict(id=v, type=t, url='url', sha1='abc') for v, t in [
+            ('26.5', 'snapshot'), ('26.4.1', 'release'), ('26.3', 'release')]]
+        manifest = dict(latest={'release':'26.4.1'}, versions=versions)
+        with patch.object(u, 'fetch', return_value=json.dumps(manifest)):
+            self.assertEqual([x['version'] for x in u.minecraft_catalog()], ['26.4.1', '26.3'])
+
     def test_game(self):
         jar = archive({'version.json': {'id': '26.4'}})
         index = json.dumps({'objects': {}}).encode()
@@ -171,8 +178,18 @@ class Updates(unittest.TestCase):
         manifest = json.dumps({
             'versions': [dict(id='26.4', type='release', sha1=hashlib.sha1(raw).hexdigest())]
         }).encode()
+        with self.assertRaisesRegex(ValueError, 'Confirmation'):
+            u.apply(ready)
+        self.assertEqual(u.base()[0], '26.3')
         with patch.object(u, 'fetch', side_effect=[manifest, index, jar]):
             self.assertEqual(u.apply(ready, True)['minecraft'], '26.4')
+        self.assertTrue(u.client_ready('26.4'))
+        client = self.root / 'shared/versions/26.4/26.4.jar'
+        client.write_bytes(b'broken')
+        self.assertFalse(u.client_ready('26.4'))
+        with patch.object(u, 'fetch', side_effect=[manifest, index, jar]):
+            u.minecraft('26.4', raw)
+        self.assertTrue(u.client_ready('26.4'))
         self.assertEqual(u.apply(u.prepare(u.history('minecraft')[0]))['minecraft'], '26.3')
         self.assertEqual(
             next((self.root / 'backups').glob('worlds-*/saves/original/level.dat')).read_bytes(), b'original')

@@ -5,16 +5,45 @@ import updates
 root = Path(__file__).resolve().parent
 
 
+def default_worlds(root):
+    try:
+        from batocera_common.paths import SAVES
+    except ImportError:
+        if not Path('/usr/bin/batocera-evmapy').exists():
+            return root / 'worlds'
+        SAVES = Path('/userdata/saves')
+    return SAVES / 'ports' / 'bato-minecraft'
+
+
+def setup_worlds(root):
+    local = root / 'worlds'
+    target = default_worlds(root)
+    if not local.exists() and not local.is_symlink():
+        target.mkdir(parents=True, exist_ok=True)
+        if target != local:
+            local.symlink_to(target, target_is_directory=True)
+    saves = root / 'game/saves'
+    if not saves.exists() and not saves.is_symlink():
+        saves.symlink_to('../worlds', target_is_directory=True)
+    check_worlds(root)
+
+
+def check_worlds(root):
+    worlds = root / 'worlds'
+    target = worlds.resolve(strict=True)
+    if worlds.is_symlink() and worlds.readlink() != default_worlds(root):
+        # Keep existing Batocera save links usable without moving player data.
+        if default_worlds(root) == worlds or not target.is_relative_to(default_worlds(root).parents[1].resolve()):
+            raise RuntimeError('Dossier mondes inattendu')
+    if not target.is_dir() or (root / 'game/saves').resolve(strict=True) != target:
+        raise RuntimeError('Mondes non partagés')
+
+
 def run(extra=()):
     game = root / 'game'
     mc, loader = updates.base()
     metadata, classpath = updates.classpath(mc, loader)
-    worlds = root / 'worlds'
-    target = worlds.resolve(strict=True)
-    if target not in (worlds, Path('/userdata/saves/minecraft/saves')) or not target.is_dir():
-        raise RuntimeError('Dossier mondes inattendu')
-    if (game / 'saves').resolve(strict=True) != target:
-        raise RuntimeError('Mondes non partagés')
+    check_worlds(root)
     shared = root / 'shared'
     java = root / 'runtime/java/current/bin/java'
     args = shlex.split((root / 'java.template').read_text())

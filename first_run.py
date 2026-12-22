@@ -10,6 +10,7 @@ import zipfile
 from pathlib import Path
 
 import updates as u
+from launch import setup_worlds
 
 MC, LOADER = '26.3', '0.20.1'
 PACK = 'ComplementaryUnbound_r5.10.1.zip'
@@ -64,10 +65,24 @@ def dependencies(root, report):
         u.atomic(dst, data)
 
 
+def install_client(version, report):
+    report('Minecraft Java ' + version + ' · ressources et bibliothèques')
+    (u.ROOT / 'shared/versions').mkdir(exist_ok=True, parents=True)
+    manifest = json.loads(u.fetch(u.MANIFEST, 8*u.MiB))
+    ref = next(x for x in manifest['versions'] if x['type'] == 'release' and x['id'] == version)
+    data = u.official(ref['url'], 'piston-meta.mojang.com', ref['sha1'], 8*u.MiB)
+    u.minecraft(version, data, report)
+
+
 def install(report):
     root = u.ROOT
     u.require(platform.system() == 'Linux' and platform.machine() == 'x86_64', 'Linux x86_64 requis')
-    u.require(not (root / 'base.json').exists(), 'Profil déjà installé')
+    if (root / 'base.json').exists():
+        version, loader = u.base()
+        u.require(not u.client_ready(version), 'Profil déjà installé')
+        install_client(version, report)
+        u.classpath(version, loader)
+        return
     marker = root / '.installing'
     if not marker.exists():
         u.require(not any((root / k).exists() for k in ('shared', 'game', 'runtime')),
@@ -75,20 +90,10 @@ def install(report):
         marker.touch()
     u.require(shutil.disk_usage(root).free > 2048 * u.MiB, '2 Gio libres requis')
     dependencies(root, report)
-    report('Minecraft Java ' + MC + ' · ressources et bibliothèques')
-    (root / 'shared/versions').mkdir(exist_ok=True, parents=True)
-    manifest = json.loads(u.fetch('https://piston-meta.mojang.com/mc/game/version_manifest_v2.json', 8*u.MiB))
-    ref = next(x for x in manifest['versions'] if x['type'] == 'release' and x['id'] == MC)
-    data = u.official(ref['url'], 'piston-meta.mojang.com', ref['sha1'], 8*u.MiB)
-    u.minecraft(MC, data, report)
+    install_client(MC, report)
     u.classpath(MC, LOADER)
     u.require(set(u.paths()) == set(u.MODS), 'Mods incomplets')
-    worlds = root / 'worlds'
-    worlds.mkdir(exist_ok=True)
-    saves = root / 'game/saves'
-    if not saves.is_symlink():
-        saves.symlink_to('../worlds', target_is_directory=True)
-    u.require(saves.resolve(strict=True) == worlds.resolve(strict=True), 'Lien des mondes incorrect')
+    setup_worlds(root)
     for path, content in [('player.json', '{"nickname":"Player"}'),
                           ('game/config/iris.properties', f'enableShaders=true\nshaderPack={PACK}\n')]:
         if not (root / path).exists():

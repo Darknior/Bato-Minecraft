@@ -1,4 +1,5 @@
 """Batocera: listen without grabbing pads, only while our own Java child is alive."""
+import json
 import os, signal, time, select, subprocess, ctypes as C
 from pathlib import Path
 import xml.etree.ElementTree as ET
@@ -54,9 +55,27 @@ def send_f3(pid):
     except (OSError,ValueError,subprocess.SubprocessError) as error:
         print('Hotkey+Select:',error,flush=True)
 
+def exit_enabled(path, fallback, directory=Path('/var/run/evmapy')):
+    # Batocera regenerates one mapping per assigned input device on reconnect.
+    if not directory.is_dir():
+        return path == fallback
+    try:
+        config = json.loads((directory / (Path(path).name + '.json')).read_text())
+        for action in config['actions']:
+            if action.get('type') != 'key' or action.get('target') not in ('KEY_EXIT', ['KEY_EXIT']):
+                continue
+            trigger = action.get('trigger')
+            if isinstance(trigger, list) and len(trigger) == 2 and 'start' in trigger:
+                return 'hotkey' in trigger or 'select' in trigger
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        pass
+    return False
+
+
 def wait_chord(game):
     configs=mappings()
     pads={}
+    fallback = None
     scan=0
     try:
         while game.poll() is None:
@@ -65,7 +84,7 @@ def wait_chord(game):
                 scan=now+1
                 paths=set(evdev.list_devices())
                 for path in pads.keys()-paths:pads.pop(path)[0].close()
-                for path in sorted(paths-pads.keys()):
+                for path in sorted(paths-pads.keys(), key=lambda p: int(p.rsplit("event", 1)[1])):
                     d=None
                     try:
                         d=evdev.InputDevice(path)
@@ -73,7 +92,9 @@ def wait_chord(game):
                         if pair:
                             fps=Chord((pair[0],pair[2])) if len(set(pair))==3 else None
                             pads[path]=(d,Chord(pair[:2]),fps)
-                            print('Hotkey+Start:',path,d.name,pair,flush=True)
+                            if fallback is None:
+                                fallback = path
+                            print('Hotkey+Start:', path, exit_enabled(path, fallback), flush=True)
                     except OSError:pass
                     finally:
                         if d and path not in pads:d.close()
@@ -81,7 +102,7 @@ def wait_chord(game):
                 try:
                     for e in dev.read():
                         _,quit_chord,fps=pads[dev.path]
-                        if quit_chord.feed(e):return True
+                        if quit_chord.feed(e) and exit_enabled(dev.path, fallback):return True
                         if fps and fps.feed(e):send_f3(game.pid)
                 except BlockingIOError:pass
                 except OSError:pads.pop(dev.path)[0].close()

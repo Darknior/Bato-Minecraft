@@ -130,7 +130,8 @@ def show():
         legend(x+244, y, "a", "/", "key_enter", "Confirmer" if dialog else "Valider")
         legend(x+491, y, "b", "/", "key_escape", "Annuler" if dialog else "Retour")
 
-    current = up.installed() if (root / 'base.json').exists() else None
+    profile = up.base() if (root / 'base.json').exists() else None
+    current = up.installed() if profile and up.client_ready(profile[0]) else None
     progress = Queue()
     auto_file = root / 'updates-disabled'
     results = Queue()
@@ -162,7 +163,11 @@ def show():
 
         def worker():
             try:
-                if task == 'check': result = up.check()
+                if task == 'check':
+                    result = up.check()
+                    for entry in result[0]['minecraft']:
+                        if up.newer(entry['version'], current['minecraft']):
+                            entry['conflicts'] = bool(up.compatibility('minecraft', entry['version']))
                 elif task == 'install':
                     first_run.install(progress.put)
                     result = up.installed()
@@ -179,10 +184,10 @@ def show():
         return next((x for x in catalog[k] if not x['preview'] and up.newer(x['version'], current[k])), None)
 
     def status(k):
-        if k in failed: return 'GitHub inaccessible'
+        if k in failed: return 'Mojang inaccessible' if k == 'minecraft' else 'GitHub inaccessible'
         if not checked: return 'Non vérifié'
         new = latest(k)
-        if new: return '→  ' + new['version']
+        if new: return '→  ' + new['version'] + (' · conflit' if new.get('conflicts') else '')
         if not catalog[k]: return 'Aucune publication'
         return 'Versions disponibles'
 
@@ -201,6 +206,11 @@ def show():
             count = sum(bool(latest(k)) for k in keys)
             notice = (f'{count} mise(s) à jour disponible(s)'
                       if count else 'Aucune nouvelle version publiée' if not failed else 'Vérification incomplète')
+            mc = latest('minecraft')
+            if mc:
+                notice = f"Minecraft {current['minecraft']} → {mc['version']}"
+                if mc.get('conflicts'): notice += ' · conflits détectés'
+                if count > 1: notice += f' · +{count-1} autre(s)'
             if failed and count: notice += ' · vérification partielle'
         elif task == 'inspect':
             prepared = data
@@ -212,18 +222,18 @@ def show():
 
     def rows():
         if current is None:
-            action = 'Reprendre' if (root / '.installing').exists() else 'Installer'
-            return [(action + ' Minecraft Java ' + first_run.MC, 'Licence Minecraft Java requise  ·  2 Gio libres  ·  Internet'),
+            action = 'Réparer' if profile else 'Reprendre' if (root / '.installing').exists() else 'Installer'
+            return [(action + ' Minecraft Java ' + (profile[0] if profile else first_run.MC), 'Licence Minecraft Java requise  ·  2 Gio libres  ·  Internet'),
                     ('Quitter', 'Retour à EmulationStation')]
         if page == 'main':
             return [('Lancer Minecraft  ' + current['minecraft'], 'Solo et multijoueur local  ·  1 à 4 joueurs'),
                     ('Mises à jour', notice or 'Versions, compatibilité et restauration'),
                     ('Quitter', 'Retour à EmulationStation')]
         if page == 'updates':
-            return [('Vérifier maintenant', 'GitHub  /  Darknior'),
+            return [('Vérifier maintenant', 'Mojang + GitHub'),
                     ('Vérification au démarrage', 'Non' if auto_file.exists() else 'Oui')
                     ] + [(up.COMP[k][0], status(k)) for k in keys] + [('Retour', '')]
-        return [(x['version'], ('Copie locale' if 'local' in x else 'GitHub · ' +
+        return [(x['version'], ('Copie locale' if 'local' in x else 'Mojang' if x.get('mojang') else 'GitHub · ' +
                                 ('Préversion' if x['preview'] else 'Release')) + '   ' + x['tag'])
                 for x in options] + [('Retour', '')]
 
@@ -280,7 +290,7 @@ def show():
             p.draw.rect(canvas, '#20324b', (150, 157, 980, 405), border_radius=14)
             txt(195, 191, up.COMP[selected][0], 28, bold=True)
             txt(195, 249, current[selected] + '    →    ' + item['version'], 22, '#a5f2d4')
-            txt(195, 302, 'Compatibilité non garantie' if issues else 'Compatible selon les dépendances déclarées',
+            txt(195, 302, ('Conflits détectés' if item.get('conflicts') else 'Compatibilité non garantie') if issues else 'Compatible selon les dépendances déclarées',
                 22, '#ffd7a3' if issues else '#a5f2d4', True)
             if issues:
                 txt(195, 348, f'↑ ↓  {issue+1}/{len(issues)}   ' + issues[issue][:74], 17)

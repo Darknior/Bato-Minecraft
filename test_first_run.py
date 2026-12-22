@@ -16,6 +16,9 @@ class FirstRun(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         self.root = Path(tmp.name) / 'Bato Minecraft'
         self.root.mkdir()
+        worlds = patch('launch.default_worlds', return_value=self.root / 'worlds')
+        worlds.start()
+        self.addCleanup(worlds.stop)
         patcher = patch.object(u, 'ROOT', self.root)
         patcher.start()
         self.addCleanup(patcher.stop)
