@@ -7,3 +7,5 @@ Pour reconstruire avec le JDK 27, utiliser un dossier vide avec shared/ (bibliot
 Pour revenir en arrière, fermer le jeu puis restaurer les fichiers de backups/before-compact-f3/ à la racine de Minecraft Lab, en conservant les sous-dossiers. Déplacer solo/mods/lab-f3.jar hors de mods. Aucun changement de monde requis.
 
 En coop, le diagnostic complet et le viseur F3 sont réservés au premier joueur par défaut. Activer « Diagnostic par joueur » dans les paramètres de Couchcraft pour les afficher dans toutes les vues. Le réglage debugPerPlayer est enregistré dans config/couchcraft.json pour chaque mode coop. Le compteur compact reste unique dans les deux cas.
+
+Le curseur Champ de vision de Minecraft utilise une valeur par profil invité (30 à 110 degrés) dans config/couchcraft-profiles.json. Chaque profil sans valeur hérite du champ de vision de l’hôte à sa première connexion. J1 conserve le réglage de options.txt. Les modes coop et iris-coop conservent leurs listes de profils distinctes. Le code de la branche codex/profile-fov remplace codex/compact-f3 pour les compilations intégrant ce réglage.
