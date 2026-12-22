@@ -7,10 +7,10 @@ out=$(mktemp -d)
 trap 'rm -rf -- "$out"' EXIT
 sources=(
     CouchConfig render/{CouchHud,CompactDebug} gui/CouchScreen profile/{Profile,Profiles}
-    context/{ViewWork,IrisRebuild,JoinDistance,JoinLoad}
+    context/{GuestPreparation,ViewWork,IrisRebuild,JoinDistance,JoinLoad}
     mixin/{KeyboardHandler,DebugScreenOverlay,DebugCrosshair,ProfileFov}Mixin
-    mixin/{LevelExtractor,IrisViewReload,SodiumBuilder,SodiumQueue,ViewCount}Mixin
-    mixin/{GuestTracking,JoinFrame}Mixin
+    mixin/{LevelExtractor,IrisViewReload,SodiumBuilder,SodiumQueue,SodiumUpload,ViewCount}Mixin
+    mixin/{GuestTracking,GuestPreparation,JoinFrame}Mixin
 )
 sources=("${sources[@]/#/$c/}")
 javac -proc:none --release 25 -cp "$cp" -d "$out/classes" "${sources[@]/%/.java}"

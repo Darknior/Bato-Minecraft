@@ -100,3 +100,56 @@ In a separate functional run (E3), a fresh J4 joined on a disposable
 world copy. Server tracking progressed through 8, 12, 16, 20, 24, 28
 and 32 chunks for all guests in approximately 6, 7 and 8 seconds
 respectively. This measures the server radius, not completion of GPU work.
+
+## Adaptive views follow-up
+
+Local integration branch `codex/adaptive-views` in all three repositories.
+Couchcraft e708843 and c383351 cover scheduling. Iris 10a1d5e and
+ff96ea5 cover allocations. Couchcraft 7d0d1cf and Iris 3da1567 add
+optional preparation. Keep these changes separate from the earlier
+review branches pending hardware feedback.
+
+Every 220 ms, use submissions and outstanding estimated CPU time to
+distribute the worker pool. Give each view two workers when capacity
+allows, otherwise at least one. Share Sodium's normal upload estimates
+(time and bytes) before submitting work. The time estimate starts at up
+to 8 ms for the group. Each view retains a minimum allowance, so this is
+a soft budget. Blocking and immediate tasks still use Sodium's priority
+rules. The solo path retains the original upload budget.
+
+While choosing a profile, prepare one guest pipeline on the render thread
+using the host dimension. Wait for connected guests to have players,
+full tracking radius for 750 ms and quiet terrain queues for 660 ms.
+Skip speculative work above 40 ms per frame or while host terrain is busy.
+This is a readiness heuristic. A quick confirmation still allows normal
+login without waiting. Shader creation itself remains synchronous.
+A guest in another dimension may need another pipeline after joining.
+
+The Vulkan binding plan stores alias indices per shader. It refreshes
+texture handles every draw. Each world pass uses its own reusable
+uniform table. No shared meshes, shadows or camera state.
+
+### Batocera measurements
+
+One automated 18 s interval per guest, 2.2 s in profile selection,
+fresh J4 and identical disposable world copies, 1080p60 Vulkan HIGH.
+JFR profile active in both runs. FPS covers six seconds after confirmation.
+Slow frames and peak frame duration cover the full 18 s interval.
+
+| Guest | Eselect FPS | Jadaptive FPS | Peak ms | Frames over 50 ms |
+| --- | ---: | ---: | ---: | ---: |
+| 2 | 43.5 | 42.7 | 156 → 82 | 3 → 5 |
+| 3 | 32.8 | 31.8 | 139 → 65 | 6 → 14 |
+| 4 | 27.8 | 28.5 | 104 → 79 | 8 → 9 |
+
+The candidate prioritizes the worst stalls and accounts for queued work.
+The submission-only prototype Iplan had better mean FPS in these runs.
+Repeat while moving before drawing conclusions. Preparation took 57,
+47 and 42 ms. Estimated cumulative JFR allocation samples fell from
+54.86 to 51.17 GB across the whole run. GC pauses totaled 1.08 and
+1.09 seconds respectively. This is allocation traffic, not resident RAM.
+
+Rebuild Iris first, then apply the F3 overlays as described in tools/f3.
+With the game closed, restore all three jars from
+`drive_c/Minecraft/backups/before-adaptive-views/` to their corresponding
+locations under `drive_c/Minecraft/` to roll back.

@@ -2,7 +2,7 @@
 
 F3 passe du compteur compact au diagnostic habituel, puis le masque. Le temps moyen affiché est 1000 / FPS. Couchcraft permet de désactiver ce cycle avec Compact F3. Le solo Controlify ne charge que l'extension lab-f3.jar. Les raccourcis HOTKEY + SELECT et HOTKEY + START sont gérés dans hotkey.py sur Batocera. La bouteille sélectionne le périphérique AMD 1002:7550 pour lire la charge et la mémoire globales. La branche Couchcraft codex/compact-f3-pr est indépendante des changements Iris.
 
-Pour reconstruire avec le JDK 27, utiliser un dossier vide avec shared/ (bibliothèques et client selon java.template), original/omega.jar (0.2.0), coop-base.jar (Omega 0.2.0 avec correction du curseur) et iris-coop-base.jar (Omega expérimental avant compteur). Exécuter bash /chemin/tools/f3/build.sh /chemin/CouchcraftOmega depuis ce dossier. Utiliser codex/progressive-joins pour reconstruire les trois profils. Une mise à jour d'Omega doit réintégrer ces classes après validation de la compatibilité.
+Pour reconstruire avec le JDK 27, utiliser un dossier vide avec shared/ (bibliothèques et client selon java.template), original/omega.jar (0.2.0), coop-base.jar (Omega 0.2.0 avec correction du curseur) et iris-coop-base.jar (Omega expérimental avant compteur). Exécuter bash /chemin/tools/f3/build.sh /chemin/CouchcraftOmega depuis ce dossier. Utiliser codex/adaptive-views pour reconstruire les trois profils. Une mise à jour d'Omega doit réintégrer ces classes après validation de la compatibilité.
 
 Pour revenir en arrière, fermer le jeu puis restaurer les fichiers de backups/before-compact-f3/ à la racine de Minecraft Lab, en conservant les sous-dossiers. Déplacer solo/mods/lab-f3.jar hors de mods. Aucun changement de monde requis.
 
@@ -20,7 +20,7 @@ Pour revenir à la version précédente, jeu fermé, restaurer uniquement les de
 
 ## Progressive joins
 
-Build from CouchcraftOmega `codex/progressive-joins` (753217f).
+Build from CouchcraftOmega `codex/adaptive-views` (7d0d1cf).
 Install only the two coop outputs. Keep the existing solo mod.
 See [upstream review notes](../../docs/upstream.md) for branch boundaries and tests.
 To roll back with the game closed, restore both JARs from

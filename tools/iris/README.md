@@ -2,8 +2,8 @@
 
 Dépôts voisins de minecraft-lab-batocera
 
-- CouchcraftOmega, branche codex/iris-split-screen, 1e65c8f (Omega 0.2.0)
-- Iris, branche codex/couchcraft-views, ffea550 (Iris 1.12.3)
+- CouchcraftOmega, branche codex/adaptive-views, 7d0d1cf (Omega 0.2.0)
+- Iris, branche codex/adaptive-views, 3da1567 (Iris 1.12.3)
 
 Depuis un dossier de travail vide, préparer shared/ avec les JAR du client et ses bibliothèques selon java.template, original/omega.jar et original/iris.jar avec les versions Fabric de référence, et annotations.jar (JetBrains 26.0.2). Lancer `bash /chemin/vers/minecraft-lab-batocera/tools/iris/build.sh` avec JDK 27 et Python 3. Ce prototype remplace les classes compilées pour Java 25 dans deux copies des JAR de référence. Utiliser uniquement la paire ainsi produite. Aucune publication automatique.
 
