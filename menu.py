@@ -6,6 +6,7 @@ from launch import root, run
 os.chdir(root)
 
 import updates as up
+import first_run
 from threading import Thread
 from queue import Queue
 
@@ -54,7 +55,8 @@ def artwork():
 
 
 def show():
-    os.environ.update(SDL_VIDEODRIVER='x11', SDL_VIDEO_MINIMIZE_ON_FOCUS_LOSS='0', PYGAME_HIDE_SUPPORT_PROMPT='1')
+    os.environ.setdefault('SDL_VIDEODRIVER', 'x11')
+    os.environ.update(SDL_VIDEO_MINIMIZE_ON_FOCUS_LOSS='0', PYGAME_HIDE_SUPPORT_PROMPT='1')
     os.environ.pop('SDL_JOYSTICK_DEVICE', None)
     import pygame as p
     p.display.init()
@@ -71,10 +73,12 @@ def show():
         p.draw.line(dim, (8, 15, 32, max(0, min(225, 390 - int(.42 * x)))), (x, 0), (x, 720))
     bg.blit(dim, (0, 0))
     fonts = {}
+    fontdir = next((Path('/usr/share/fonts') / d for d in ('dejavu', 'TTF', 'truetype/dejavu')
+                    if (Path('/usr/share/fonts') / d / 'DejaVuSans.ttf').is_file()), Path('.'))
 
     def txt(x, y, s, n, color='#f5f6f7', bold=False):
         if (n, bold) not in fonts:
-            f = '/usr/share/fonts/dejavu/DejaVuSans' + ('-Bold' if bold else '') + '.ttf'
+            f = str(fontdir / ('DejaVuSans-Bold.ttf' if bold else 'DejaVuSans.ttf'))
             fonts[n, bold] = p.font.Font(f if Path(f).exists() else None, n)
         canvas.blit(fonts[n, bold].render(s, True, color), (x, y))
 
@@ -102,7 +106,7 @@ def show():
         cap.blit(glyph, glyph.get_rect(center=(cap.get_width()//2, 10)))
         return cap
 
-    keypath = Path('/usr/share/fonts/dejavu/DejaVuSans-Bold.ttf')
+    keypath = fontdir / 'DejaVuSans-Bold.ttf'
     keyfont = p.font.Font(str(keypath) if keypath.exists() else None, 14)
     labels = dict(a="A", b="B", button_hotkey="HK", select="Select", start="Start",
                   updown="↕", leftright="↔", key_up="↑", key_down="↓", key_left="←",
@@ -126,7 +130,8 @@ def show():
         legend(x+244, y, "a", "/", "key_enter", "Confirmer" if dialog else "Valider")
         legend(x+491, y, "b", "/", "key_escape", "Annuler" if dialog else "Retour")
 
-    current = up.installed()
+    current = up.installed() if (root / 'base.json').exists() else None
+    progress = Queue()
     auto_file = root / 'updates-disabled'
     results = Queue()
     clock = p.time.Clock()
@@ -158,6 +163,9 @@ def show():
         def worker():
             try:
                 if task == 'check': result = up.check()
+                elif task == 'install':
+                    first_run.install(progress.put)
+                    result = up.installed()
                 elif task == 'inspect': result = up.prepare(arg)
                 else: result = up.apply(arg, force=bool(arg[2]))
                 results.put((result, None))
@@ -184,6 +192,9 @@ def show():
         task, busy = busy, ''
         if error:
             notice = 'Erreur · ' + error
+        elif task == 'install':
+            current, notice, row = data, 'Installation terminée', 0
+            if not auto_file.exists(): start('check')
         elif task == 'check':
             catalog, failed = data
             checked = True
@@ -200,6 +211,10 @@ def show():
             notice = 'Installation terminée · ' + up.COMP[selected][0] + ' ' + current[selected]
 
     def rows():
+        if current is None:
+            action = 'Reprendre' if (root / '.installing').exists() else 'Installer'
+            return [(action + ' Minecraft Java ' + first_run.MC, 'Licence Minecraft Java requise  ·  2 Gio libres  ·  Internet'),
+                    ('Quitter', 'Retour à EmulationStation')]
         if page == 'main':
             return [('Lancer Minecraft  ' + current['minecraft'], 'Solo et multijoueur local  ·  1 à 4 joueurs'),
                     ('Mises à jour', notice or 'Versions, compatibilité et restauration'),
@@ -228,9 +243,15 @@ def show():
                 sel = row == i
                 p.draw.rect(canvas, '#a5f2d4' if sel else '#1a293f', (78, y, 678, 91), border_radius=9)
                 txt(102, y + 13, label, 27, '#0e2931' if sel else '#ffffff', True)
-                txt(103, y + 53, (msg if i == 1 and msg else note)[:60], 17, '#21404a' if sel else '#b5c5d6')
-            legend(80, 608, "button_hotkey", "+", "select", "/", "key_f3", "FPS", color="#9de6cb")
-            legend(324, 608, "button_hotkey", "+", "start", "Quitter", color="#9de6cb")
+                txt(103, y + 53, (msg if current and i == 1 and msg else note)[:60], 17, '#21404a' if sel else '#b5c5d6')
+            if current is None:
+                txt(80, 450, 'Téléchargement depuis Mojang et les dépôts des composants.', 18)
+                txt(80, 482, 'Utilisez votre licence Minecraft Java · minecraft.net/eula', 18)
+                txt(80, 530, (notice or 'Le menu installe aussi Java, Fabric, les mods et le shader.')[:62], 18, '#ffd7a3')
+                if len(notice) > 62: txt(80, 557, notice[62:124], 17, '#ffd7a3')
+            else:
+                legend(80, 608, "button_hotkey", "+", "select", "/", "key_f3", "FPS", color="#9de6cb")
+                legend(324, 608, "button_hotkey", "+", "start", "Quitter", color="#9de6cb")
         else:
             p.draw.rect(canvas, '#152539', (64, 38, 1152, 582), border_radius=12)
             title = 'Mises à jour' if page == 'updates' else up.COMP[selected][0]
@@ -276,19 +297,23 @@ def show():
         screen.blit(p.transform.scale(canvas, screen.get_size()), (0, 0))
         p.display.flip()
 
-    if not auto_file.exists(): start('check')
+    if current and not auto_file.exists(): start('check')
     draw()
     p.time.wait(250)
     p.event.clear([p.KEYDOWN, p.JOYBUTTONDOWN, p.JOYHATMOTION, p.JOYAXISMOTION])
     while True:
         clock.tick(35)
+        if busy == 'install' and not progress.empty():
+            while not progress.empty():
+                notice = 'Installation · ' + progress.get()
+            draw()
         if not results.empty():
             finish()
             draw()
         for e in p.event.get():
             move = 0
             ok = back = False
-            if busy == 'apply': continue
+            if busy in ('apply', 'install'): continue
             if e.type == p.QUIT: return False
             if prepared:
                 if e.type == p.KEYDOWN and e.key in (p.K_LEFT, p.K_RIGHT): move = 1
@@ -333,6 +358,10 @@ def show():
                     prepared = None
             elif move:
                 row = (row + move) % len(rows())
+            elif current is None:
+                if back or row == 1: return False
+                start('install')
+                notice = 'Préparation…'
             elif page == 'main':
                 if back or row == 2: return False
                 if row == 0: return True

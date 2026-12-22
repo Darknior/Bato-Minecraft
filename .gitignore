@@ -11,3 +11,7 @@ runtime/
 home/
 *.jar
 *.mkv
+base.json
+.installing
+updates-disabled
+Bato-Minecraft-Ports.zip

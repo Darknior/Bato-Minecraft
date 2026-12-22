@@ -122,7 +122,7 @@ def installed():
 
 
 def fetch(url, limit, timeout=8):
-    req = urllib.request.Request(url, headers={'User-Agent': 'MinecraftLab-Ports'})
+    req = urllib.request.Request(url, headers={'User-Agent': 'Bato-Minecraft/0.1.3'})
     with urllib.request.urlopen(req, timeout=timeout) as f:
         require(f.geturl().startswith('https://'), 'Redirection non sécurisée')
         data = f.read(limit + 1)
@@ -387,7 +387,7 @@ def official(url, host, digest, limit):
     return data
 
 
-def minecraft(v, data):
+def minecraft(v, data, report=None):
     manifest = json.loads(fetch('https://piston-meta.mojang.com/mc/game/version_manifest_v2.json', 8 * MiB))
     ref = next((x for x in manifest['versions'] if x['id'] == v and x['type'] == 'release'), None)
     require(ref and hashlib.sha1(data).hexdigest() == ref['sha1'], 'Manifeste différent de Mojang')
@@ -414,15 +414,20 @@ def minecraft(v, data):
                          128 * MiB))
 
     with futures.ThreadPoolExecutor(5) as pool:
-        list(pool.map(asset, json.loads(index_data)['objects'].values()))
+        objects = list(json.loads(index_data)['objects'].values())
+        for n, _ in enumerate(pool.map(asset, objects), 1):
+            if report and (n == 1 or n % 50 == 0 or n == len(objects)):
+                report(f'Ressources Mojang · {n} / {len(objects)}')
     atomic(index_file, index_data)
     with tempfile.TemporaryDirectory(dir=dst.parent) as tmp:
         folder = Path(tmp) / v
         atomic(folder / (v + '.json'), data)
+        if report: report('Client Minecraft ' + v)
         client = meta['downloads']['client']
         atomic(folder / (v + '.jar'), official(client['url'], 'piston-data.mojang.com', client['sha1'], 200 * MiB))
         for lib in meta['libraries']:
             if not allowed(lib): continue
+            if report: report('Bibliothèque · ' + lib['name'].split(':')[1])
             info = lib['downloads']['artifact']
             atomic(under(folder / 'libraries', info['path']),
                    official(info['url'], 'libraries.minecraft.net', info['sha1'], 150 * MiB))

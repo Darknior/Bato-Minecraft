@@ -1,0 +1,59 @@
+import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import unittest
+from unittest.mock import patch
+import zipfile
+
+import first_run as first
+import package_ports
+import updates as u
+
+
+class FirstRun(unittest.TestCase):
+    def setUp(self):
+        tmp = TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name) / 'Bato Minecraft'
+        self.root.mkdir()
+        patcher = patch.object(u, 'ROOT', self.root)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def test_existing_game_is_untouched(self):
+        (self.root / 'game').mkdir()
+        with self.assertRaisesRegex(ValueError, 'vierge'):
+            first.install(print)
+        self.assertFalse((self.root / '.installing').exists())
+
+    def test_resume_and_preserve_profile(self):
+        (self.root / 'player.json').write_text('{"nickname":"Alex"}')
+        def dependencies(root, report):
+            (root / 'game').mkdir(exist_ok=True)
+        version = {'id': '26.3', 'type': 'release', 'url': 'sample', 'sha1': 'sample'}
+        with patch.object(first, 'dependencies', dependencies), \
+             patch.object(u, 'fetch', return_value=json.dumps({'versions':[version]})), \
+             patch.object(u, 'official', return_value=b'{}'), \
+             patch.object(u, 'minecraft', side_effect=[OSError('offline'), None]), \
+             patch.object(u, 'classpath'), patch.object(u, 'paths', return_value=u.MODS):
+            with self.assertRaises(OSError):
+                first.install(lambda _: None)
+            self.assertFalse((self.root / 'base.json').exists())
+            first.install(lambda _: None)
+        self.assertEqual(u.base(), ('26.3', '0.20.1'))
+        self.assertEqual(u.read(self.root / 'player.json')['nickname'], 'Alex')
+        self.assertEqual((self.root / 'game/saves').resolve(), self.root / 'worlds')
+        self.assertFalse((self.root / '.installing').exists())
+
+    def test_bad_digest(self):
+        with patch.object(u, 'fetch', return_value=b'wrong'), self.assertRaises(ValueError):
+            first.checked('https://example.org/', '0'*64)
+
+    def test_ports_archive(self):
+        output = self.root / 'ports.zip'
+        package_ports.package(output)
+        with zipfile.ZipFile(output) as z:
+            self.assertIsNone(z.testzip())
+            self.assertIn('.bato-minecraft/first_run.py', z.namelist())
+            self.assertTrue(z.getinfo('Bato Minecraft.sh').external_attr >> 16 & 0o100)
+            self.assertFalse(any(n.endswith(('.jar', '.zip', 'player.json')) for n in z.namelist()))

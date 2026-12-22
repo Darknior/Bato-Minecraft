@@ -2,29 +2,52 @@
 
 [CouchcraftOmegaIris](https://github.com/Darknior/CouchcraftOmegaIris) · [Iris](https://github.com/Darknior/Iris) · [Benchmark data](docs/benchmarks/README.md) · [Experimental shadows](https://github.com/Darknior/Bato-Minecraft/tree/codex/terrain-shadows/docs/benchmarks)
 
+**Tested on [Batocera v44 stable](https://github.com/batocera-linux/batocera.linux) · Linux x86-64 · EmulationStation → Ports**
+
 Bato Minecraft starts one native Java installation for one to four local players. Select **Lancer Minecraft** and open a world. Use SELECT to assign player one and START to join. HOTKEY + SELECT cycles F3. HOTKEY + START requests a normal shutdown. Independent shadows remain enabled.
 
 ![Bato Minecraft home screen with the installed game version and controller and keyboard shortcuts](docs/interface/launcher.png)
 
-*The 0.1.2 preview shows one launch option for solo and local co-op. The footer uses icons from the active EmulationStation theme when available.*
+![Four local players sharing one Minecraft world with Iris shaders](docs/interface/four-players.png)
 
-## Bato Minecraft 0.1.2
+*Four views on one display with [CouchcraftOmegaIris](https://github.com/Darknior/CouchcraftOmegaIris), [Iris](https://github.com/Darknior/Iris) and Complementary Unbound.*
 
-[Latest packaged launcher](https://github.com/Darknior/Bato-Minecraft/releases/latest) · [0.1.2 source with themed controls](https://github.com/Darknior/Bato-Minecraft/tree/v0.1.2)
+## Install from Ports
 
-This archive updates an existing Lab installation. Back up the launcher, then extract into Ports including the hidden directory. If .bato-minecraft is a symbolic link, copy the contents into its target. Keep the existing runtime, game data and profiles.
+> [!IMPORTANT]
+> **You need a licensed copy of Minecraft Java Edition.** This unofficial launcher uses a local player profile for couch co-op. It does not sign in to Microsoft or support authenticated online play. The game, accounts and worlds are excluded from this repository and its launcher packages. See the [official Minecraft download page](https://www.minecraft.net/en-us/download) and [Minecraft EULA](https://www.minecraft.net/en-us/eula).
 
-For 0.1.0 installations, rename the hidden .minecraft-lab directory or link to .bato-minecraft before installation. Replace the old Minecraft Lab.sh entry with Bato Minecraft.sh. Keep your existing worlds.
+> [!NOTE]
+> **Use the [current source ZIP](https://github.com/Darknior/Bato-Minecraft/archive/refs/heads/codex/shared-terrain.zip) for first-time setup.** The 0.1.0 and 0.1.1 release ZIPs only update existing installations. The new installer has been tested separately on Linux. A fresh setup through EmulationStation on v44 still needs validation.
 
-## Layout
+1. Extract the source ZIP. Leave out `tools/` so its build scripts stay out of Ports. Copy the remaining folder to `/userdata/roms/ports/Bato Minecraft/` on Batocera. The folder should directly contain `Bato Minecraft.sh` and `menu.py`. Use a writable Linux filesystem with executable files, symbolic links and at least 2 GiB free, plus space for worlds.
+2. Make `Bato Minecraft.sh` executable if needed. Refresh the game lists in EmulationStation, open **Ports → Bato Minecraft** and select **Installer Minecraft Java 26.3**. The first run requires Internet access. Select **Reprendre** to retry after an interruption.
+3. Wait for **Lancer Minecraft 26.3**, then open a world. Existing profiles with a `base.json` skip first-time setup.
 
-Install `Bato Minecraft.sh` under Ports. Its sibling `.bato-minecraft` can be a directory or a link to the installation on the SSD. The script starts menu.py. Keep launch.py, updates.py, hotkey.py, background.png and java.template beside it in the installation. Use an existing licensed Minecraft installation. This repository contains no game, JRE, profiles or worlds.
+The menu selects **release 26.3** from [Mojang's version manifest](https://piston-meta.mojang.com/mc/game/version_manifest_v2.json). It verifies downloads and places the client at `shared/versions/26.3/26.3.jar` alongside its JSON and libraries. It also downloads the matching assets. There is no manual JAR copy. In the official launcher, the equivalent selection is **Java Edition → Installations → New installation → release 26.3**.
 
-- `base.json` selects minecraft and fabricloader versions. The launcher builds the classpath from their metadata.
-- `shared/versions/<version>` holds the Minecraft JAR, JSON and Linux libraries. The assets live in shared/assets.
-- `shared/loaders/<version>` contains loader.json and libraries. Java runs from runtime/java/current.
-- `game/` contains the four Fabric mods, graphics options, shader pack and player settings. game/saves points to ../worlds, which can resolve to the Batocera Minecraft saves directory.
-- `player.json` contains the local nickname. Keep it private.
+### What gets installed
+
+| Component | Source |
+| --- | --- |
+| Java 25 for Linux x64 | [Eclipse Temurin](https://adoptium.net/temurin/releases/?version=25) |
+| Fabric Loader 0.20.1 | [Fabric](https://fabricmc.net/) |
+| Fabric API 0.170.0, Sodium 0.9.4 | [Fabric API](https://modrinth.com/mod/fabric-api) and [Sodium](https://modrinth.com/mod/sodium) on Modrinth |
+| CouchcraftOmegaIris and Iris | [Couchcraft build](https://github.com/Darknior/CouchcraftOmegaIris/releases/tag/lab-v0.1.0) and [Iris build](https://github.com/Darknior/Iris/releases/tag/lab-v0.1.0) |
+| Complementary Unbound r5.10.1 | [Modrinth](https://modrinth.com/shader/complementary-unbound) |
+
+First-time setup uses upstream Sodium. The optional [terrain reuse experiment](tools/sodium/README.md) used for some benchmarks is separate.
+
+## Portable folder
+
+All paths below are relative to the directory containing `menu.py`. Move the entire folder together while the game is closed. To launch outside Ports on a compatible Linux x86-64 system, run `./Bato Minecraft.sh` from its own directory. The launcher expects Python 3.12+, pygame, packaging, evdev and X11 or XWayland. Theme icons, mouse control and hotkeys integrate with Batocera.
+
+- `runtime/` and `shared/` hold Java, the game files, Fabric and assets.
+- `game/` holds local settings, mods and shader packs. New installations link `game/saves` to `../worlds`. Back up `worlds/` before moving or replacing your installation.
+- `player.json` contains the local nickname. Close the game before editing it. Keep your profile private.
+- `logs/updates.log` records setup failures. `logs/minecraft.log` records game startup.
+
+For a minimal Ports package, run `python3 package_ports.py` from the source directory. Extract the resulting ZIP into Ports, including its hidden `.bato-minecraft` directory. This layout places the single launch script beside the hidden directory. The packager only includes launcher files and documentation.
 
 ## Updates
 
@@ -34,7 +57,7 @@ Install `Bato Minecraft.sh` under Ports. Its sibling `.bato-minecraft` can be a 
 
 The startup check only lists available releases. Toggle it under **Mises à jour** or use **Vérifier maintenant**. Select a component and a published version, including older builds, or a previous local copy. The menu checks the selected download before asking for confirmation. Declared Fabric requirements and conflicts are checked against the installed versions. A missing compatibility marker or unverified shader requires **Forcer**. This does not bypass identity, integrity or file checks. Declared compatibility cannot guarantee runtime behavior.
 
-Only releases published by Darknior are listed. Source branches and tags alone cannot be installed. Assets require a SHA-256 digest from GitHub. Include the exact internal version in each name.
+After first-time setup, the update list only shows releases published by Darknior. Source branches and tags alone cannot be installed. Assets require a SHA-256 digest from GitHub. Include the exact internal version in each name.
 
 | Repository | Release asset |
 | --- | --- |
@@ -51,4 +74,4 @@ Each successful switch keeps the previous component under backups/updates. The t
 
 ## Development
 
-Run `python3 -B -m unittest -v test_updates` with packaging installed. Tests use disposable installations. See [integration notes](docs/upstream.md), the [Sodium patch](tools/sodium/README.md) and [capture protocol](docs/capture.md).
+Run `python3 -B -m unittest -v` with packaging installed. Tests use disposable installations. See [integration notes](docs/upstream.md), the [Sodium patch](tools/sodium/README.md) and [capture protocol](docs/capture.md).
