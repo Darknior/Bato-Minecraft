@@ -150,8 +150,8 @@ Repeat while moving before drawing conclusions. Preparation took 57,
 1.09 seconds respectively. This is allocation traffic, not resident RAM.
 
 Rebuild Iris first, then apply the F3 overlays as described in tools/f3.
-With the game closed, restore all three jars from
-`drive_c/Minecraft/backups/before-adaptive-views/` to their corresponding
-locations under `drive_c/Minecraft/` to roll back.
+The native Ports launcher uses a single game directory. Use the update
+menu to restore individual components from the local history. The tests
+above include historical profiles that are no longer installed.
 
 [Performance evidence and graphs](docs/benchmarks/README.md)

@@ -1,291 +1,475 @@
-"""Gestion locale des composants de Minecraft Lab, sous le verrou du menu."""
+"""One portable installation. Only Darknior release assets can select a target."""
 from pathlib import Path
 import concurrent.futures as futures
-import hashlib, io, json, os, re, shutil, tempfile, time, urllib.request, urllib.parse, zipfile
+import hashlib, io, json, os, re, shutil, tempfile, time, urllib.request, zipfile
 from packaging.version import Version
 from packaging.specifiers import SpecifierSet
 
 ROOT = Path(__file__).resolve().parent
-MC = "26.3"
-BOTH = ("solo", "coop")
-# nom, identifiant Modrinth, sous-dossier, préfixe, profils
+LAB = 'minecraft-lab-batocera'
 COMP = {
- "sodium": ("Sodium","AANobbMI","mods","sodium-fabric-",BOTH),
- "iris": ("Iris","YL57xq9U","mods","iris-fabric-",("solo",)),
- "couchcraft_omega": ("Couchcraft Omega",None,"mods","couchcraft-omega-",("coop",)),
- "shader": ("Complementary Unbound","R6NEzAwj","shaderpacks","ComplementaryUnbound_r",("solo",)),
- "vb": ("Visual Brilliance","qTJIHgKw","resourcepacks","visual-brilliance-",BOTH),
- "controlify": ("Controlify","DOUdJVEm","mods","controlify-",("solo",)),
- "yet_another_config_lib_v3": ("YACL","1eAoo2KR","mods","yet_another_config_lib_v3-",("solo",)),
- "fabric-api": ("Fabric API","P7dR8mSH","mods","fabric-api-",BOTH),
+    'minecraft': ('Minecraft', LAB, r'minecraft-(.+)\.json'),
+    'fabricloader': ('Fabric Loader', LAB, r'fabric-loader-(.+)\.zip'),
+    'fabric-api': ('Fabric API', LAB, r'fabric-api-(.+)\.jar'),
+    'couchcraft_omega': ('Couchcraft Omega', 'CouchcraftOmega', r'couchcraft[-_]omega-(.+)\.jar'),
+    'sodium': ('Sodium', LAB, r'sodium(?:-fabric)?-(.+)\.jar'),
+    'iris': ('Iris', 'Iris', r'iris(?:-fabric)?-(.+)\.jar'),
+    'shader': ('Complementary Unbound', LAB, r'ComplementaryUnbound_r(.+)\.zip'),
 }
-OMEGA="Vasissualiyp/CouchcraftOmega"
-HUD="dev/couchcraft/render/CouchHud.class"
-POST="assets/minecraft/post_effect/end_of_frame.json"
-TERRAIN="assets/sodium/shaders/blocks/block_layer_opaque."
-FOG={"vsh":"0cb84db2d11654ca90e9ef68c5ff617336557f34d6c44f3e3650c9d8a8bee0f9",
-     "fsh":"2b474e0b32611811294741fb73643d78e882abc02a73575e1b990f56b58c9742"}
-def require(ok,msg):
+MODS = ('fabric-api', 'couchcraft_omega', 'sodium', 'iris')
+STORE = ROOT / 'backups/updates'
+JOURNAL = STORE / 'pending.json'
+LAST = STORE / 'last.json'
+MiB = 1024**2
+
+
+def require(ok, msg):
     if not ok: raise ValueError(msg)
+
+
 def log(s):
-    (ROOT/"logs").mkdir(exist_ok=True)
-    with (ROOT/"logs/updates.log").open("a") as f: print(time.strftime("%F %T"),s,file=f)
-def sha(data): return hashlib.sha256(data).hexdigest()
-def ver(s):
-    m=re.match(r"^v?(\d+(?:\.\d+){1,3})(?:[+_-]|$)",s)
-    require(m,"Version illisible : "+s)
-    return m[1]
-def ext(k):return ".jar" if COMP[k][2]=="mods" else ".zip"
-def path_for(k,mode):
-    _,_,folder,prefix,_=COMP[k]
-    items=list((ROOT/mode/folder).glob(prefix+"*"+ext(k)))
-    require(len(items)==1 and not items[0].is_symlink(),COMP[k][0]+" absent ou en double")
-    return items[0]
-def version(k,path):
-    if ext(k)==".jar":
-        with zipfile.ZipFile(path) as z:
-            meta=json.loads(z.read("fabric.mod.json"))
-            require(meta["id"]==k,"Identifiant différent : "+k)
-            return ver(meta["version"])
-    return ver(path.stem[len(COMP[k][3]):])
+    with (ROOT / 'logs/updates.log').open('a') as f:
+        print(time.ctime(), s, file=f)
+
+
+def sha(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+def read(p):
+    return json.loads(p.read_bytes())
+
+
+def version_id(s):
+    require(isinstance(s, str) and re.fullmatch(r'[0-9][A-Za-z0-9._+-]{0,80}', s), 'Version invalide')
+    return s
+
+
+def base():
+    d = read(ROOT / 'base.json')
+    return version_id(d['minecraft']), version_id(d['fabricloader'])
+
+
+def allowed(lib):
+    if 'rules' not in lib: return True
+    allow = False
+    for rule in lib['rules']:
+        osrule = rule.get('os', {})
+        if osrule.get('name', 'linux') == 'linux' and osrule.get(
+                'arch', 'amd64') in ('amd64', 'x86_64') and not rule.get('features'):
+            allow = rule['action'] == 'allow'
+    return allow
+
+
+def under(parent, rel):
+    path = parent / rel
+    require(not Path(rel).is_absolute() and '..' not in Path(rel).parts and path.resolve() == path,
+            'Chemin invalide')
+    return path
+
+
+def loader_files(meta):
+    for lib in meta['libraries']:
+        group, artifact, version = lib['name'].split(':')
+        yield f"{group.replace('.','/')}/{artifact}/{version}/{artifact}-{version}.jar"
+
+
+def classpath(mc, loader):
+    shared = ROOT / 'shared'
+    game = shared / 'versions' / mc
+    meta = read(game / (mc + '.json'))
+    engine = shared / 'loaders' / loader
+    paths = [under(engine / 'libraries', p) for p in loader_files(read(engine / 'loader.json'))]
+    paths.extend(
+        under(game / 'libraries', lib['downloads']['artifact']['path']) for lib in meta['libraries']
+        if allowed(lib))
+    paths.append(game / (mc + '.jar'))
+    for p in paths:
+        require(p.is_file(), 'Absent : ' + p.name)
+    with zipfile.ZipFile(paths[-1]) as client:
+        require(json.loads(client.read('version.json'))['id'] == mc, 'Client Minecraft incorrect')
+    require(meta['id'] == mc and (shared / 'assets/indexes' / (meta['assetIndex']['id'] + '.json')).is_file(),
+            'Minecraft incomplet')
+    return meta, paths
+
+
+def modmeta(data):
+    with zipfile.ZipFile(io.BytesIO(data)) as z:
+        return json.loads(z.read('fabric.mod.json'))
+
+
+def paths():
+    found = {}
+    for p in (ROOT / 'game/mods').glob('*.jar'):
+        k = modmeta(p.read_bytes())['id']
+        require(k not in found, 'Mod en double : ' + k)
+        found[k] = p
+    return found
+
+
+def shader():
+    return next((ROOT / 'game/shaderpacks').glob('ComplementaryUnbound_r*.zip'))
+
+
 def installed():
-    result={}
-    for k,(_,_,_,_,modes) in COMP.items():
-        vs={version(k,path_for(k,m)) for m in modes}
-        require(len(vs)==1,"Versions divergentes : "+k)
-        result[k]=vs.pop()
+    mc, loader = base()
+    result = {'minecraft': mc, 'fabricloader': loader}
+    for k, p in paths().items():
+        result[k] = modmeta(p.read_bytes())['version']
+    result['shader'] = shader().stem.split('_r')[-1]
+    result['java'] = re.search(r'JAVA_VERSION="([^"]+)', (ROOT / 'runtime/java/current/release').read_text())[1]
     return result
 
-def fetch(url,limit,timeout=6):
-    req=urllib.request.Request(url,headers={"User-Agent":"MinecraftLab-Batocera/1.1"})
-    with urllib.request.urlopen(req,timeout=timeout) as f:
-        require(f.geturl().startswith("https://"),"Redirection non sécurisée")
-        data=f.read(limit+1)
-        require(len(data)<=limit,"Réponse trop grande")
+
+def fetch(url, limit, timeout=8):
+    req = urllib.request.Request(url, headers={'User-Agent': 'MinecraftLab-Ports'})
+    with urllib.request.urlopen(req, timeout=timeout) as f:
+        require(f.geturl().startswith('https://'), 'Redirection non sécurisée')
+        data = f.read(limit + 1)
+        require(len(data) <= limit, 'Fichier trop volumineux')
         return data
-def latest(k):
-    _,project,_,prefix,_=COMP[k]
-    if project:
-        params={"game_versions":json.dumps([MC])}
-        if ext(k)==".jar":params["loaders"]='["fabric"]'
-        url="https://api.modrinth.com/v2/project/"+project+"/version?"+urllib.parse.urlencode(params)
-        releases=json.loads(fetch(url,8000000))
+
+
+def release_items(repo, r):
+    if r['draft']: return
+    for a in r['assets']:
+        for k, (_, source, pattern) in COMP.items():
+            if source != repo: continue
+            match = re.fullmatch(pattern, a['name'], re.I)
+            if not match or re.search(r'-(sources|dev|javadoc)\.jar$', a['name']): continue
+            if not match[1][0].isdigit(): continue
+            # Release filenames encode the build separator as an underscore.
+            v = version_id(match[1].replace('_', '+', 1) if k in ('iris', 'couchcraft_omega') else match[1])
+            url = a['browser_download_url']
+            require(url.startswith('https://github.com/Darknior/' + repo + '/releases/download/'),
+                    'Source inattendue')
+            digest = (a.get('digest') or '').removeprefix('sha256:')
+            yield dict(key=k, version=v, url=url, digest=digest, tag=r['tag_name'], preview=r['prerelease'])
+
+
+def catalog(repo):
+    items = []
+    for page in range(1, 11):
+        url = f'https://api.github.com/repos/Darknior/{repo}/releases?per_page=100&page={page}'
+        releases = json.loads(fetch(url, 12 * MiB, 5))
         for r in releases:
-            if r["version_type"]!="release" or r["project_id"]!=project or MC not in r["game_versions"]:continue
-            if ext(k)==".jar" and "fabric" not in r["loaders"]:continue
-            a=next((x for x in r["files"] if x["primary"] and x["filename"].endswith(ext(k))),None)
-            if not a:continue
-            name=a["filename"]
-            require(name.startswith(prefix) and a["url"].startswith("https://cdn.modrinth.com/data/"+project+"/"),"Source ou format inattendu")
-            return (ver(name[len(prefix):-4]),name,a["url"],"sha512",a["hashes"]["sha512"])
-    else:
-        r=json.loads(fetch("https://api.github.com/repos/"+OMEGA+"/releases/latest",1000000))
-        require(not r["draft"] and not r["prerelease"],"Pas de version stable")
-        v=ver(r["tag_name"]);name=prefix+v+".jar"
-        a=next(x for x in r["assets"] if x["name"]==name)
-        url=a["browser_download_url"]
-        require(url.startswith("https://github.com/"+OMEGA+"/releases/download/"),"Source Omega inattendue")
-        return (v,name,url,"sha256",a["digest"].removeprefix("sha256:"))
-    raise ValueError("Aucune version stable compatible")
+            items.extend(release_items(repo, r))
+        if len(releases) < 100: break
+    return items
+
+
 def check():
-    current=installed()
-    pending={};failed=[]
-    with futures.ThreadPoolExecutor(max_workers=8) as pool:
-        jobs={k:pool.submit(latest,k) for k in COMP}
-        for k,job in jobs.items():
+    result = {k: [] for k in COMP}
+    failed = set()
+    with futures.ThreadPoolExecutor(max_workers=3) as pool:
+        jobs = {repo: pool.submit(catalog, repo) for repo in {v[1] for v in COMP.values()}}
+        for repo, job in jobs.items():
             try:
-                entry=job.result()
-                if Version(entry[0])>Version(current[k]):pending[k]=entry
+                for item in job.result():
+                    result[item['key']].append(item)
             except Exception as e:
-                failed.append(k);log(f"Contrôle {k} : {e!r}")
-    log(f"Disponibles {list(pending)} • non vérifiés {failed}")
-    return pending,failed
+                failed.update(k for k, v in COMP.items() if v[1] == repo)
+                log(f'{repo} {e!r}')
+    return result, failed
 
-def patch(name,data):
-    if name==HUD:
-        if sha(data)=="b5e27c2699aaf397ddf989848ac66fc79fbd8b65f81fa26e5dba30c17be4a27e":return data
-        require(sha(data)=="e943b86a851ffc7bf44a722d47f370cb813c09892db52c1fa6f56c5b243ef0ae","Omega : nouveau code du curseur J1 à valider")
-        old=bytes.fromhex("2bb400329a003d2cb4006f")
-        require(data.count(old)==1,"Curseur J1 inconnu")
-        return data.replace(old,bytes.fromhex("2bb4005ac6003d2cb4006f"))
-    if name==POST:
-        j=json.loads(data);p=j["passes"]
-        require([a["fragment_shader"] for a in p[-4:]]==["vb:post/taa","vb:post/camera_store","vb:post/copy_history","vb:post/copy_history"] and p[-5]["output"]=="composited" and p[-1]["output"]=="minecraft:main","Visual Brilliance : anticrénelage à vérifier")
-        p[-1]["inputs"][0]["target"]="composited"
-        del p[-4:-1]
-        for k in ("history","previous_camera"):del j["targets"][k]
-        return json.dumps(j,indent=2).encode()
-    if name.startswith(TERRAIN):
-        require(sha(data)==FOG[name.split(".")[-1]],"Visual Brilliance : brouillard Sodium à vérifier")
-        return data.replace(b"#ifdef USE_FOG",b"#if 1 // Sodium 0.9.4 always supplies fog")
-    return data
 
-def prepare(k,item,mode,raw,dest):
-    with zipfile.ZipFile(io.BytesIO(raw)) as z:
-        require(len(set(z.namelist()))==len(z.infolist()) and sum(i.file_size for i in z.infolist())<384*1024**2 and z.testzip() is None,"Archive invalide")
-        if k=="shader":require("shaders/shaders.properties" in z.namelist(),"Shader invalide")
-        if k=="vb":
-            x=json.loads(z.read("pack.mcmeta"))["pack"]
-            def major(v):return v[0] if isinstance(v,list) else v
-            require(major(x["min_format"])<=97<=major(x["max_format"]),"Format du pack incompatible")
-        needed=({HUD} if k=="couchcraft_omega" else {POST,TERRAIN+"vsh",TERRAIN+"fsh"} if k=="vb" else set()) if mode=="coop" else set()
-        if needed:
-            require(needed.issubset(z.namelist()),"Correctifs locaux à réexaminer")
-            require(not any(n.upper().endswith((".RSA",".SF",".DSA")) for n in z.namelist()),"Archive signée non modifiable")
-            with zipfile.ZipFile(dest,"w") as w:
-                for i in z.infolist():
-                    data=z.read(i)
-                    w.writestr(i,patch(i.filename,data) if i.filename in needed else data)
-        else:dest.write_bytes(raw)
-    require(version(k,dest)==item[0],"Version interne inattendue : "+k)
+def newer(v, old):
+    try:
+        return Version(v) > Version(old)
+    except ValueError:
+        return v != old
 
-def matches(v,rule):
-    if isinstance(rule,list):return any(matches(v,r) for r in rule)
-    if rule=="*":return True
+
+def matches(v, rule):
+    if isinstance(rule, list): return any(matches(v, r) for r in rule)
+    if rule == '*': return True
     for part in rule.split():
-        part=part.rstrip("-")
-        if part.startswith("~"):part="~="+part[1:]+(".0" if part.count(".")==1 else "")
-        if part[0].isdigit():part="=="+part.replace(".x",".*")
-        if not SpecifierSet(part).contains(v.split("+")[0],prereleases=True):return False
+        part = part.rstrip('-')
+        if part.startswith('~'): part = '~=' + part[1:] + ('.0' if part.count('.') == 1 else '')
+        if part.startswith('^'):
+            nums = list(Version(part[1:]).release)
+            i = next((i for i, n in enumerate(nums) if n), len(nums) - 1)
+            part = '>=' + part[1:] + ',<' + '.'.join(map(str, nums[:i] + [nums[i] + 1]))
+        if part[0].isdigit(): part = '==' + part.replace('.x', '.*')
+        if not SpecifierSet(part).contains(v.split('+')[0], prereleases=True): return False
     return True
-def validate(files):
-    for mode in BOTH:
-        ids={"minecraft":MC,"java":"25","fabricloader":"0.20.1"}
-        metas=[]
-        for k,(_,_,folder,_,modes) in COMP.items():
-            if folder!="mods" or mode not in modes:continue
-            with zipfile.ZipFile(files.get((k,mode)) or path_for(k,mode)) as z:
-                m=json.loads(z.read("fabric.mod.json"))
-                require(m["id"]==k,"Mod inattendu")
-                ids[k]=m["version"];metas.append(m)
-                for entry in m.get("jars",[]):
-                    with zipfile.ZipFile(io.BytesIO(z.read(entry["file"]))) as dep:
-                        if "fabric.mod.json" in dep.namelist():
-                            d=json.loads(dep.read("fabric.mod.json"))
-                            ids.setdefault(d["id"],d["version"])
-        for m in metas:
-            for dep,rule in m.get("depends",{}).items():
-                require(dep in ids and matches(ids[dep],rule),f"{mode} / {m['id']} requiert {dep} {rule}")
-            for dep,rule in m.get("breaks",{}).items():
-                require(dep not in ids or not matches(ids[dep],rule),f"{m['id']} incompatible avec {dep}")
 
-STORE=ROOT/'backups/updates'
-JOURNAL=STORE/'pending.json'
-LAST=STORE/'last.json'
-def atomic(p,data):
-    p.parent.mkdir(parents=True,exist_ok=True)
-    with tempfile.NamedTemporaryFile(dir=p.parent,delete=False) as f:
-        f.write(data);f.flush();os.fsync(f.fileno())
-    os.replace(f.name,p)
-    fd=os.open(p.parent,os.O_DIRECTORY)
-    try:os.fsync(fd)
-    finally:os.close(fd)
+
+def compatibility(k, v, raw=None):
+    ids = installed()
+    ids[k] = v
+    metas = []
+    issues = []
+    for key, p in paths().items():
+        data = raw if key == k and raw is not None else p.read_bytes()
+        m = modmeta(data)
+        if key == k and raw is not None:
+            require(m['id'] == k and m['version'] == v, 'Identité ou version du mod incorrecte')
+        metas.append(m)
+        for alias in m.get('provides', []):
+            ids[alias] = ids[key]
+        with zipfile.ZipFile(io.BytesIO(data)) as z:
+            for entry in m.get('jars', []):
+                with zipfile.ZipFile(io.BytesIO(z.read(entry['file']))) as nested:
+                    if 'fabric.mod.json' in nested.namelist():
+                        d = json.loads(nested.read('fabric.mod.json'))
+                        ids.setdefault(d['id'], d['version'])
+    for m in metas:
+        for field in ('depends', 'breaks', 'conflicts'):
+            for dep, rule in m.get(field, {}).items():
+                try:
+                    ok = dep in ids and matches(ids[dep], rule)
+                except ValueError:
+                    issues.append('Règle inconnue : ' + dep + ' ' + str(rule))
+                    continue
+                if ok != (field == 'depends'):
+                    verb = ' requiert ' if field == 'depends' else ' exclut '
+                    issues.append(m['id'] + verb + dep + ' ' + str(rule))
+    if k == 'minecraft' and raw:
+        need = json.loads(raw)['javaVersion']['majorVersion']
+        if int(ids['java'].split('.')[0]) < need: issues.append('Java ' + str(need) + ' requis')
+    if k in ('iris', 'couchcraft_omega', 'sodium') and raw:
+        marker = {
+            'iris': 'net/irisshaders/iris/pipeline/PipelineManager.class',
+            'couchcraft_omega': 'dev/couchcraft/context/IrisViews.class',
+            'sodium': 'net/caffeinemc/mods/sodium/client/render/chunk/compile/tasks/SharedTerrain.class'
+        }[k]
+        with zipfile.ZipFile(io.BytesIO(raw)) as z:
+            if marker not in z.namelist() or (k == 'iris' and b'selectView' not in z.read(marker)):
+                issues.append('Extension multijoueur Lab non détectée')
+    if k == 'fabricloader' and raw:
+        with zipfile.ZipFile(io.BytesIO(raw)) as z:
+            target = json.loads(z.read('loader.json')).get('inheritsFrom')
+            if target and target != ids['minecraft']: issues.append('Profil Fabric prévu pour Minecraft ' + target)
+    if k == 'shader': issues.append('Compatibilité du shader à tester en jeu')
+    return issues
+
+
+def atomic(p, data):
+    p.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.NamedTemporaryFile(dir=p.parent, delete=False) as f:
+        f.write(data)
+        f.flush()
+        os.fsync(f.fileno())
+    os.replace(f.name, p)
+    fd = os.open(p.parent, os.O_DIRECTORY)
+    try:
+        os.fsync(fd)
+    finally:
+        os.close(fd)
+
+
 def safe(rel):
-    p=Path(rel)
-    require(not p.is_absolute() and '..' not in p.parts and p.parts[0] in BOTH,"Chemin non géré")
-    require((len(p.parts)==3 and p.parts[1] in ('mods','resourcepacks','shaderpacks')) or str(p) in ('solo/config/iris.properties','solo/options.txt','coop/options.txt'),"Fichier non géré")
-    require((ROOT/p).resolve()==ROOT/p,"Lien inattendu")
-    return ROOT/p
+    p = Path(rel)
+    require(
+        str(p) in ('base.json', 'game/config/iris.properties')
+        or (p.parent == Path('game/mods') and p.suffix == '.jar')
+        or (p.parent == Path('game/shaderpacks') and p.suffix == '.zip'), 'Fichier non géré')
+    return under(ROOT, rel)
+
+
 def snapshot(paths):
-    STORE.mkdir(parents=True,exist_ok=True)
-    folder=Path(tempfile.mkdtemp(prefix=time.strftime('%Y%m%d-%H%M%S-'),dir=STORE))
-    state={}
+    STORE.mkdir(parents=True, exist_ok=True)
+    folder = Path(tempfile.mkdtemp(prefix=time.strftime('%Y%m%d-%H%M%S-'), dir=STORE))
+    state = {}
     for rel in paths:
-        p=safe(rel)
-        state[rel]=None
+        p = safe(rel)
+        state[rel] = None
         if p.exists():
-            data=p.read_bytes()
-            atomic(folder/rel,data)
-            state[rel]=sha(data)
-    atomic(folder/'manifest.json',json.dumps(state,indent=2).encode())
+            data = p.read_bytes()
+            atomic(folder / rel, data)
+            state[rel] = sha(data)
+    atomic(folder / 'manifest.json', json.dumps(state, indent=2).encode())
     return folder.name
+
+
 def contents(name):
-    require(bool(re.fullmatch(r'\d{8}-\d{6}-[a-z0-9_]+',name)),"Sauvegarde inconnue")
-    d=STORE/name
-    out={}
-    for rel,h in json.loads((d/'manifest.json').read_text()).items():
+    require(bool(re.fullmatch(r'\d{8}-\d{6}-[a-z0-9_]+', name)), "Sauvegarde inconnue")
+    d = STORE / name
+    out = {}
+    for rel, h in json.loads((d / 'manifest.json').read_text()).items():
         safe(rel)
-        out[rel]=None if h is None else (d/rel).read_bytes()
-        require(h is None or sha(out[rel])==h,"Sauvegarde endommagée")
+        out[rel] = None if h is None else (d / rel).read_bytes()
+        require(h is None or sha(out[rel]) == h, "Sauvegarde endommagée")
     return out
+
+
 def write_changes(changes):
-    for rel,data in changes.items():
-        if data is not None:atomic(safe(rel),data)
-    for rel,data in changes.items():
-        if data is None:safe(rel).unlink(missing_ok=True)
+    for rel, data in changes.items():
+        if data is not None: atomic(safe(rel), data)
+    for rel, data in changes.items():
+        if data is None: safe(rel).unlink(missing_ok=True)
+
+
 def recover():
     if JOURNAL.exists():
-        j=json.loads(JOURNAL.read_text())
+        j = json.loads(JOURNAL.read_text())
         write_changes(contents(j['before']))
-        if j['prior'] is None:LAST.unlink(missing_ok=True)
-        else:atomic(LAST,json.dumps(j['prior']).encode())
+        if j['prior'] is None: LAST.unlink(missing_ok=True)
+        else: atomic(LAST, json.dumps(j['prior']).encode())
         JOURNAL.unlink()
         log('Opération interrompue annulée')
-def transaction(changes,pairs):
-    require(not JOURNAL.exists(),"Restauration nécessaire")
-    before=snapshot(changes)
-    j=dict(before=before,prior=json.loads(LAST.read_text()) if LAST.exists() else None)
-    atomic(JOURNAL,json.dumps(j).encode())
+
+
+def history(k):
+    if not STORE.exists(): return []
+    entries = []
+    for f in sorted(STORE.glob('*/version.json'), key=lambda f: f.stat().st_mtime, reverse=True):
+        info = read(f)
+        if info['key'] == k:
+            entries.append(dict(key=k, version=info['version'], local=f.parent.name, tag=f.parent.name[:15]))
+    return entries
+
+
+def transaction(changes, k, v):
+    require(not JOURNAL.exists(), 'Restauration nécessaire')
+    old = installed()[k]
+    before = snapshot(changes)
+    j = dict(before=before, prior=read(LAST) if LAST.exists() else None)
+    atomic(JOURNAL, json.dumps(j).encode())
     try:
         write_changes(changes)
-        for rel,data in changes.items():
-            p=safe(rel)
-            require((not p.exists()) if data is None else p.read_bytes()==data,"Vérification après écriture impossible")
-        validate({})
-        result=installed()
-        atomic(LAST,json.dumps(dict(before=before,pairs=pairs),indent=2).encode())
+        for rel, data in changes.items():
+            p = safe(rel)
+            require((not p.exists()) if data is None else p.read_bytes() == data, 'Échec de vérification')
+        result = installed()
+        require(result[k] == v, 'Version installée incohérente')
+        classpath(*base())
+        atomic(STORE / before / 'version.json', json.dumps(dict(key=k, version=old)).encode())
+        atomic(LAST, json.dumps(dict(before=before, key=k, version=old)).encode())
         JOURNAL.unlink()
     except Exception:
         recover()
         raise
-    log(f"Opération terminée, sauvegarde {before} : {result}")
+    log(f'{k} {old} → {v}, sauvegarde {before}')
     return result
 
-def redirects(pairs,changes):
-    for old,new in pairs:
-        a,b=safe(old),safe(new)
-        if a==b or a.suffix!='.zip':continue
-        rel='solo/config/iris.properties' if a.parent.name=='shaderpacks' else str(Path(old).parents[1]/'options.txt')
-        f=safe(rel)
-        if f.exists():
-            data=changes.get(rel,f.read_bytes())
-            changes[rel]=data.replace(a.name.encode(),b.name.encode())
-        if a.parent.name=='shaderpacks' and Path(str(a)+'.txt').exists():
-            require(not Path(str(b)+'.txt').exists(),"Deux profils de shader à départager")
-            changes[new+'.txt']=safe(old+'.txt').read_bytes()
-            changes[old+'.txt']=None
-def rollback():
-    j=json.loads(LAST.read_text())
-    pairs=[(b,a) for a,b in j['pairs']]
-    backup=contents(j['before'])
-    changes={}
-    for old,new in pairs:
-        require(safe(old).is_file() and (old==new or not safe(new).exists()),"Installation modifiée depuis la sauvegarde")
-        changes[old]=None
-        changes[new]=backup[new]
-    redirects(pairs,changes)
-    return transaction(changes,pairs)
-def apply(items):
-    require(items,"Aucune mise à jour sélectionnée")
-    changes={};pairs=[];files={}
-    STORE.mkdir(parents=True,exist_ok=True)
-    with tempfile.TemporaryDirectory(dir=STORE) as folder:
-        for k,item in items.items():
-            v,name,url,alg,digest=item
-            require(re.fullmatch(r'[a-zA-Z0-9_.+ -]+',name) and name.startswith(COMP[k][3]) and name.endswith(ext(k)),"Nom de fichier inattendu")
-            require(Version(v)>Version(version(k,path_for(k,COMP[k][4][0]))),"Version déjà installée ou antérieure")
-            raw=fetch(url,96*1024**2,30)
-            require(alg in ('sha256','sha512') and hashlib.new(alg,raw).hexdigest()==digest,"Empreinte invalide : "+COMP[k][0])
-            for mode in COMP[k][4]:
-                old=path_for(k,mode)
-                new=old.with_name(name)
-                require(not new.exists() or old==new,"Fichier déjà présent")
-                temp=Path(folder)/mode/name
-                temp.parent.mkdir(exist_ok=True)
-                prepare(k,item,mode,raw,temp)
-                files[k,mode]=temp
-                a,b=str(old.relative_to(ROOT)),str(new.relative_to(ROOT))
-                pairs.append((a,b));changes[a]=None;changes[b]=temp.read_bytes()
-        validate(files)
-        redirects(pairs,changes)
-        return transaction(changes,pairs)
+
+def download(item):
+    k = item['key']
+    require(item['url'].startswith('https://github.com/Darknior/' + COMP[k][1] + '/releases/download/'),
+            'Dépôt inattendu')
+    require(re.fullmatch('[a-f0-9]{64}', item['digest']), 'Empreinte GitHub absente')
+    data = fetch(item['url'], 128 * MiB, 45)
+    require(sha(data) == item['digest'], 'Téléchargement corrompu')
+    return data
+
+
+def prepare(item):
+    k, v = item['key'], version_id(item['version'])
+    if 'local' in item:
+        saved = contents(item['local'])
+        if k in MODS: data = saved[str(paths()[k].relative_to(ROOT))]
+        elif k == 'shader': data = saved[f'game/shaderpacks/ComplementaryUnbound_r{v}.zip']
+        elif k == 'minecraft': data = (ROOT / f'shared/versions/{v}/{v}.json').read_bytes()
+        else: data = None
+    else: data = download(item)
+    if k == 'minecraft':
+        meta = json.loads(data)
+        require(meta['id'] == v and meta['type'] == 'release', 'Version Minecraft invalide')
+    elif k == 'fabricloader' and data:
+        with zipfile.ZipFile(io.BytesIO(data)) as z:
+            meta = json.loads(z.read('loader.json'))
+            require(f'net.fabricmc:fabric-loader:{v}' in [l['name'] for l in meta['libraries']],
+                    'Chargeur inattendu')
+            require(all('libraries/' + p in z.namelist() for p in loader_files(meta)),
+                    'Bibliothèques Fabric absentes')
+    elif k == 'shader':
+        with zipfile.ZipFile(io.BytesIO(data)) as z:
+            require(any(n.startswith('shaders/') for n in z.namelist()), 'Pack de shaders incorrect')
+    return item, data, compatibility(k, v, data)
+
+
+def official(url, host, digest, limit):
+    require(url.startswith('https://' + host + '/'), 'Hôte Minecraft inattendu')
+    data = fetch(url, limit, 60)
+    require(hashlib.sha1(data).hexdigest() == digest, 'Fichier Minecraft incorrect')
+    return data
+
+
+def minecraft(v, data):
+    manifest = json.loads(fetch('https://piston-meta.mojang.com/mc/game/version_manifest_v2.json', 8 * MiB))
+    ref = next((x for x in manifest['versions'] if x['id'] == v and x['type'] == 'release'), None)
+    require(ref and hashlib.sha1(data).hexdigest() == ref['sha1'], 'Manifeste différent de Mojang')
+    meta = json.loads(data)
+    shared = ROOT / 'shared'
+    dst = under(shared / 'versions', v)
+    if dst.exists():
+        require(json.loads(data) == read(dst / (v + '.json')), 'Version déjà installée différente')
+        return
+    index = meta['assetIndex']
+    index_data = official(index['url'], 'piston-meta.mojang.com', index['sha1'], 16 * MiB)
+    index_file = under(shared / 'assets/indexes', index['id'] + '.json')
+    require(not index_file.exists() or index_file.read_bytes() == index_data, 'Index local différent')
+
+    def asset(info):
+        h = info['hash']
+        require(re.fullmatch('[a-f0-9]{40}', h), 'Ressource invalide')
+        key = h[:2] + '/' + h
+        p = under(shared / 'assets/objects', key)
+        if not p.exists() or hashlib.sha1(p.read_bytes()).hexdigest() != h:
+            atomic(
+                p,
+                official('https://resources.download.minecraft.net/' + key, 'resources.download.minecraft.net', h,
+                         128 * MiB))
+
+    with futures.ThreadPoolExecutor(5) as pool:
+        list(pool.map(asset, json.loads(index_data)['objects'].values()))
+    atomic(index_file, index_data)
+    with tempfile.TemporaryDirectory(dir=dst.parent) as tmp:
+        folder = Path(tmp) / v
+        atomic(folder / (v + '.json'), data)
+        client = meta['downloads']['client']
+        atomic(folder / (v + '.jar'), official(client['url'], 'piston-data.mojang.com', client['sha1'], 200 * MiB))
+        for lib in meta['libraries']:
+            if not allowed(lib): continue
+            info = lib['downloads']['artifact']
+            atomic(under(folder / 'libraries', info['path']),
+                   official(info['url'], 'libraries.minecraft.net', info['sha1'], 150 * MiB))
+        folder.rename(dst)
+
+
+def loader(v, data):
+    dst = under(ROOT / 'shared/loaders', v)
+    if dst.exists():
+        require((dst / 'loader.json').read_bytes() == zipfile.ZipFile(io.BytesIO(data)).read('loader.json'),
+                'Chargeur déjà installé différent')
+        return
+    with tempfile.TemporaryDirectory(dir=dst.parent) as tmp, zipfile.ZipFile(io.BytesIO(data)) as z:
+        folder = Path(tmp) / v
+        require(sum(x.file_size for x in z.infolist()) < 128 * MiB, 'Archive trop grande')
+        atomic(folder / 'loader.json', z.read('loader.json'))
+        for p in loader_files(read(folder / 'loader.json')):
+            atomic(under(folder / 'libraries', p), z.read('libraries/' + p))
+        folder.rename(dst)
+
+
+def apply(prepared, force=False):
+    item, data, issues = prepared
+    k, v = item['key'], item['version']
+    require(force or not issues, 'Confirmation explicite requise')
+    if k in MODS:
+        changes = {str(paths()[k].relative_to(ROOT)): data}
+    elif k == 'shader':
+        old = shader()
+        dest = 'ComplementaryUnbound_r' + v + '.zip'
+        cfg = 'game/config/iris.properties'
+        changes = {
+            str(old.relative_to(ROOT)): None,
+            'game/shaderpacks/' + dest: data,
+            cfg: safe(cfg).read_bytes().replace(old.name.encode(), dest.encode())
+        }
+    else:
+        if 'local' not in item:
+            (minecraft if k == 'minecraft' else loader)(v, data)
+        if k == 'minecraft' and v != installed()[k]:
+            classpath(v, base()[1])
+            saves = (ROOT / 'worlds').resolve(strict=True)
+            require(saves.is_dir() and not STORE.resolve().is_relative_to(saves), 'Mondes indisponibles')
+            (ROOT / 'backups').mkdir(exist_ok=True)
+            dest = Path(tempfile.mkdtemp(dir=ROOT / 'backups', prefix='worlds-'))
+            shutil.copytree(saves, dest / 'saves', symlinks=True)
+        meta = read(ROOT / 'base.json')
+        meta[k] = v
+        changes = {'base.json': json.dumps(meta).encode()}
+    return transaction(changes, k, v)

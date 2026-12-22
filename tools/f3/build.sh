@@ -14,6 +14,4 @@ sources=(
 )
 sources=("${sources[@]/#/$c/}")
 javac -proc:none --release 25 -cp "$cp" -d "$out/classes" "${sources[@]/%/.java}"
-sed '/import dev.couchcraft.CouchConfig;/d;s/CouchConfig.get().compactDebug/true/' "$c/mixin/KeyboardHandlerMixin.java" >KeyboardHandlerMixin.java
-javac -proc:none --release 25 -cp "$cp:$out/classes" -d "$out/solo" KeyboardHandlerMixin.java "$tools/SoloHudMixin.java"
 python3 "$tools/package_f3.py" "$1/src/main/resources" "$out"

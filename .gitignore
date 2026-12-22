@@ -1,1 +1,13 @@
 __pycache__/
+
+.minecraft-lab/
+backups/
+worlds/
+player.json
+logs/
+game/
+shared/
+runtime/
+home/
+*.jar
+*.mkv

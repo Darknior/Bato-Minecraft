@@ -1,84 +1,181 @@
-"""Lancer avec python3 -m unittest -v test_updates dans une copie de travail."""
-import hashlib,io,json,shutil,tempfile,unittest,zipfile
+"""Offline release and recovery tests. No network or player data."""
+import hashlib
+import io
+import json
 from pathlib import Path
+import tempfile
+import unittest
 from unittest.mock import patch
+import zipfile
+
 import updates as u
 
-class TestUpdates(unittest.TestCase):
+
+def archive(files):
+    stream = io.BytesIO()
+    with zipfile.ZipFile(stream, 'w') as z:
+        for path, value in files.items():
+            z.writestr(path, value if isinstance(value, bytes) else json.dumps(value))
+    return stream.getvalue()
+
+
+def mod(k, v, mc='26.3.x'):
+    return archive({
+        'fabric.mod.json': {
+            'id': k,
+            'version': v,
+            'depends': {
+                'minecraft': mc
+            }
+        },
+        'net/irisshaders/iris/pipeline/PipelineManager.class': b'selectView'
+    })
+
+
+class Updates(unittest.TestCase):
+    def test_release_build_metadata(self):
+        for repo, name, version in [('Iris', 'iris-1.12.3_mc26.3.lab.1.jar', '1.12.3+mc26.3.lab.1'),
+                                    ('CouchcraftOmega', 'couchcraft-omega-0.2.0_lab.1.jar', '0.2.0+lab.1')]:
+            url = f'https://github.com/Darknior/{repo}/releases/download/lab-v0.1.0/{name}'
+            release = dict(draft=False, prerelease=False, tag_name='lab-v0.1.0',
+                           assets=[dict(name=name, browser_download_url=url)])
+            self.assertEqual(next(u.release_items(repo, release))['version'], version)
+
+
     def setUp(self):
-        tmp=tempfile.TemporaryDirectory()
+        tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
-        self.root=Path(tmp.name)
-        store=self.root/'backups/updates'
-        p=patch.multiple(u,ROOT=self.root,STORE=store,LAST=store/'last.json',JOURNAL=store/'pending.json')
-        p.start();self.addCleanup(p.stop)
-        self.payload={}
-        for k,(_,_,folder,prefix,modes) in u.COMP.items():
-            for m in modes:
-                path=self.root/m/folder/(prefix+'1.0.0'+u.ext(k))
-                path.parent.mkdir(parents=True,exist_ok=True)
-                path.write_bytes(self.blob(k,'1.0.0'))
-        (self.root/'worlds').mkdir()
-        (self.root/'worlds/level.dat').write_bytes(b'monde')
-        (self.root/'solo/config').mkdir()
-        (self.root/'solo/config/iris.properties').write_text('shaderPack=ComplementaryUnbound_r1.0.0.zip\n')
-        p=patch.object(u,'fetch',lambda url,*args:self.payload[url])
-        p.start();self.addCleanup(p.stop)
-    def blob(self,k,v,req=None):
-        data=io.BytesIO()
-        with zipfile.ZipFile(data,'w') as z:
-            z.writestr('fabric.mod.json',json.dumps(dict(id=k,version=v,depends=req or {})))
-            z.writestr('shaders/shaders.properties','test')
-            z.writestr('pack.mcmeta','{"pack":{"min_format":97,"max_format":97}}')
-            z.writestr(u.HUD,b'changed')
-        return data.getvalue()
-    def entry(self,k,req=None):
-        data=self.blob(k,'1.1.0',req)
-        self.payload[k]=data
-        return ('1.1.0',u.COMP[k][3]+'1.1.0'+u.ext(k),k,'sha512',hashlib.sha512(data).hexdigest())
-    def test_batch_and_restore(self):
-        old=u.installed()
-        v=u.apply({k:self.entry(k) for k in ['shader','iris','sodium']})
-        self.assertEqual(v['sodium'],'1.1.0')
-        options=self.root/'solo/config/iris.properties'
-        self.assertIn('1.1.0',options.read_text())
-        with options.open('a') as f:f.write('enableShaders=false\n')
-        (self.root/'worlds/level.dat').write_bytes(b'progression')
-        self.assertEqual(u.rollback(),old)
-        self.assertIn('1.0.0',options.read_text())
-        self.assertIn('enableShaders=false',options.read_text())
-        self.assertEqual((self.root/'worlds/level.dat').read_bytes(),b'progression')
-        self.assertEqual(u.rollback(),v)
-    def test_bad_checksum(self):
-        item=self.entry('iris');self.payload['iris']=b'bad'
-        with self.assertRaises(ValueError):u.apply({'iris':item})
-        self.assertFalse(u.LAST.exists())
-    def test_dependency(self):
-        with self.assertRaises(ValueError):u.apply({'iris':self.entry('iris',{'sodium':'>=1.1.0'})})
-        self.assertEqual(u.installed()['iris'],'1.0.0')
-    def test_unknown_patches(self):
-        for k in ['couchcraft_omega','vb']:
-            with self.assertRaises(ValueError):u.apply({k:self.entry(k)})
-        self.assertFalse(u.LAST.exists())
-    def test_interrupt(self):
-        orig=u.installed()
-        def interruption(changes):
-            u.safe(next(iter(changes))).unlink()
-            raise KeyboardInterrupt
-        with patch.object(u,'write_changes',interruption):
-            with self.assertRaises(KeyboardInterrupt):u.apply({'sodium':self.entry('sodium')})
-        self.assertTrue(u.JOURNAL.exists())
-        u.recover()
-        self.assertEqual(u.installed(),orig)
+        self.root = Path(tmp.name)
+        store = self.root / 'backups/updates'
+        env = patch.multiple(u,
+                             ROOT=self.root,
+                             STORE=store,
+                             LAST=store / 'last.json',
+                             JOURNAL=store / 'pending.json')
+        env.start()
+        self.addCleanup(env.stop)
+        for k in u.MODS:
+            u.atomic(self.root / f'game/mods/{k}.jar', mod(k, '1.0'))
+        for p, data in {
+                'base.json': {
+                    'minecraft': '26.3',
+                    'fabricloader': '0.20.1'
+                },
+                'shared/versions/26.3/26.3.json': {
+                    'id': '26.3',
+                    'type': 'release',
+                    'assetIndex': {
+                        'id': '34'
+                    },
+                    'libraries': [],
+                    'javaVersion': {
+                        'majorVersion': 25
+                    }
+                },
+                'shared/loaders/0.20.1/loader.json': {
+                    'libraries': []
+                },
+                'shared/versions/26.3/26.3.jar': {},
+                'shared/assets/indexes/34.json': {}
+        }.items():
+            u.atomic(self.root / p, json.dumps(data).encode())
+        u.atomic(self.root / 'shared/versions/26.3/26.3.jar', archive({'version.json': {'id': '26.3'}}))
+        u.atomic(self.root / 'runtime/java/current/release', b'JAVA_VERSION="25.0.5"')
+        u.atomic(self.root / 'game/shaderpacks/ComplementaryUnbound_r1.0.zip', archive({'shaders/file': b'x'}))
+        u.atomic(self.root / 'game/config/iris.properties', b'shaderPack=ComplementaryUnbound_r1.0.zip')
+        u.atomic(self.root / 'worlds/original/level.dat', b'original')
+        (self.root / 'logs').mkdir()
+
+    def prepare(self, k, data, name):
+        repo = u.COMP[k][1]
+        url = f'https://github.com/Darknior/{repo}/releases/download/v2/{name}'
+        asset = dict(name=name, browser_download_url=url, digest='sha256:' + u.sha(data))
+        release = dict(tag_name='v2', prerelease=False, draft=False, assets=[asset])
+        with patch.object(u, 'fetch', return_value=data):
+            return u.prepare(next(u.release_items(repo, release)))
+
+    def test_change_and_revert(self):
+        ready = self.prepare('iris', mod('iris', '2.0'), 'iris-2.0.jar')
+        self.assertFalse(ready[2])
+        self.assertEqual(u.apply(ready)['iris'], '2.0')
+        self.assertEqual(u.apply(u.prepare(u.history('iris')[0]))['iris'], '1.0')
+
+    def test_force(self):
+        ready = self.prepare('iris', mod('iris', '2.0', '>=27'), 'iris-2.0.jar')
+        self.assertTrue(ready[2])
+        with self.assertRaises(ValueError):
+            u.apply(ready)
+        self.assertEqual(u.installed()['iris'], '1.0')
+        self.assertEqual(u.apply(ready, True)['iris'], '2.0')
+
+    def test_mismatch(self):
+        with self.assertRaises(ValueError):
+            self.prepare('iris', mod('sodium', '2.0'), 'iris-2.0.jar')
+        with self.assertRaises(ValueError):
+            u.safe('game/mods/../../base.json')
+        with self.assertRaises(ValueError):
+            u.download(dict(key='iris', url='https://invalid/', digest=''))
+
+    def test_failed_install(self):
+        ready = self.prepare('iris', mod('iris', '2.0'), 'iris-2.0.jar')
+        with patch.object(u, 'classpath', side_effect=RuntimeError):
+            with self.assertRaises(RuntimeError):
+                u.apply(ready)
+        self.assertEqual(u.installed()['iris'], '1.0')
         self.assertFalse(u.JOURNAL.exists())
-    def test_paths(self):
-        for p in ['worlds/x','solo/saves/x','../test','coop/mods/../../worlds/file']:
-            with self.assertRaises(ValueError):u.safe(p)
-    def test_partial(self):
-        def fake(k):
-            if k=='iris':raise OSError()
-            return self.entry(k)
-        with patch.object(u,'latest',fake):
-            pending,failed=u.check()
-        self.assertEqual(failed,['iris'])
-        self.assertEqual(len(pending),7)
+
+    def test_power_loss(self):
+        rel = 'game/mods/iris.jar'
+        before = u.snapshot([rel])
+        u.atomic(u.JOURNAL, json.dumps(dict(before=before, prior=None)).encode())
+        u.atomic(self.root / rel, b'broken')
+        u.recover()
+        self.assertEqual(u.installed()['iris'], '1.0')
+
+    def test_shader(self):
+        ready = self.prepare('shader', archive({'shaders/file': b'x'}), 'ComplementaryUnbound_r2.0.zip')
+        self.assertTrue(ready[2])
+        self.assertEqual(u.apply(ready, True)['shader'], '2.0')
+        self.assertEqual(u.apply(u.prepare(u.history('shader')[0]), True)['shader'], '1.0')
+        self.assertIn(b'1.0.zip', (self.root / 'game/config/iris.properties').read_bytes())
+
+    def test_loader(self):
+        data = archive({
+            'loader.json': {
+                'libraries': [{
+                    'name': 'net.fabricmc:fabric-loader:0.21'
+                }]
+            },
+            'libraries/net/fabricmc/fabric-loader/0.21/fabric-loader-0.21.jar': b'test'
+        })
+        ready = self.prepare('fabricloader', data, 'fabric-loader-0.21.zip')
+        self.assertEqual(u.apply(ready)['fabricloader'], '0.21')
+        self.assertEqual(u.apply(u.prepare(u.history('fabricloader')[0]))['fabricloader'], '0.20.1')
+
+    def test_game(self):
+        jar = archive({'version.json': {'id': '26.4'}})
+        index = json.dumps({'objects': {}}).encode()
+
+        def info(host, content):
+            return dict(url='https://' + host + '/test', sha1=hashlib.sha1(content).hexdigest())
+
+        meta = dict(id='26.4',
+                    type='release',
+                    javaVersion={'majorVersion': 25},
+                    libraries=[],
+                    downloads={'client': info('piston-data.mojang.com', jar)},
+                    assetIndex=dict(id='35', **info('piston-meta.mojang.com', index)))
+        raw = json.dumps(meta).encode()
+        ready = self.prepare('minecraft', raw, 'minecraft-26.4.json')
+        self.assertTrue(ready[2])
+        manifest = json.dumps({
+            'versions': [dict(id='26.4', type='release', sha1=hashlib.sha1(raw).hexdigest())]
+        }).encode()
+        with patch.object(u, 'fetch', side_effect=[manifest, index, jar]):
+            self.assertEqual(u.apply(ready, True)['minecraft'], '26.4')
+        self.assertEqual(u.apply(u.prepare(u.history('minecraft')[0]))['minecraft'], '26.3')
+        self.assertEqual(
+            next((self.root / 'backups').glob('worlds-*/saves/original/level.dat')).read_bytes(), b'original')
+
+
+if __name__ == '__main__': unittest.main()

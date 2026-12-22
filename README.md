@@ -1,52 +1,44 @@
-# Minecraft Lab for Batocera
+# Minecraft Lab · Batocera Ports
 
-**[Couchcraft Omega with Iris](https://github.com/Darknior/CouchcraftOmega)** · [Multi-view Iris](https://github.com/Darknior/Iris) · [Benchmark data and graphs](docs/benchmarks/README.md)
+[Omega with Iris](https://github.com/Darknior/CouchcraftOmega) · [Iris](https://github.com/Darknior/Iris) · [Benchmark data](docs/benchmarks/README.md) · [Experimental shadows](https://github.com/Darknior/minecraft-lab-batocera/tree/codex/terrain-shadows/docs/benchmarks)
 
-This repository contains the Batocera launcher, build tools and [Sodium terrain patch](tools/sodium/README.md) for the four-player fork. Minecraft, player worlds and shader packs are distributed separately. The launcher expects an existing installation. For the history of the project, see [Couchcraft](https://github.com/zortos293/Couchcraft) and [Couchcraft Omega](https://github.com/Vasissualiyp/CouchcraftOmega).
+Minecraft Lab starts one native Java installation for one to four local players. Select **Lancer Minecraft** and open a world. Use SELECT to assign player one and START to join. HOTKEY + SELECT cycles F3. HOTKEY + START requests a normal shutdown. Independent shadows remain enabled.
 
-![Four-player terrain benchmarks](docs/benchmarks/terrain.png)
+![Launcher background](background.png)
 
-The [experimental shadow branch](https://github.com/Darknior/minecraft-lab-batocera/tree/codex/terrain-shadows/docs/benchmarks) records why we kept independent shadows. The short stress test fell from 53.19 to 44.24 FPS.
+## Lab 0.1.0
 
-## Utilisation sur Batocera
+[Download the Ports launcher](https://github.com/Darknior/minecraft-lab-batocera/releases/tag/lab-v0.1.0). This archive updates an existing Lab installation. Back up the launcher, then extract into Ports including the hidden directory. If .minecraft-lab is a symbolic link, copy the contents into its target. Keep the existing runtime, game data and profiles.
 
-Le mode Coop Iris utilise les versions adaptées de Couchcraft Omega et d’Iris. Le partage de géométrie concerne uniquement le calcul de certaines sections opaques. Chaque joueur conserve ses propres ombres.
+## Layout
 
+Install `Minecraft Lab.sh` under Ports. Its sibling `.minecraft-lab` can be a directory or a link to the installation on the SSD. The script starts menu.py. Keep launch.py, updates.py, hotkey.py, background.png and java.template beside it in the installation. Use an existing licensed Minecraft installation. This repository contains no game, JRE, profiles or worlds.
 
-## Jouer
+- `base.json` selects minecraft and fabricloader versions. The launcher builds the classpath from their metadata.
+- `shared/versions/<version>` holds the Minecraft JAR, JSON and Linux libraries. The assets live in shared/assets.
+- `shared/loaders/<version>` contains loader.json and libraries. Java runs from runtime/java/current.
+- `game/` contains the four Fabric mods, graphics options, shader pack and player settings. game/saves points to ../worlds, which can resolve to the Batocera Minecraft saves directory.
+- `player.json` contains the local nickname. Keep it private.
 
-Dans Windows → SSD → Minecraft Lab, le menu de la bouteille démarre Java nativement via la directive ENV de autorun.cmd. Le port Minecraft d'origine conserve son installation. Le dossier de travail des scripts est drive_c/Minecraft. Les trois modes utilisent saves → ../worlds. Sur Batocera, worlds pointe vers /userdata/saves/minecraft/saves, commun au port Thomsonite. Un dossier worlds local reste accepté sur une installation autonome. Sauvegarder le contenu réel avant de déplacer la bouteille.
+## Updates
 
-- Solo charge Iris, Complementary Unbound et Controlify. Le rendu utilise les textures Vanilla.
-- Coop locale charge Couchcraft Omega et Visual Brilliance. SELECT attribue une manette à J1. START permet de rejoindre la partie à J2, J3 et J4. Les deux modes utilisent Sodium et Fabric API.
-- HOTKEY + START sur une seule manette demande la fermeture de la fenêtre Java. Le lanceur attend la sauvegarde. Il peut demander l'arrêt normal de Java si la fenêtre ne répond pas. Le gestionnaire relit les périphériques à la reconnexion, sans les monopoliser.
-- Le réglage Batocera propre au jeu est windows["Minecraft Lab.wine"].force_mouse=1. Le lanceur affiche le pointeur en solo et masque le pointeur système pour la coop avec manette, où Omega dessine les curseurs.
+The startup check only lists available releases. Toggle it under **Mises à jour** or use **Vérifier maintenant**. Select a component and a published version, including older builds, or a previous local copy. The menu checks the selected download before asking for confirmation. Declared Fabric requirements and conflicts are checked against the installed versions. A missing compatibility marker or unverified shader requires **Forcer**. This does not bypass identity, integrity or file checks. Declared compatibility cannot guarantee runtime behavior.
 
-## Versions et mises à jour
+Only releases published by Darknior are listed. Source branches and tags alone cannot be installed. Assets require a SHA-256 digest from GitHub. Include the exact internal version in each name.
 
-La recherche se fait en arrière-plan à chaque ouverture du menu. Pour jouer hors connexion, lancer directement un mode. La recherche au démarrage peut être désactivée sur la troisième ligne de la page des versions. La première ligne relance le contrôle à la demande. Une source inaccessible est indiquée comme non vérifiée.
+| Repository | Release asset |
+| --- | --- |
+| CouchcraftOmega | couchcraft-omega-VERSION.jar |
+| Iris | iris-VERSION.jar |
+| minecraft-lab-batocera | sodium-fabric-VERSION.jar or fabric-api-VERSION.jar |
+| minecraft-lab-batocera | ComplementaryUnbound_rVERSION.zip |
+| minecraft-lab-batocera | fabric-loader-VERSION.zip containing loader.json and its libraries/ tree |
+| minecraft-lab-batocera | minecraft-VERSION.json matching the official release manifest byte for byte |
 
-Si des versions plus récentes sont disponibles, sélectionner LANCER pour les installer ensemble, ou ANNULER pour garder les versions actuelles. Dans la page des versions, choisir Tout mettre à jour ou sélectionner directement une ligne de composant puis confirmer. Les numéros affichés sont relus après installation. Attendre la fin de l'opération avant de couper le courant.
+Only distribute assets with permission. Minecraft binaries, libraries and assets come from Mojang after checking the selected metadata against its official manifest. Java is checked separately and remains locally managed. Changing Minecraft creates a local world backup. Restoring a game version does not downgrade worlds. Restore an appropriate copy separately before opening a newer save in an older game.
 
-Le gestionnaire suit les versions stables de Sodium, Iris, Controlify, YACL, Fabric API, Complementary Unbound et Visual Brilliance sur Modrinth, et de Couchcraft Omega sur GitHub. Le socle Minecraft 26.3, Java 25 et Fabric Loader 0.20.1 reste fixe. Changer ce socle nécessiterait de revalider les mondes, le lancement et les mods ensemble.
+Each successful switch keeps the previous component under backups/updates. The transaction journal recovers interrupted writes on startup. The launcher never installs releases automatically.
 
-Avant l'installation, le gestionnaire vérifie les empreintes des archives publiées, leur contenu, les versions et les dépendances déclarées des mods gérés pour chaque mode. Une incompatibilité ou un correctif impossible à reproduire interrompt le lot. La compatibilité graphique en jeu reste à tester après chaque nouvelle version. Si nécessaire, installer des composants indépendants séparément.
+## Development
 
-## Correctifs locaux à conserver
-
-1. Couchcraft Omega 0.2.0 dessine le pointeur interne de J1 dès qu'une manette lui est affectée. Le changement de condition dans CouchHud reprend le principe utilisé dans le port de Thomson. La classe est vérifiée par empreinte avant adaptation.
-2. Le pack coop Visual Brilliance 1.0.1 fournit systématiquement les variables du brouillard dans les deux shaders de terrain de Sodium 0.9.4. Sans cela le terrain échoue à la compilation sur Vulkan et OpenGL.
-3. En coop, la passe finale envoie directement l'image composée à la sortie, sans mélanger les images des caméras successives. La lumière, les reflets et l'eau sont conservés. Le pack solo n'est pas modifié.
-4. Si la structure d'un nouveau fichier ne correspond plus, examiner la différence et tester sur une copie avant d'adapter updates.py. Le script historique backups/coop-cursor-taa/apply.py documente la première adaptation. Le gestionnaire est autonome et n'appelle pas ce script.
-
-## Restaurer
-
-« Restaurer la version précédente » annule le dernier lot installé. Une nouvelle restauration permet d'inverser cette action. Les anciennes archives restent dans backups/updates. Les références aux packs dans les réglages suivent les nouveaux noms. Les mondes et les profils de joueurs restent en place. Si une transaction est interrompue, relancer le menu pour récupérer l'état antérieur. Les traces se trouvent dans logs/updates.log.
-
-La référence complète v1.0 est dans .lab-backups/Minecraft-Lab-v1.0.tar à la racine de Minecraft Lab.wine. Cette archive privée comprend les mondes au moment de la sauvegarde. Vérifier SHA256SUMS dans ce dossier avec sha256sum -c SHA256SUMS. Pour revenir à la v1.0 complète, jeu fermé, extraire l'archive dans un dossier vide hors des ROMs, puis préserver séparément les mondes récents avant tout échange des deux installations. Ne jamais extraire directement sur la partie active. Cette sauvegarde locale ne protège pas contre la panne du SSD.
-
-## Développement
-
-Le dépôt Git contient uniquement les scripts et la documentation. Le tag v1.0 correspond aux scripts initiaux. Pour vérifier le gestionnaire, utiliser python3 -m unittest -v test_updates avec Python et packaging. Les tests travaillent dans des dossiers temporaires. Ne pas publier les fichiers privés de la bouteille, les archives, les mondes ou les journaux.
-
-See the [TV capture protocol](docs/capture.md) before recording Minecraft Lab.
+Run `python3 -B -m unittest -v test_updates` with packaging installed. Tests use disposable installations. See [integration notes](docs/upstream.md), the [Sodium patch](tools/sodium/README.md) and [capture protocol](docs/capture.md).
