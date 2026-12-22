@@ -5,3 +5,5 @@ F3 passe du compteur compact au diagnostic habituel, puis le masque. Le temps mo
 Pour reconstruire avec le JDK 27, utiliser un dossier vide avec shared/ (bibliothèques et client selon java.template), original/omega.jar (0.2.0), coop-base.jar (Omega 0.2.0 avec correction du curseur) et iris-coop-base.jar (Omega expérimental avant compteur). Exécuter bash /chemin/tools/f3/build.sh /chemin/CouchcraftOmega depuis ce dossier. Le code de la branche codex/compact-f3 sert aux trois profils. Une mise à jour d'Omega doit réintégrer ces classes après validation de la compatibilité.
 
 Pour revenir en arrière, fermer le jeu puis restaurer les fichiers de backups/before-compact-f3/ à la racine de Minecraft Lab, en conservant les sous-dossiers. Déplacer solo/mods/lab-f3.jar hors de mods. Aucun changement de monde requis.
+
+En coop, le diagnostic complet et le viseur F3 sont réservés au premier joueur par défaut. Activer « Diagnostic par joueur » dans les paramètres de Couchcraft pour les afficher dans toutes les vues. Le réglage debugPerPlayer est enregistré dans config/couchcraft.json pour chaque mode coop. Le compteur compact reste unique dans les deux cas.

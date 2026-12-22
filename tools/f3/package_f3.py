@@ -1,3 +1,4 @@
+import sys
 import json,zipfile
 from pathlib import Path
 def files(d):
@@ -16,7 +17,10 @@ for profile in ('coop','iris-coop','solo'):
         data.update(classes)
         name='couchcraft.mixins.json'
         mix=json.loads(data[name])
-        if 'KeyboardHandlerMixin' not in mix['client']:mix['client'].append('KeyboardHandlerMixin')
+        for key in ("KeyboardHandlerMixin","DebugScreenOverlayMixin","DebugCrosshairMixin"):
+            if key not in mix["client"]:mix["client"].append(key)
+        lang="assets/couchcraft/lang/fr_fr.json"
+        data[lang]=json.dumps({**json.loads(data.get(lang,"{}")),**json.loads((Path(sys.argv[1])/lang).read_text())})
         data[name]=json.dumps(mix)
     with zipfile.ZipFile(profile+'-f3.jar','w',zipfile.ZIP_DEFLATED) as z:
         for name,value in data.items():z.writestr(name,value)
