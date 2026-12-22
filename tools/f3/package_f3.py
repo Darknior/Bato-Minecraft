@@ -3,10 +3,10 @@ import json,zipfile
 from pathlib import Path
 def files(d):
     return {f.relative_to(d).as_posix():f.read_bytes() for f in Path(d).rglob('*.class')}
-classes=files('classes')
+classes=files(Path(sys.argv[2])/'classes')
 for profile in ('coop','iris-coop','solo'):
     if profile=='solo':
-        data=files('solo')
+        data=files(Path(sys.argv[2])/'solo')
         hud='dev/couchcraft/render/CompactDebug.class'
         data[hud]=classes[hud]
         data['fabric.mod.json']=json.dumps(dict(schemaVersion=1,id='lab_f3',version='1.0.0',name='Minecraft Lab F3',environment='client',mixins=['lab_f3.mixins.json'],depends={'minecraft':'26.3'}))
@@ -17,8 +17,9 @@ for profile in ('coop','iris-coop','solo'):
         data.update(classes)
         name='couchcraft.mixins.json'
         mix=json.loads(data[name])
-        for key in ("KeyboardHandlerMixin","DebugScreenOverlayMixin","DebugCrosshairMixin","ProfileFovMixin","IrisViewReloadMixin","SodiumBuilderMixin","SodiumQueueMixin","ViewCountMixin"):
-            if key not in mix["client"]:mix["client"].append(key)
+        for key in json.loads((Path(sys.argv[1])/name).read_text())['client']:
+            if 'dev/couchcraft/mixin/'+key.replace('.', '/')+'.class' in classes and key not in mix['client']:
+                mix['client'].append(key)
         lang="assets/couchcraft/lang/fr_fr.json"
         data[lang]=json.dumps({**json.loads(data.get(lang,"{}")),**json.loads((Path(sys.argv[1])/lang).read_text())})
         data[name]=json.dumps(mix)
