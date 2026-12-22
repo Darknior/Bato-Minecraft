@@ -4,7 +4,7 @@
 
 **Tested on [Batocera v44 stable](https://github.com/batocera-linux/batocera.linux) · Linux x86-64 · EmulationStation → Ports**
 
-Bato Minecraft starts one native Java installation for one to four local players. Select **Lancer Minecraft** and open a world. Use SELECT to assign player one and START to join. HOTKEY + SELECT cycles F3. HOTKEY + START requests a normal shutdown for player one by default. Batocera controls which additional pads may exit through its per-device evmapy assignments. HOTKEY + SELECT remains available to every player. Independent shadows remain enabled.
+Bato Minecraft starts one native Java installation for one to four local players. Select **Lancer Minecraft** and open a world. Use SELECT to assign player one and START to join. HOTKEY + SELECT cycles F3. HOTKEY + START requests a normal shutdown. Both shortcuts follow the exit permissions assigned by Batocera through evmapy. Only player one has access by default. Independent shadows remain enabled.
 
 ![Bato Minecraft home screen with the installed game version and controller and keyboard shortcuts](docs/interface/launcher.png)
 

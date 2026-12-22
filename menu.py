@@ -14,10 +14,10 @@ from queue import Queue
 ES = Path("/usr/share/emulationstation/resources/help")
 SETTINGS = Path("/userdata/system/configs/emulationstation/es_settings.cfg")
 ROOTS = (Path("/userdata/themes"), Path("/usr/share/emulationstation/themes"))
-KEYS = {"a":"A", "b":"B", "updown":"UpDown", "leftright":"LeftRight",
+KEYS = {"a":"A", "b":"B", "updown":"UpDown",
         "select":"Select", "start":"Start", "button_hotkey":"Hotkey",
         "key_enter":"KeyEnter", "key_escape":"KeyEscape", "key_f3":"KeyF3",
-        "key_up":"KeyUp", "key_down":"KeyDown", "key_left":"KeyLeft", "key_right":"KeyRight"}
+        "key_up":"KeyUp", "key_down":"KeyDown"}
 
 
 def artwork():
@@ -109,8 +109,7 @@ def show():
     keypath = fontdir / 'DejaVuSans-Bold.ttf'
     keyfont = p.font.Font(str(keypath) if keypath.exists() else None, 14)
     labels = dict(a="A", b="B", button_hotkey="HK", select="Select", start="Start",
-                  updown="↕", leftright="↔", key_up="↑", key_down="↓", key_left="←",
-                  key_right="→", key_enter="Entrée", key_escape="Échap", key_f3="F3")
+                  updown="↕", key_up="↑", key_down="↓", key_enter="Entrée", key_escape="Échap", key_f3="F3")
     icons = {key: icon(key, label) for key, label in labels.items()}
 
     def legend(x, y, *parts, color="#e1e9ee"):
@@ -122,13 +121,6 @@ def show():
             else:
                 txt(x, y-11, part, 18, color)
                 x += fonts[18, False].size(part)[0] + 8
-
-    def controls(y, dialog=False):
-        x = 195 if dialog else 80
-        arrows = ("leftright", "/", "key_left", "key_right") if dialog else ("updown", "/", "key_up", "key_down")
-        legend(x, y, *arrows, "Choisir")
-        legend(x+244, y, "a", "/", "key_enter", "Confirmer" if dialog else "Valider")
-        legend(x+491, y, "b", "/", "key_escape", "Annuler" if dialog else "Retour")
 
     profile = up.base() if (root / 'base.json').exists() else None
     current = up.installed() if profile and up.client_ready(profile[0]) else None
@@ -281,7 +273,10 @@ def show():
             txt(
                 100, 567, msg[:100] or ('Choisir un composant pour voir ses versions.' if page == 'updates' else
                                         'Choisir une version pour vérifier sa compatibilité.'), 17, '#ffd7a3')
-        controls(658)
+        if not prepared:
+            legend(80, 658, "updown", "/", "key_up", "key_down", "Choisir")
+            legend(324, 658, "a", "/", "key_enter", "Valider")
+            legend(571, 658, "b", "/", "key_escape", "Retour")
         if prepared:
             item, _, issues = prepared
             shade = p.Surface(canvas.get_size(), p.SRCALPHA)
@@ -293,12 +288,11 @@ def show():
             txt(195, 302, ('Conflits détectés' if item.get('conflicts') else 'Compatibilité non garantie') if issues else 'Compatible selon les dépendances déclarées',
                 22, '#ffd7a3' if issues else '#a5f2d4', True)
             if issues:
-                txt(195, 348, f'↑ ↓  {issue+1}/{len(issues)}   ' + issues[issue][:74], 17)
+                txt(195, 348, f'{issue+1}/{len(issues)}   ' + issues[issue][:74], 17)
             txt(
                 195, 394, 'Copie des mondes avant le changement. Un retour de version ne convertit pas les mondes.'
                 if selected == 'minecraft' else 'Sauvegarde locale de la version actuelle avant remplacement.', 17,
                 '#c4d6e8')
-            controls(434, True)
             for n, label in enumerate(
                 ('ANNULER', 'FORCER' if issues else 'RESTAURER' if 'local' in item else 'INSTALLER')):
                 x = 195 + n * 448

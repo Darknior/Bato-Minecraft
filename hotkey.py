@@ -94,7 +94,7 @@ def wait_chord(game):
                             pads[path]=(d,Chord(pair[:2]),fps)
                             if fallback is None:
                                 fallback = path
-                            print('Hotkey+Start:', path, exit_enabled(path, fallback), flush=True)
+                            print('Hotkey+Start / Hotkey+Select:', path, exit_enabled(path, fallback), flush=True)
                     except OSError:pass
                     finally:
                         if d and path not in pads:d.close()
@@ -102,8 +102,12 @@ def wait_chord(game):
                 try:
                     for e in dev.read():
                         _,quit_chord,fps=pads[dev.path]
-                        if quit_chord.feed(e) and exit_enabled(dev.path, fallback):return True
-                        if fps and fps.feed(e):send_f3(game.pid)
+                        quit_pressed = quit_chord.feed(e)
+                        fps_pressed = fps and fps.feed(e)
+                        if (quit_pressed or fps_pressed) and exit_enabled(dev.path, fallback):
+                            if quit_pressed:
+                                return True
+                            send_f3(game.pid)
                 except BlockingIOError:pass
                 except OSError:pads.pop(dev.path)[0].close()
     finally:
