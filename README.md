@@ -35,3 +35,5 @@ La référence complète v1.0 est dans .lab-backups/Minecraft-Lab-v1.0.tar à la
 ## Développement
 
 Le dépôt Git contient uniquement les scripts et la documentation. Le tag v1.0 correspond aux scripts initiaux. Pour vérifier le gestionnaire, utiliser python3 -m unittest -v test_updates avec Python et packaging. Les tests travaillent dans des dossiers temporaires. Ne pas publier les fichiers privés de la bouteille, les archives, les mondes ou les journaux.
+
+See the [TV capture protocol](docs/capture.md) before recording Minecraft Lab.
