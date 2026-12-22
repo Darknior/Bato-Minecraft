@@ -4,13 +4,15 @@
 
 Bato Minecraft starts one native Java installation for one to four local players. Select **Lancer Minecraft** and open a world. Use SELECT to assign player one and START to join. HOTKEY + SELECT cycles F3. HOTKEY + START requests a normal shutdown. Independent shadows remain enabled.
 
-![Launcher background](background.png)
+![Bato Minecraft home screen with the installed game version and controller and keyboard shortcuts](docs/interface/launcher.png)
+
+*The 0.1.2 preview shows one launch option for solo and local co-op. The footer uses icons from the active EmulationStation theme when available.*
 
 ## Bato Minecraft 0.1.2
 
 [Latest packaged launcher](https://github.com/Darknior/Bato-Minecraft/releases/latest) · [0.1.2 source with themed controls](https://github.com/Darknior/Bato-Minecraft/tree/v0.1.2)
 
-. This archive updates an existing Lab installation. Back up the launcher, then extract into Ports including the hidden directory. If .bato-minecraft is a symbolic link, copy the contents into its target. Keep the existing runtime, game data and profiles.
+This archive updates an existing Lab installation. Back up the launcher, then extract into Ports including the hidden directory. If .bato-minecraft is a symbolic link, copy the contents into its target. Keep the existing runtime, game data and profiles.
 
 For 0.1.0 installations, rename the hidden .minecraft-lab directory or link to .bato-minecraft before installation. Replace the old Minecraft Lab.sh entry with Bato Minecraft.sh. Keep your existing worlds.
 
@@ -25,6 +27,10 @@ Install `Bato Minecraft.sh` under Ports. Its sibling `.bato-minecraft` can be a 
 - `player.json` contains the local nickname. Keep it private.
 
 ## Updates
+
+![Update menu showing installed component versions, startup checks and available releases](docs/interface/updates.png)
+
+*In this example, CouchcraftOmegaIris and Iris have published builds. Select either row to browse versions, even when the current build is up to date.*
 
 The startup check only lists available releases. Toggle it under **Mises à jour** or use **Vérifier maintenant**. Select a component and a published version, including older builds, or a previous local copy. The menu checks the selected download before asking for confirmation. Declared Fabric requirements and conflicts are checked against the installed versions. A missing compatibility marker or unverified shader requires **Forcer**. This does not bypass identity, integrity or file checks. Declared compatibility cannot guarantee runtime behavior.
 
