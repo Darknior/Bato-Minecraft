@@ -1,0 +1,331 @@
+TV_RECORD_STARTED 1797935938.8697572
+[11:39:08] [Render thread/INFO]: [STDOUT]: HUD_ACTIVE true 1797935948269
+[11:39:08] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797935948270 48 NONE 120
+[11:39:08] [Render thread/INFO]: SHARE eligible=true slot=0 pack=ComplementaryUnbound_r5.10.1.zip
+[11:39:09] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797935949347 0 NONE 120
+[11:39:09] [Chunk Render Task Executor #5/INFO]: [STDOUT]: MESH queries=128 hits=0 mismatches=0 bytes=11346629
+[11:39:10] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797935950356 9 NONE 120
+[11:39:10] [Chunk Render Task Executor #7/INFO]: [STDOUT]: MESH queries=256 hits=0 mismatches=0 bytes=28235130
+[11:39:11] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797935951356 25 NONE 120
+[11:39:11] [Chunk Render Task Executor #5/INFO]: [STDOUT]: MESH queries=384 hits=0 mismatches=0 bytes=45550965
+[11:39:11] [Render thread/INFO]: SHARE maps=1 views=1 reused=0 frame=240
+[11:39:12] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797935952357 60 NONE 120
+[11:39:13] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797935953371 60 NONE 120
+[11:39:13] [Render thread/INFO]: SHARE maps=1 views=1 reused=0 frame=360
+[11:39:14] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797935954372 60 NONE 120
+[11:39:15] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797935955389 60 NONE 120
+[11:39:15] [Render thread/INFO]: SHARE maps=1 views=1 reused=0 frame=480
+[11:39:16] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797935956406 60 NONE 120
+[11:39:17] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797935957421 60 NONE 120
+[11:39:17] [Render thread/INFO]: SHARE maps=1 views=1 reused=0 frame=600
+[11:39:18] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797935958422 60 NONE 120
+[11:39:19] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797935959439 60 NONE 120
+[11:39:19] [Render thread/INFO]: SHARE maps=1 views=1 reused=0 frame=720
+[11:39:20] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797935960439 60 NONE 120
+[11:39:21] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797935961456 60 NONE 120
+[11:39:21] [Render thread/INFO]: SHARE maps=1 views=1 reused=0 frame=840
+[11:39:22] [Render thread/INFO]: [STDOUT]: DONE_PHASE 1 players=1
+[11:39:22] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797935962467 60 NONE 120
+[11:39:23] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797935963468 61 NONE 120
+[11:39:23] [Render thread/INFO]: SHARE maps=1 views=1 reused=0 frame=960
+[11:39:24] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797935964483 59 NONE 120
+[11:39:24] [Render thread/INFO]: SHARE eligible=true slot=1 pack=ComplementaryUnbound_r5.10.1.zip
+[11:39:25] [Chunk Render Task Executor #2/INFO]: [STDOUT]: MESH queries=513 hits=16 mismatches=0 bytes=56705669
+[11:39:25] [Chunk Render Task Executor #1/INFO]: [STDOUT]: MESH queries=640 hits=63 mismatches=0 bytes=57497839
+[11:39:25] [Chunk Render Task Executor #1/INFO]: [STDOUT]: MESH queries=768 hits=106 mismatches=0 bytes=59165327
+[11:39:25] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797935965514 60 NONE 120
+[11:39:25] [Chunk Render Task Executor #0/INFO]: [STDOUT]: MESH queries=896 hits=147 mismatches=0 bytes=59899489
+[11:39:26] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797935966544 29 NONE 120
+[11:39:27] [Render thread/INFO]: SHARE maps=1 views=2 reused=67 frame=1080
+[11:39:27] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797935967566 30 NONE 120
+[11:39:28] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797935968581 29 NONE 120
+[11:39:29] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797935969584 35 NONE 120
+[11:39:30] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797935970588 34 NONE 120
+[11:39:30] [Render thread/INFO]: SHARE maps=1 views=2 reused=187 frame=1200
+[11:39:31] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797935971591 39 NONE 120
+[11:39:32] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797935972611 44 NONE 120
+[11:39:33] [Render thread/INFO]: SHARE maps=1 views=2 reused=307 frame=1320
+[11:39:33] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797935973620 47 NONE 120
+[11:39:34] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797935974635 54 NONE 120
+[11:39:35] [Render thread/INFO]: SHARE maps=1 views=2 reused=427 frame=1440
+[11:39:35] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797935975646 60 NONE 120
+[11:39:36] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797935976663 55 NONE 120
+[11:39:37] [Render thread/INFO]: SHARE maps=1 views=2 reused=547 frame=1560
+[11:39:37] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797935977668 52 NONE 120
+[11:39:38] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797935978685 62 NONE 120
+[11:39:39] [Render thread/INFO]: SHARE maps=1 views=2 reused=667 frame=1680
+[11:39:39] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797935979704 60 NONE 120
+[11:39:40] [Render thread/INFO]: [STDOUT]: DONE_PHASE 2 players=2
+[11:39:40] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797935980717 59 NONE 120
+[11:39:41] [Render thread/INFO]: SHARE maps=1 views=2 reused=787 frame=1800
+[11:39:41] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797935981718 60 NONE 120
+[11:39:42] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797935982722 60 NONE 120
+[11:39:42] [Render thread/INFO]: SHARE eligible=true slot=2 pack=ComplementaryUnbound_r5.10.1.zip
+[11:39:42] [Chunk Render Task Executor #0/INFO]: [STDOUT]: MESH queries=1024 hits=185 mismatches=0 bytes=61286763
+[11:39:43] [Chunk Render Task Executor #4/INFO]: [STDOUT]: MESH queries=1152 hits=186 mismatches=0 bytes=67071873
+[11:39:43] [Chunk Render Task Executor #4/INFO]: [STDOUT]: MESH queries=1280 hits=187 mismatches=0 bytes=76235864
+[11:39:43] [Chunk Render Task Executor #4/INFO]: [STDOUT]: MESH queries=1408 hits=187 mismatches=0 bytes=88846058
+[11:39:43] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797935983767 28 NONE 120
+[11:39:44] [Render thread/INFO]: SHARE maps=2 views=3 reused=905 frame=1920
+[11:39:44] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797935984783 28 NONE 120
+[11:39:45] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797935985821 27 NONE 120
+[11:39:46] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797935986829 23 NONE 120
+[11:39:47] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797935987849 32 NONE 120
+[11:39:48] [Render thread/INFO]: SHARE maps=2 views=3 reused=1025 frame=2040
+[11:39:48] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797935988876 34 NONE 120
+[11:39:49] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797935989895 35 NONE 120
+[11:39:50] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797935990920 36 NONE 120
+[11:39:51] [Render thread/INFO]: SHARE maps=2 views=3 reused=1145 frame=2160
+[11:39:51] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797935991928 46 NONE 120
+[11:39:52] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797935992944 48 NONE 120
+[11:39:53] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797935993956 42 NONE 120
+[11:39:54] [Render thread/INFO]: SHARE maps=2 views=3 reused=1265 frame=2280
+[11:39:54] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797935994963 45 NONE 120
+[11:39:55] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797935995971 45 NONE 120
+[11:39:56] [Render thread/INFO]: SHARE maps=2 views=3 reused=1385 frame=2400
+[11:39:56] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797935996988 61 NONE 120
+[11:39:57] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797935997991 60 NONE 120
+[11:39:58] [Render thread/INFO]: [STDOUT]: DONE_PHASE 3 players=3
+[11:39:58] [Render thread/INFO]: SHARE maps=2 views=3 reused=1505 frame=2520
+[11:39:59] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797935999006 59 NONE 120
+[11:39:59] [Chunk Render Task Executor #0/INFO]: [STDOUT]: MESH queries=1536 hits=188 mismatches=0 bytes=97666892
+[11:40:00] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797936000007 60 NONE 120
+[11:40:00] [Render thread/INFO]: SHARE maps=2 views=3 reused=1625 frame=2640
+[11:40:00] [Render thread/INFO]: SHARE eligible=true slot=3 pack=ComplementaryUnbound_r5.10.1.zip
+[11:40:01] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797936001016 60 NONE 120
+[11:40:01] [Chunk Render Task Executor #1/INFO]: [STDOUT]: MESH queries=1664 hits=230 mismatches=0 bytes=97666892
+[11:40:01] [Chunk Render Task Executor #0/INFO]: [STDOUT]: MESH queries=1792 hits=268 mismatches=0 bytes=97666910
+[11:40:01] [Chunk Render Task Executor #1/INFO]: [STDOUT]: MESH queries=1920 hits=287 mismatches=0 bytes=97666925
+[11:40:02] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797936002019 33 NONE 120
+[11:40:03] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797936003024 26 NONE 120
+[11:40:04] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797936004058 30 NONE 120
+[11:40:04] [Render thread/INFO]: SHARE maps=2 views=4 reused=1847 frame=2760
+[11:40:05] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797936005089 30 NONE 120
+[11:40:06] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797936006103 27 NONE 120
+[11:40:07] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797936007130 30 NONE 120
+[11:40:08] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797936008154 33 NONE 120
+[11:40:08] [Render thread/INFO]: SHARE maps=2 views=4 reused=2087 frame=2880
+[11:40:09] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797936009165 39 NONE 120
+[11:40:10] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797936010168 40 NONE 120
+[11:40:11] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797936011169 38 NONE 120
+[11:40:11] [Render thread/INFO]: SHARE maps=2 views=4 reused=2327 frame=3000
+[11:40:12] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797936012170 37 NONE 120
+[11:40:13] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797936013173 40 NONE 120
+[11:40:14] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797936014183 42 NONE 120
+[11:40:14] [Render thread/INFO]: SHARE maps=2 views=4 reused=2567 frame=3120
+[11:40:15] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797936015184 45 NONE 120
+[11:40:16] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797936016191 53 NONE 120
+[11:40:16] [Render thread/INFO]: [STDOUT]: DONE_PHASE 4 players=4
+[11:40:16] [Server thread/INFO]: [STDOUT]: GROUP_LANES 10
+[11:40:17] [Render thread/INFO]: SHARE maps=1 views=4 reused=2809 frame=3240
+[11:40:17] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797936017195 49 NONE 120
+[11:40:18] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797936018264 11 NONE 120
+[11:40:19] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797936019275 16 NONE 120
+[11:40:20] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797936020283 30 NONE 120
+[11:40:21] [Render thread/INFO]: SHARE maps=1 views=4 reused=3169 frame=3360
+[11:40:21] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797936021291 43 NONE 120
+[11:40:22] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797936022311 60 NONE 120
+[11:40:23] [Render thread/INFO]: SHARE maps=1 views=4 reused=3529 frame=3480
+[11:40:23] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797936023318 59 NONE 120
+[11:40:24] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797936024324 60 NONE 120
+[11:40:25] [Render thread/INFO]: SHARE maps=1 views=4 reused=3889 frame=3600
+[11:40:25] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797936025325 60 NONE 120
+[11:40:25] [Render thread/INFO]: [STDOUT]: WALK_READY
+[11:40:25] [Render thread/INFO]: [STDOUT]: WALK_BEGIN 1797936025562
+[11:40:26] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797936026375 60 NONE 120
+[11:40:27] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797936027387 28 NONE 120
+[11:40:27] [Render thread/INFO]: SHARE maps=1 views=4 reused=4249 frame=3720
+[11:40:28] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797936028392 39 NONE 120
+[11:40:29] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797936029406 57 NONE 120
+[11:40:30] [Render thread/INFO]: SHARE maps=1 views=4 reused=4609 frame=3840
+[11:40:30] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797936030412 49 NONE 120
+[11:40:31] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797936031415 59 NONE 120
+[11:40:32] [Render thread/INFO]: SHARE maps=1 views=4 reused=4969 frame=3960
+[11:40:32] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797936032416 61 NONE 120
+[11:40:32] [Chunk Render Task Executor #0/INFO]: [STDOUT]: MESH queries=2176 hits=331 mismatches=0 bytes=97667093
+[11:40:33] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797936033425 54 NONE 120
+[11:40:34] [Render thread/INFO]: SHARE maps=1 views=4 reused=5329 frame=4080
+[11:40:34] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797936034441 56 NONE 120
+[11:40:35] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797936035456 60 NONE 120
+[11:40:35] [Render thread/INFO]: [STDOUT]: WALK_T 10018 [40, 40, 40, 40]
+[11:40:36] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797936036474 56 NONE 120
+[11:40:36] [Render thread/INFO]: SHARE maps=1 views=4 reused=5689 frame=4200
+[11:40:37] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797936037495 51 NONE 120
+[11:40:38] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797936038511 59 NONE 120
+[11:40:38] [Render thread/INFO]: SHARE maps=1 views=4 reused=6049 frame=4320
+[11:40:39] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797936039517 61 NONE 120
+[11:40:40] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797936040527 56 NONE 120
+[11:40:40] [Render thread/INFO]: SHARE maps=1 views=4 reused=6409 frame=4440
+[11:40:41] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797936041541 57 NONE 120
+[11:40:42] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797936042560 60 NONE 120
+[11:40:42] [Render thread/INFO]: SHARE maps=1 views=4 reused=6769 frame=4560
+[11:40:43] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797936043586 57 NONE 120
+[11:40:44] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797936044598 51 NONE 120
+[11:40:44] [Render thread/INFO]: SHARE maps=1 views=4 reused=7129 frame=4680
+[11:40:45] [Render thread/INFO]: [STDOUT]: WALK_T 20013 [80, 80, 80, 80]
+[11:40:45] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797936045610 60 NONE 120
+[11:40:46] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797936046623 61 NONE 120
+[11:40:46] [Render thread/INFO]: SHARE maps=1 views=4 reused=7489 frame=4800
+[11:40:47] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797936047629 57 NONE 120
+[11:40:48] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797936048641 55 NONE 120
+[11:40:48] [Render thread/INFO]: SHARE maps=1 views=4 reused=7849 frame=4920
+[11:40:49] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797936049659 56 NONE 120
+[11:40:50] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797936050666 49 NONE 120
+[11:40:51] [Render thread/INFO]: SHARE maps=1 views=4 reused=8209 frame=5040
+[11:40:51] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797936051668 59 NONE 120
+[11:40:52] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797936052674 62 NONE 120
+[11:40:53] [Render thread/INFO]: SHARE maps=1 views=4 reused=8569 frame=5160
+[11:40:53] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797936053690 56 NONE 120
+[11:40:54] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797936054692 57 NONE 120
+[11:40:55] [Render thread/INFO]: SHARE maps=1 views=4 reused=8929 frame=5280
+[11:40:55] [Render thread/INFO]: [STDOUT]: SPLIT 1
+[11:40:55] [Render thread/INFO]: [STDOUT]: WALK_T 30012 [121, 121, 121, 121]
+[11:40:55] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797936055694 59 NONE 120
+[11:40:56] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797936056712 24 NONE 120
+[11:40:57] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797936057729 28 NONE 120
+[11:40:58] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797936058742 43 NONE 120
+[11:40:58] [Render thread/INFO]: SHARE maps=2 views=4 reused=9184 frame=5400
+[11:40:59] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797936059758 56 NONE 120
+[11:41:00] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797936060772 49 NONE 120
+[11:41:01] [Render thread/INFO]: SHARE maps=2 views=4 reused=9424 frame=5520
+[11:41:01] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797936061779 52 NONE 120
+[11:41:02] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797936062793 60 NONE 120
+[11:41:03] [Render thread/INFO]: SHARE maps=2 views=4 reused=9664 frame=5640
+[11:41:03] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797936063796 57 NONE 120
+[11:41:04] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797936064806 57 NONE 120
+[11:41:05] [Render thread/INFO]: SHARE maps=2 views=4 reused=9904 frame=5760
+[11:41:05] [Render thread/INFO]: [STDOUT]: WALK_T 40004 [161, 161, 161, 231]
+[11:41:05] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797936065815 61 NONE 120
+[11:41:06] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797936066821 61 NONE 120
+[11:41:07] [Render thread/INFO]: SHARE maps=2 views=4 reused=10144 frame=5880
+[11:41:07] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797936067832 52 NONE 120
+[11:41:08] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797936068838 58 NONE 120
+[11:41:09] [Render thread/INFO]: SHARE maps=2 views=4 reused=10384 frame=6000
+[11:41:09] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797936069843 60 NONE 120
+[11:41:10] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797936070856 57 NONE 120
+[11:41:11] [Render thread/INFO]: SHARE maps=2 views=4 reused=10624 frame=6120
+[11:41:11] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797936071866 55 NONE 120
+[11:41:12] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797936072873 61 NONE 120
+[11:41:13] [Render thread/INFO]: SHARE maps=2 views=4 reused=10864 frame=6240
+[11:41:13] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797936073879 60 NONE 120
+[11:41:14] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797936074888 56 NONE 120
+[11:41:15] [Render thread/INFO]: [STDOUT]: WALK_T 50012 [202, 202, 202, 273]
+[11:41:15] [Render thread/INFO]: SHARE maps=2 views=4 reused=11104 frame=6360
+[11:41:15] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797936075892 57 NONE 120
+[11:41:16] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797936076902 59 NONE 120
+[11:41:17] [Render thread/INFO]: SHARE maps=2 views=4 reused=11344 frame=6480
+[11:41:17] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797936077914 58 NONE 120
+[11:41:18] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797936078928 57 NONE 120
+[11:41:19] [Render thread/INFO]: SHARE maps=2 views=4 reused=11584 frame=6600
+[11:41:19] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797936079941 61 NONE 120
+[11:41:20] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797936080960 59 NONE 120
+[11:41:21] [Render thread/INFO]: SHARE maps=2 views=4 reused=11824 frame=6720
+[11:41:21] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797936081967 59 NONE 120
+[11:41:22] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797936082975 58 NONE 120
+[11:41:23] [Render thread/INFO]: SHARE maps=2 views=4 reused=12064 frame=6840
+[11:41:23] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797936083977 60 NONE 120
+[11:41:24] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797936084986 58 NONE 120
+[11:41:25] [Render thread/INFO]: [STDOUT]: SPLIT 2
+[11:41:25] [Render thread/INFO]: [STDOUT]: WALK_T 60005 [242, 242, 242, 315]
+[11:41:25] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797936085997 52 NONE 120
+[11:41:26] [Render thread/INFO]: SHARE maps=3 views=4 reused=12285 frame=6960
+[11:41:27] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797936087006 40 NONE 120
+[11:41:28] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797936088015 52 NONE 120
+[11:41:28] [Render thread/INFO]: SHARE maps=3 views=4 reused=12405 frame=7080
+[11:41:29] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797936089031 60 NONE 120
+[11:41:30] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797936090042 60 NONE 120
+[11:41:30] [Render thread/INFO]: SHARE maps=3 views=4 reused=12525 frame=7200
+[11:41:31] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797936091043 54 NONE 120
+[11:41:32] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797936092046 60 NONE 120
+[11:41:32] [Render thread/INFO]: SHARE maps=3 views=4 reused=12645 frame=7320
+[11:41:33] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797936093061 57 NONE 120
+[11:41:34] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797936094061 56 NONE 120
+[11:41:34] [Render thread/INFO]: SHARE maps=3 views=4 reused=12765 frame=7440
+[11:41:35] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797936095071 60 NONE 120
+[11:41:35] [Render thread/INFO]: [STDOUT]: WALK_T 70004 [282, 282, 356, 357]
+[11:41:36] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797936096084 60 NONE 120
+[11:41:36] [Render thread/INFO]: SHARE maps=3 views=4 reused=12885 frame=7560
+[11:41:37] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797936097103 60 NONE 120
+[11:41:38] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797936098111 60 NONE 120
+[11:41:38] [Render thread/INFO]: SHARE maps=3 views=4 reused=13005 frame=7680
+[11:41:39] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797936099121 58 NONE 120
+[11:41:40] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797936100125 55 NONE 120
+[11:41:40] [Chunk Render Task Executor #0/INFO]: [STDOUT]: MESH queries=2304 hits=332 mismatches=0 bytes=98449821
+[11:41:40] [Render thread/INFO]: SHARE maps=3 views=4 reused=13125 frame=7800
+[11:41:41] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797936101142 57 NONE 120
+[11:41:42] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797936102156 56 NONE 120
+[11:41:42] [Render thread/INFO]: SHARE maps=3 views=4 reused=13245 frame=7920
+[11:41:43] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797936103163 59 NONE 120
+[11:41:44] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797936104165 60 NONE 120
+[11:41:44] [Render thread/INFO]: SHARE maps=3 views=4 reused=13365 frame=8040
+[11:41:45] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797936105171 60 NONE 120
+[11:41:45] [Render thread/INFO]: [STDOUT]: WALK_T 80001 [323, 323, 397, 398]
+[11:41:46] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797936106174 53 NONE 120
+[11:41:46] [Render thread/INFO]: SHARE maps=3 views=4 reused=13485 frame=8160
+[11:41:47] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797936107182 60 NONE 120
+[11:41:48] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797936108191 61 NONE 120
+[11:41:48] [Render thread/INFO]: SHARE maps=3 views=4 reused=13605 frame=8280
+[11:41:49] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797936109196 60 NONE 120
+[11:41:50] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797936110211 58 NONE 120
+[11:41:51] [Render thread/INFO]: SHARE maps=3 views=4 reused=13725 frame=8400
+[11:41:51] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797936111213 60 NONE 120
+[11:41:52] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797936112226 50 NONE 120
+[11:41:53] [Render thread/INFO]: SHARE maps=3 views=4 reused=13845 frame=8520
+[11:41:53] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797936113242 60 NONE 120
+[11:41:54] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797936114246 60 NONE 120
+[11:41:55] [Render thread/INFO]: SHARE maps=3 views=4 reused=13965 frame=8640
+[11:41:55] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797936115250 61 NONE 120
+[11:41:55] [Render thread/INFO]: [STDOUT]: SPLIT 3
+[11:41:55] [Render thread/INFO]: [STDOUT]: WALK_T 90006 [363, 363, 438, 441]
+[11:41:56] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797936116254 59 NONE 120
+[11:41:57] [Render thread/INFO]: SHARE maps=3 views=4 reused=14085 frame=8760
+[11:41:57] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797936117263 61 NONE 120
+[11:41:58] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797936118263 54 NONE 120
+[11:41:59] [Render thread/INFO]: SHARE maps=4 views=4 reused=14154 frame=8880
+[11:41:59] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797936119274 60 NONE 120
+[11:42:00] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797936120280 59 NONE 120
+[11:42:01] [Render thread/INFO]: SHARE maps=4 views=4 reused=14154 frame=9000
+[11:42:01] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797936121292 61 NONE 120
+[11:42:02] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797936122312 60 NONE 120
+[11:42:03] [Render thread/INFO]: SHARE maps=3 views=4 reused=14199 frame=9120
+[11:42:03] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797936123326 60 NONE 120
+[11:42:04] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797936124337 59 NONE 120
+[11:42:05] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797936125344 56 NONE 120
+[11:42:05] [Render thread/INFO]: SHARE maps=3 views=4 reused=14319 frame=9240
+[11:42:05] [Render thread/INFO]: [STDOUT]: WALK_T 100011 [404, 410, 479, 483]
+[11:42:06] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797936126362 59 NONE 120
+[11:42:07] [Render thread/INFO]: SHARE maps=3 views=4 reused=14439 frame=9360
+[11:42:07] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797936127373 61 NONE 120
+[11:42:08] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797936128376 60 NONE 120
+[11:42:09] [Render thread/INFO]: SHARE maps=4 views=4 reused=14505 frame=9480
+[11:42:09] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797936129392 61 NONE 120
+[11:42:10] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797936130411 60 NONE 120
+[11:42:11] [Render thread/INFO]: SHARE maps=4 views=4 reused=14505 frame=9600
+[11:42:11] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797936131414 60 NONE 120
+[11:42:12] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797936132418 56 NONE 120
+[11:42:13] [Render thread/INFO]: SHARE maps=3 views=4 reused=14567 frame=9720
+[11:42:13] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797936133429 62 NONE 120
+[11:42:14] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797936134435 58 NONE 120
+[11:42:15] [Render thread/INFO]: SHARE maps=3 views=4 reused=14687 frame=9840
+[11:42:15] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797936135453 60 NONE 120
+[11:42:15] [Render thread/INFO]: [STDOUT]: WALK_T 110001 [444, 452, 520, 524]
+[11:42:16] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797936136462 61 NONE 120
+[11:42:17] [Render thread/INFO]: SHARE maps=3 views=4 reused=14807 frame=9960
+[11:42:17] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797936137480 60 NONE 120
+[11:42:18] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797936138490 58 NONE 120
+[11:42:19] [Render thread/INFO]: SHARE maps=4 views=4 reused=14856 frame=10080
+[11:42:19] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797936139491 59 NONE 120
+[11:42:20] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797936140496 59 NONE 120
+[11:42:21] [Render thread/INFO]: SHARE maps=4 views=4 reused=14856 frame=10200
+[11:42:21] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797936141505 61 NONE 120
+[11:42:22] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797936142514 58 NONE 120
+[11:42:23] [Render thread/INFO]: SHARE maps=3 views=4 reused=14923 frame=10320
+[11:42:23] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797936143528 60 NONE 120
+[11:42:24] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797936144534 61 NONE 120
+[11:42:25] [Render thread/INFO]: SHARE maps=3 views=4 reused=15043 frame=10440
+[11:42:25] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797936145541 55 NONE 120
+[11:42:25] [Render thread/INFO]: [STDOUT]: WALK_T 120012 [485, 495, 562, 566]
+[11:42:26] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797936146542 59 NONE 120
+[11:42:26] [Render thread/INFO]: [STDOUT]: WALK_FINISH
+TV_RECORD_STOPPED
+[11:42:27] [Render thread/INFO]: [STDOUT]: ACTIVE_FPS 1797936147547 62 OUT_OF_LEVEL_MENU 60

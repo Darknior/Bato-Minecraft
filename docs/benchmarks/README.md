@@ -29,3 +29,11 @@ Same four dry routes on disposable world copies, Radeon RX 9070 XT, Complementar
 The final reuse sample counted 315 hits across 2,176 eligible lookups. A separate verification run compared 450 hits without a recorded mismatch while switching a block between stone, glowstone, glass and air. GPU buffers remain separate.
 
 Run `python3 plot.py` with matplotlib. Frame logs use elapsed milliseconds and frame microseconds in columns one and two. The chart bins the first 120 seconds. Means cover the whole 121-second walk. Join minima use one-second HUD samples in consecutive 18-second windows beginning 64 seconds before walking. They do not measure individual frame stalls. Historical HTML reports are in French and can be opened locally. Videos stay outside Git.
+
+## Experimental branch only
+
+![Shadow trial](shadows.png)
+
+Iris 6916e96 and Lab 32eab1b. [Protocol and limitations](../../tools/shadow-test/README.md). Run `python3 shadow_plot.py` to regenerate the charts.
+
+Keep independent shadows enabled. The short trials use the same route with rapid repositioning. The 121 s TV walk uses longer intervals, with solid shadow counts ranging from one to four. It averaged 56.81 FPS and nine frames above 50 ms. The 106.74 ms peak occurred one second after moving P4. This route differs from the baseline terrain walk. The traces establish the regression on the short trial only. Reassess coverage, texture copy cost and repeated controlled timings before integration.
