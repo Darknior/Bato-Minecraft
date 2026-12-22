@@ -1,24 +1,15 @@
-# Coop Iris expérimentale pour Minecraft Java 26.3
+# Rebuild the Lab 0.2.0 set
 
-Dépôts voisins de Bato-Minecraft
+Place the three checkouts next to one another. Use Bato-Minecraft at v0.2.0 and CouchcraftOmegaIris and Iris at lab-v0.2.0. Use a fresh build directory outside the checkouts, JDK 27 targeting Java 25, Bash, patch, unzip and Python 3.
 
-- CouchcraftOmegaIris, branche codex/adaptive-views, 7d0d1cf (Omega 0.2.0)
-- Iris, branche codex/adaptive-views, 3da1567 (Iris 1.12.3)
+| Input | Contents |
+| --- | --- |
+| original/omega.jar | Upstream Couchcraft Omega 0.2.0 Fabric JAR |
+| original/iris.jar | Upstream Iris 1.12.3 for Minecraft 26.3 |
+| base/mods/sodium-fabric-0.9.4+mc26.3.jar | Original Fabric release |
+| shared/ | Local client 26.3, libraries and Fabric Loader 0.20.1 JARs |
+| annotations.jar | JetBrains annotations 26.0.2 |
 
-Depuis un dossier de travail vide, préparer shared/ avec les JAR du client et ses bibliothèques du profil actif, original/omega.jar et original/iris.jar avec les versions Fabric de référence, et annotations.jar (JetBrains 26.0.2). Lancer `bash /chemin/vers/Bato-Minecraft/tools/iris/build.sh` avec JDK 27 et Python 3. Ce prototype remplace les classes compilées pour Java 25 dans deux copies des JAR de référence. Utiliser uniquement la paire ainsi produite. Aucune publication automatique.
+Run `bash /path/to/Bato-Minecraft/tools/iris/build.sh /path/to/sodium-26.3-stable`. The scripts check the three input JARs and the Sodium source being patched. The build recompiles the changed classes and overlays them on the upstream releases. OpenGL uses the nested resource class only because the parent requires access widening. The three files ending in `lab.2.jar` under `out/` form the installable set. Never install extras.jar, intermediate files or duplicate versions. The Sodium build includes the upstream notices and [PolyForm Shield terms](https://polyformproject.org/licenses/shield/1.0.0/).
 
-Le mode unique de Ports utilise game/saves et les textures vanilla. Terminer la compilation avec [tools/f3](../f3/README.md).
-
-Le moteur sélectionne le rendu selon le joueur et la dimension. Les états de caméra suivent les changements de contexte. Les réglages du pack et certains états globaux du moteur restent communs. Tester les changements de dimension, les départs et les longues sessions en mouvement avant une PR. Ajouter les invités un par un, la connexion simultanée de deux invités peut échouer avec Fabric.
-
-## Mesures sur RX 9070 XT
-
-Vulkan, écran virtuel 1920 × 1080, VSync désactivée, FPS libres, distance 12 et simulation 8, profil HIGH, monde enneigé fixe. Ajouter au lancement JVM de la copie de test `-Dcouchcraft.autoGuests=2 -Dcouchcraft.measurePlayers=3` pour trois joueurs. Adapter les valeurs à N-1 et N. Entrer dans le monde, attendre 12 s de chauffe et 20 s de mesure. Le compositeur mesure la cadence des images assemblées. Le 1 % bas est l'inverse de la moyenne des durées du centième le plus lent.
-
-| Joueurs | FPS | 1 % bas | Pic VRAM globale en Mio |
-|---|---:|---:|---:|
-| 2 | 362.24 | 161.29 | 2011 |
-| 3 | 220.25 | 109.14 | 2781 |
-| 4 | 155.73 | 84.56 | 3038 |
-
-Le profil jouable réactive VSync et fixe la limite à 120. Aucun essai avec quatre manettes physiques. Avertissement de Complementary pour BIOME_ICE_CAVES. Sur la référence Visual Brilliance à quatre, échec de l'effet minecraft:end_of_frame, donc comparaison non fiable.
+The launcher package contains no client files, shaders, game data or Java binaries. The installation lock pins the separately published JARs by SHA-256.

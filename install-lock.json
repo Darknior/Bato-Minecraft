@@ -9,20 +9,20 @@
       "digest": "a6788f663f7ab3744611952a1515d61373beb09d8db2f2646003c0260773da8300f6081eb8b67d485a2a7472b42093b85fb8fade63c4cd0284e24c755c49e854"
     },
     "sodium": {
-      "url": "https://cdn.modrinth.com/data/AANobbMI/versions/WpLMZKBh/sodium-fabric-0.9.4%2Bmc26.3.jar",
-      "digest": "d606baea4b347afd1b210e0d27a465946e0ca0a78af61dd25b620c54637e68bdb5bd2075ad9d58b14f859e7ed837babffd746ee3b51fe4e02c00aa09650d0c3b"
+      "url": "https://github.com/Darknior/Bato-Minecraft/releases/download/v0.2.0/sodium-fabric-0.9.4_mc26.3.lab.2.jar",
+      "digest": "fcd1413a29bce79854001c7e106888ab119f17a684e35b84ab4a01c3435829f8"
     },
     "complementary-unbound": {
       "url": "https://cdn.modrinth.com/data/R6NEzAwj/versions/6R8q1g3h/ComplementaryUnbound_r5.10.1.zip",
       "digest": "a4dd92aad49c96db70c12e5958febb45aea39db9d05705b9e7cab564c3e24c7b41ed39ce900a955747f2505728198b996320117429a26854781ec47264dbad02"
     },
     "iris": {
-      "url": "https://github.com/Darknior/Iris/releases/download/lab-v0.1.0/iris-1.12.3_mc26.3.lab.1.jar",
-      "digest": "64ad09897d2a6ef9d3ff095392616ca3bc7869d7e907efdb4c610540e6082702"
+      "url": "https://github.com/Darknior/Iris/releases/download/lab-v0.2.0/iris-1.12.3_mc26.3.lab.2.jar",
+      "digest": "36482e56cbaa7c9bf2735bc2b12c5b6fa4f551e8ccb24cc212de03de31bc9235"
     },
     "couchcraft_omega": {
-      "url": "https://github.com/Darknior/CouchcraftOmegaIris/releases/download/lab-v0.1.0/couchcraft-omega-0.2.0_lab.1.jar",
-      "digest": "b055ced9c0f254db1823e5d9c01db9af8db7094900f0e5f7879124e4006f27f6"
+      "url": "https://github.com/Darknior/CouchcraftOmegaIris/releases/download/lab-v0.2.0/couchcraft-omega-0.2.0_lab.2.jar",
+      "digest": "9e4b659b6f4701f3b7873a8e26dc8dab540f60d5de8aaa18e2b0c1a00e35920e"
     }
   },
   "fabric": {

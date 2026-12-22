@@ -122,7 +122,7 @@ def installed():
 
 
 def fetch(url, limit, timeout=8):
-    req = urllib.request.Request(url, headers={'User-Agent': 'Bato-Minecraft/0.1.3'})
+    req = urllib.request.Request(url, headers={'User-Agent': 'Bato-Minecraft/0.2.0'})
     with urllib.request.urlopen(req, timeout=timeout) as f:
         require(f.geturl().startswith('https://'), 'Redirection non sécurisée')
         data = f.read(limit + 1)
@@ -139,7 +139,7 @@ def release_items(repo, r):
             if not match or re.search(r'-(sources|dev|javadoc)\.jar$', a['name']): continue
             if not match[1][0].isdigit(): continue
             # Release filenames encode the build separator as an underscore.
-            v = version_id(match[1].replace('_', '+', 1) if k in ('iris', 'couchcraft_omega') else match[1])
+            v = version_id(match[1].replace('_', '+', 1) if k in ('iris', 'couchcraft_omega', 'sodium') else match[1])
             url = a['browser_download_url']
             require(url.startswith('https://github.com/Darknior/' + repo + '/releases/download/'),
                     'Source inattendue')

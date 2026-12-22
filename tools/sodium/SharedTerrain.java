@@ -15,6 +15,7 @@ import net.minecraft.world.level.LightLayer;
 
 final class SharedTerrain {
     private static final boolean VERIFY = Boolean.getBoolean("omega.verifyMeshes");
+    private static final boolean TRACE = VERIFY || Boolean.getBoolean("omega.traceMeshes");
     private static final int LIMIT = 128 << 20;
     private static final Map<ClonedChunkSection, byte[]> snapshots = Collections.synchronizedMap(new WeakHashMap<>());
     private static final LinkedHashMap<Long, Entry> cache = new LinkedHashMap<>(512, .75f, true);
@@ -76,23 +77,32 @@ final class SharedTerrain {
         long key = context.getOrigin().asLong();
         Entry e;
         synchronized (cache) { e = cache.get(key); }
-        var inputs = new byte[sections.length][];
-        int size = 768;
-        for (int i = 0; i < sections.length; i++) {
-            if (sections[i] == null) continue;
-            synchronized (sections[i]) { inputs[i] = encode(sections[i]); }
-            size += inputs[i].length;
-        }
         if (e != null && (e.scope.view == scope.view || e.scope.server != scope.server ||
                 e.scope.dimension != scope.dimension || e.scope.atlas != scope.atlas || e.scope.options != scope.options ||
-                e.faces != faces || e.sorting != sorting || !Arrays.deepEquals(inputs, e.inputs))) e = null;
-        queries.increment();
-        if (e != null) hits.increment();
-        if ((queries.sum() & 127) == 0) System.out.println("MESH queries="+queries.sum()+" hits="+hits.sum()+" mismatches="+mismatches.sum()+" bytes="+used);
-        return new Probe(key, scope, faces, sorting, inputs, size, e);
+                e.faces != faces || e.sorting != sorting || !matches(sections, e.inputs))) e = null;
+        if (TRACE) {
+            queries.increment();
+            if (e != null) hits.increment();
+            long count = queries.sum();
+            if ((count & 127) == 0) System.out.println("MESH queries="+count+" hits="+hits.sum()+" mismatches="+mismatches.sum()+" bytes="+used);
+        }
+        return new Probe(key, scope, faces, sorting, sections, e);
     }
 
-    record Probe(long key, Scope scope, int faces, Object sorting, byte[][] inputs, int size, Entry match) {
+    private static byte[] snapshot(ClonedChunkSection s) {
+        if (s == null) return null;
+        synchronized (s) { return encode(s); }
+    }
+
+    private static boolean matches(ClonedChunkSection[] sections, byte[][] cached) {
+        if (sections.length != cached.length) return false;
+        for (int i = 0; i < sections.length; i++) {
+            if (!Arrays.equals(snapshot(sections[i]), cached[i])) return false;
+        }
+        return true;
+    }
+
+    record Probe(long key, Scope scope, int faces, Object sorting, ClonedChunkSection[] sections, Entry match) {
         boolean hit() { return !VERIFY && match != null; }
         BuiltSectionInfo info() { return match.info; }
 
@@ -110,11 +120,23 @@ final class SharedTerrain {
             var info = out.info;
             if (out.translucentData != null && !(out.translucentData instanceof NoData) ||
                     info.globalBlockEntities != null || info.culledBlockEntities != null ||
-                    out.meshes.isEmpty() || out.meshes.keySet().stream().anyMatch(TerrainRenderPass::isTranslucent)) {
+                    out.meshes.isEmpty()) {
                 if (match != null) mismatches.increment();
                 return;
             }
-            int total = size;
+            for (var pass : out.meshes.keySet()) {
+                if (pass.isTranslucent()) {
+                    if (match != null) mismatches.increment();
+                    return;
+                }
+            }
+            // Only retain inputs for reusable opaque output.
+            var inputs = new byte[sections.length][];
+            int total = 768;
+            for (int i = 0; i < sections.length; i++) {
+                inputs[i] = snapshot(sections[i]);
+                if (inputs[i] != null) total += inputs[i].length;
+            }
             Map<TerrainRenderPass, Part> parts = new IdentityHashMap<>();
             boolean same = match != null && info.flags == match.info.flags && Arrays.equals(info.visibilityData, match.info.visibilityData)
                     && Arrays.equals(info.animatedSprites, match.info.animatedSprites) && out.meshes.size() == match.parts.size();
@@ -131,6 +153,7 @@ final class SharedTerrain {
                 }
             }
             if (match != null && !same) mismatches.increment();
+            if (total > LIMIT) return;
             var entry = new Entry(scope, faces, sorting, inputs, info, parts, total);
             synchronized (cache) {
                 Entry prev = cache.put(key, entry);

@@ -17,12 +17,23 @@ Bato Minecraft starts one native Java installation for one to four local players
 > [!IMPORTANT]
 > **You need a licensed copy of Minecraft Java Edition.** This unofficial launcher uses a local player profile for couch co-op. It does not sign in to Microsoft or support authenticated online play. The game, accounts and worlds are excluded from this repository and its launcher packages. See the [official Minecraft download page](https://www.minecraft.net/en-us/download) and [Minecraft EULA](https://www.minecraft.net/en-us/eula).
 
-> [!NOTE]
-> **Use the [current source ZIP](https://github.com/Darknior/Bato-Minecraft/archive/refs/heads/codex/shared-terrain.zip) for first-time setup.** The 0.1.0 and 0.1.1 release ZIPs only update existing installations. The new installer has been tested separately on Linux. A fresh setup through EmulationStation on v44 still needs validation.
+### Shell installation on Batocera
 
-1. Extract the source ZIP. Leave out `tools/` so its build scripts stay out of Ports. Copy the remaining folder to `/userdata/roms/ports/Bato Minecraft/` on Batocera. The folder should directly contain `Bato Minecraft.sh` and `menu.py`. Use a writable Linux filesystem with executable files, symbolic links and at least 2 GiB free, plus space for worlds.
-2. Make `Bato Minecraft.sh` executable if needed. Refresh the game lists in EmulationStation, open **Ports → Bato Minecraft** and select **Installer Minecraft Java 26.3**. The first run requires Internet access. Select **Reprendre** to retry after an interruption.
-3. Wait for **Lancer Minecraft 26.3**, then open a world. At startup the menu checks the selected client, asset index and game libraries before looking for updates. If the client is missing or damaged, choose **Réparer** to fetch the selected version again.
+Open an SSH session on Batocera and run the following command. The script runs from the pipe, downloads the pinned Ports ZIP into a temporary directory, verifies its SHA-256 and installs only the launcher. It stops if an existing installation is found. You can [inspect the installer](install.sh) before running it.
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/Darknior/Bato-Minecraft/codex/shared-terrain/install.sh | bash
+```
+
+### Manual installation
+
+1. Download [Bato Minecraft 0.2.0](https://github.com/Darknior/Bato-Minecraft/releases/download/v0.2.0/Bato-Minecraft-0.2.0.zip). Extract it into `/userdata/roms/ports/`, including the hidden directory. The two entries are `Bato Minecraft.sh` and `.bato-minecraft/`. Keep both together. Use a writable Linux filesystem with executable files, symbolic links and at least 2 GiB free, plus space for worlds.
+2. Make `Bato Minecraft.sh` executable if needed.
+
+### First launch with either method
+
+Refresh the game lists in EmulationStation, open **Ports → Bato Minecraft** and select **Installer Minecraft Java 26.3**. The first run requires Internet access. Select **Reprendre** to retry after an interruption.
+Wait for **Lancer Minecraft 26.3**, then open a world. At startup the menu checks the selected client, asset index and game libraries before looking for updates. If the client is missing or damaged, choose **Réparer** to fetch the selected version again.
 
 The menu selects **release 26.3** from [Mojang's version manifest](https://piston-meta.mojang.com/mc/game/version_manifest_v2.json). It verifies downloads and places the client at `shared/versions/26.3/26.3.jar` alongside its JSON and libraries. It also downloads the matching assets. There is no manual JAR copy. In the official launcher, the equivalent selection is **Java Edition → Installations → New installation → release 26.3**.
 
@@ -32,11 +43,18 @@ The menu selects **release 26.3** from [Mojang's version manifest](https://pisto
 | --- | --- |
 | Java 25 for Linux x64 | [Eclipse Temurin](https://adoptium.net/temurin/releases/?version=25) |
 | Fabric Loader 0.20.1 | [Fabric](https://fabricmc.net/) |
-| Fabric API 0.170.0, Sodium 0.9.4 | [Fabric API](https://modrinth.com/mod/fabric-api) and [Sodium](https://modrinth.com/mod/sodium) on Modrinth |
-| CouchcraftOmegaIris and Iris | [Couchcraft build](https://github.com/Darknior/CouchcraftOmegaIris/releases/tag/lab-v0.1.0) and [Iris build](https://github.com/Darknior/Iris/releases/tag/lab-v0.1.0) |
+| Fabric API 0.170.0 | [Fabric API](https://modrinth.com/mod/fabric-api) on Modrinth |
+| Sodium 0.9.4 with the shared terrain patch | [Bato build](https://github.com/Darknior/Bato-Minecraft/releases/tag/v0.2.0) based on [Sodium](https://modrinth.com/mod/sodium) |
+| CouchcraftOmegaIris and Iris | [Couchcraft build](https://github.com/Darknior/CouchcraftOmegaIris/releases/tag/lab-v0.2.0) and [Iris build](https://github.com/Darknior/Iris/releases/tag/lab-v0.2.0) |
 | Complementary Unbound r5.10.1 | [Modrinth](https://modrinth.com/shader/complementary-unbound) |
 
-First-time setup uses upstream Sodium. The optional [terrain reuse experiment](tools/sodium/README.md) used for some benchmarks is separate.
+New installations use the [terrain reuse patch](tools/sodium/README.md). For an existing installation, back up your launcher first. Replace only the launcher files from the ZIP inside your existing application folder, keeping your launch script if customized. Use **Mises à jour** to select the matching Lab 2 builds of CouchcraftOmegaIris, Iris and Sodium before playing. Keep your existing worlds, settings, runtime and profiles.
+
+## Four-player performance
+
+The first Iris baseline averaged 5.86 FPS during the fourth join. The two final OpenGL runs measured 34.83 and 42.69 FPS. The biggest change is at join time. Four-player walking averaged 53.16 and 58.31 FPS on OpenGL and 51.66 FPS on Vulkan in the release checks.
+
+[Eleven development steps and two comparison tables](https://github.com/Darknior/CouchcraftOmegaIris/tree/lab-v0.2.0#performance) · [Iris charts and resource tests](https://github.com/Darknior/Iris/tree/lab-v0.2.0/docs/multiview)
 
 ## Portable folder
 
@@ -74,3 +92,12 @@ Each successful switch keeps the previous component under backups/updates. The t
 ## Development
 
 Run `python3 -B -m unittest -v` with packaging and evdev installed. Tests use disposable installations. See [integration notes](docs/upstream.md), the [Sodium patch](tools/sodium/README.md) and [capture protocol](docs/capture.md).
+
+
+## Credits
+
+- [Thomson67](https://github.com/Thomson67/minecraft-couchcraft-batocera) for the idea of bringing Couchcraft to Batocera and for the original shell installation approach.
+- [Zortos](https://github.com/zortos293/Couchcraft) for Couchcraft and [Vasissualiyp](https://github.com/Vasissualiyp/CouchcraftOmega) for Couchcraft Omega and its work with Sodium.
+- The [Iris](https://github.com/IrisShaders/Iris) and [Sodium](https://github.com/CaffeineMC/sodium) developers for the rendering code we forked or modified. Thanks also to [Fabric](https://fabricmc.net/), [Eclipse Adoptium](https://adoptium.net/) and [Complementary](https://www.complementary.dev/) for the loader, runtime and shaders.
+- The [Batocera team](https://github.com/batocera-linux/batocera.linux) for creating an excellent operating system for playing together.
+- [Mojang Studios](https://www.minecraft.net/) for creating Minecraft.

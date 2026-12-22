@@ -35,6 +35,7 @@ def mod(k, v, mc='26.3.x'):
 class Updates(unittest.TestCase):
     def test_release_build_metadata(self):
         for repo, name, version in [('Iris', 'iris-1.12.3_mc26.3.lab.1.jar', '1.12.3+mc26.3.lab.1'),
+                                    ('Bato-Minecraft', 'sodium-fabric-0.9.4_mc26.3.lab.2.jar', '0.9.4+mc26.3.lab.2'),
                                     ('CouchcraftOmegaIris', 'couchcraft-omega-0.2.0_lab.1.jar', '0.2.0+lab.1')]:
             url = f'https://github.com/Darknior/{repo}/releases/download/lab-v0.1.0/{name}'
             release = dict(draft=False, prerelease=False, tag_name='lab-v0.1.0',
