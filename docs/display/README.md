@@ -1,5 +1,7 @@
 # Vulkan presentation audit
 
+The optional [Enclosed views add-on](https://github.com/Darknior/CouchcraftOmegaIris/tree/lab-v0.3.0/addons/enclosed-views) passed a local play test with Complementary Unbound 5.10.1. It reduces solar work separately for each enclosed camera. The original shader remains available. The add-on and its generated pack are version-specific and independent of standard launcher updates.
+
 [Uncapped retest of all twelve stages](https://github.com/Darknior/CouchcraftOmegaIris/tree/lab-v0.3.0/docs/uncapped) · Same world, 32 chunks, HIGH, VSync off. The candidate averaged 51.31 FPS on OpenGL through XWayland and 61.09 FPS on native Vulkan Wayland over 60 seconds with four moving players. Each figure is one sample. Differences include the display path.
 
 ![Throughput and CPU wait for each SDL driver](display.png)

@@ -1,5 +1,7 @@
 # Split-screen contributions
 
+The optional [Enclosed views add-on](https://github.com/Darknior/CouchcraftOmegaIris/tree/lab-v0.3.0/addons/enclosed-views) passed a local play test with Complementary Unbound 5.10.1. It reduces solar work separately for each enclosed camera. The original shader remains available. The add-on and its generated pack are version-specific and independent of standard launcher updates.
+
 [Uncapped retest of all twelve stages](https://github.com/Darknior/CouchcraftOmegaIris/tree/lab-v0.3.0/docs/uncapped) · Same world, 32 chunks, HIGH, VSync off. The candidate averaged 51.31 FPS on OpenGL through XWayland and 61.09 FPS on native Vulkan Wayland over 60 seconds with four moving players. Each figure is one sample. Differences include the display path.
 
 > [!IMPORTANT]
@@ -173,3 +175,5 @@ above include historical profiles that are no longer installed.
 | Shared shadows | Earlier negative result remains archived | Keep separate from underground pass suppression |
 
 Do not extrapolate the indoor display result to these older trials. The initial VSync captures, terrain reuse, entity culling and CPU policy experiments used different protocols. Runs without an actual SDL log are historical observations only. The new launcher and mod have independent review branches. Use tools/iris for the integrated build.
+
+The playable extension is optional. Select the stock shader in Iris to restore the normal rendering path. The earlier failed shared-shadow experiment remains separate.
