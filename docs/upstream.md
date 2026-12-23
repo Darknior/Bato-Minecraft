@@ -1,5 +1,7 @@
 # Split-screen contributions
 
+[Uncapped retest of all twelve stages](https://github.com/Darknior/CouchcraftOmegaIris/tree/lab-v0.3.0/docs/uncapped) · Same world, 32 chunks, HIGH, VSync off. The candidate averaged 51.31 FPS on OpenGL through XWayland and 61.09 FPS on native Vulkan Wayland over 60 seconds with four moving players. Each figure is one sample. Differences include the display path.
+
 > [!IMPORTANT]
 > Historical measurements below describe the original display configuration. VSync-limited runs document frame pacing at a 60 Hz target. Do not rank Vulkan against OpenGL or infer native Wayland headroom from these runs. The 11 development steps used OpenGL. All 14 timeline and nine Iris comparison logs report SDL x11. See the [display audit and retest plan](display/README.md).
 
@@ -163,11 +165,11 @@ above include historical profiles that are no longer installed.
 
 | Earlier proposal | Evidence retained | Follow-up |
 |---|---|---|
-| Iris camera isolation and bindings | Resource lifetime tests, 32 sampler keys and 500 four-view lifecycles | Rerun the nine short walks with explicit display provenance |
+| Iris camera isolation and bindings | Resource lifetime tests, 32 sampler keys and 500 four-view lifecycles | See the uncapped minute-long measurements for stages 9–11 |
 | Guest joins and terrain | OpenGL P4 join 5.86 → 34.83 and 42.69 FPS across cumulative builds | Repeat each change separately before attributing the gain |
 | Compact HUD and profile FOV | Functional checks only | Confirm F3 and controller ownership on both session types |
 | Adaptive scheduling | OpenGL walking 53.60 → 53.16 and 58.31 FPS | No sustained gain established |
-| Menu scheduling | OpenGL with three inventories 55.7 → 113.3 FPS | Repeat with native Vulkan and check damage and resize |
+| Menu scheduling | OpenGL with three inventories 55.7 → 113.3 FPS | Native Vulkan reached 175.5 FPS with three inventories. Recheck real combat and resize |
 | Shared shadows | Earlier negative result remains archived | Keep separate from underground pass suppression |
 
 Do not extrapolate the indoor display result to these older trials. The initial VSync captures, terrain reuse, entity culling and CPU policy experiments used different protocols. Runs without an actual SDL log are historical observations only. The new launcher and mod have independent review branches. Use tools/iris for the integrated build.

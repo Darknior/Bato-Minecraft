@@ -1,5 +1,7 @@
 # Bato Minecraft performance evidence
 
+[Uncapped retest of all twelve stages](https://github.com/Darknior/CouchcraftOmegaIris/tree/lab-v0.3.0/docs/uncapped) · Same world, 32 chunks, HIGH, VSync off. The candidate averaged 51.31 FPS on OpenGL through XWayland and 61.09 FPS on native Vulkan Wayland over 60 seconds with four moving players. Each figure is one sample. Differences include the display path.
+
 > [!IMPORTANT]
 > Historical measurements below describe the original display configuration. VSync-limited runs document frame pacing at a 60 Hz target. Do not rank Vulkan against OpenGL or infer native Wayland headroom from these runs. The 11 development steps used OpenGL. All 14 timeline and nine Iris comparison logs report SDL x11. See the [display audit and retest plan](../display/README.md).
 
@@ -32,3 +34,13 @@ Same four dry routes on disposable world copies, Radeon RX 9070 XT, Complementar
 The final reuse sample counted 315 hits across 2,176 eligible lookups. A separate verification run compared 450 hits without a recorded mismatch while switching a block between stone, glowstone, glass and air. GPU buffers remain separate.
 
 Run `python3 plot.py` with matplotlib. Frame logs use elapsed milliseconds and frame microseconds in columns one and two. The chart bins the first 120 seconds. Means cover the whole 121-second walk. Join minima use one-second HUD samples in consecutive 18-second windows beginning 64 seconds before walking. They do not measure individual frame stalls. Historical HTML reports are in French and can be opened locally. Videos stay outside Git.
+
+## Targeted follow-up without VSync
+
+| Trial | OpenGL FPS | Vulkan FPS |
+|---|---:|---:|
+| Fixed → adaptive worker limit |57.93 → 58.03|64.24 → 63.77|
+| Independent → shared shadow maps |44.70 → 42.81|54.06 → 50.50|
+| EntityCulling off → on |51.73 → 52.99|57.41 → 56.18|
+
+[Scene definitions, areas of uncertainty and timings](https://github.com/Darknior/CouchcraftOmegaIris/blob/lab-v0.3.0/docs/uncapped/targeted.md). The CPU, shadow and visibility trials use different routes and durations. Compare across a row only.
