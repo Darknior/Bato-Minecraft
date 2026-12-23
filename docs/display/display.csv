@@ -1,0 +1,13 @@
+scene,driver,fps,acquire_ms,present_ms,mean_p95_ms
+Walk,x11,59.6,5.16,0.023,22.3
+Walk,mailbox,58.4,5.259,0.024,22.8
+Walk,wayland,93.6,0.041,0.03,17.3
+Walk*,x11,60.0,10.678,0.022,22.1
+Walk*,mailbox,60.0,10.515,0.023,21.1
+Walk*,wayland,219.1,0.038,0.026,8.0
+Ore,x11,60.0,8.182,0.019,21.1
+Ore,mailbox,60.0,7.938,0.021,20.4
+Ore,wayland,127.1,0.032,0.023,11.0
+Ore*,x11,60.0,11.199,0.018,21.1
+Ore*,mailbox,60.0,11.457,0.02,20.6
+Ore*,wayland,272.0,0.03,0.02,6.2

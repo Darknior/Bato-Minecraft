@@ -20,6 +20,7 @@ CouchcraftOmegaIris/src/main/java/dev/couchcraft/mixin/SodiumBuilderMixin.java
 CouchcraftOmegaIris/src/main/java/dev/couchcraft/mixin/SodiumQueueMixin.java
 CouchcraftOmegaIris/src/main/java/dev/couchcraft/mixin/SodiumUploadMixin.java
 CouchcraftOmegaIris/src/main/java/dev/couchcraft/mixin/ViewCountMixin.java
+CouchcraftOmegaIris/src/main/java/dev/couchcraft/mixin/MenuWorldMixin.java
 CouchcraftOmegaIris/src/main/java/dev/couchcraft/profile/Profile.java
 CouchcraftOmegaIris/src/main/java/dev/couchcraft/profile/Profiles.java
 CouchcraftOmegaIris/src/main/java/dev/couchcraft/render/CompactDebug.java

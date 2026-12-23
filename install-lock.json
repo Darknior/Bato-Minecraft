@@ -21,8 +21,8 @@
       "digest": "36482e56cbaa7c9bf2735bc2b12c5b6fa4f551e8ccb24cc212de03de31bc9235"
     },
     "couchcraft_omega": {
-      "url": "https://github.com/Darknior/CouchcraftOmegaIris/releases/download/lab-v0.2.0/couchcraft-omega-0.2.0_lab.2.jar",
-      "digest": "9e4b659b6f4701f3b7873a8e26dc8dab540f60d5de8aaa18e2b0c1a00e35920e"
+      "url": "https://github.com/Darknior/CouchcraftOmegaIris/releases/download/lab-v0.3.0/couchcraft-omega-0.2.0_lab.3.jar",
+      "digest": "d7a2e1de6dfc7feccb13883ec0ab24cee06101ac99eb23e1446c50a1b52ffbcc"
     }
   },
   "fabric": {

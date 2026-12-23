@@ -1,5 +1,6 @@
 from pathlib import Path
 import os, sys, shlex, json, hashlib
+import shutil
 import updates
 
 root = Path(__file__).resolve().parent
@@ -39,6 +40,28 @@ def check_worlds(root):
         raise RuntimeError('Mondes non partagés')
 
 
+def video_driver(game, env):
+    # OpenGL and legacy Batocera installations keep the X11 path.
+    options = game / 'options.txt'
+    if not options.is_file():
+        return 'x11'
+    values = dict(line.split(':', 1) for line in options.read_text(errors='replace').splitlines()
+                  if ':' in line)
+    backend = values.get('preferredGraphicsBackend', '').strip().strip('"')
+    if backend != 'vulkan' or env.get('BATO_MINECRAFT_X11') == '1':
+        return 'x11'
+    session = env.get('XDG_SESSION_TYPE', '').lower()
+    if session == 'x11' or (session != 'wayland' and not env.get('WAYLAND_DISPLAY')):
+        return 'x11'
+    display = Path(env.get('WAYLAND_DISPLAY', 'wayland-0'))
+    if not display.is_absolute() and not env.get('XDG_RUNTIME_DIR'):
+        return 'x11'
+    socket = Path(env.get('XDG_RUNTIME_DIR', '')) / display
+    if socket.is_socket() and shutil.which('wlrctl') and shutil.which('wtype'):
+        return 'wayland,x11'
+    return 'x11'
+
+
 def run(extra=()):
     game = root / 'game'
     mc, loader = updates.base()
@@ -64,7 +87,7 @@ def run(extra=()):
                XDG_CONFIG_HOME=str(root / 'home/.config'),
                XDG_CACHE_HOME=str(root / 'home/.cache'),
                XDG_DATA_HOME=str(root / 'home/.local/share'),
-               SDL_VIDEO_DRIVER='x11',
+               SDL_VIDEO_DRIVER=video_driver(game, env),
                LANG='fr_FR.UTF-8')
     args += [
         '-Duser.home=' + str(root / 'home'), '-Djava.io.tmpdir=' + str(root / 'home/tmp'),

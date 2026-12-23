@@ -35,7 +35,7 @@ def build(source, name, version, changes, repo):
 cc = files(Path('out/cc'), '*.class')
 for resource in ('couchcraft.mixins.json', 'assets/couchcraft/lang/fr_fr.json'):
     cc[resource] = (resources / resource).read_bytes()
-build('original/omega.jar', 'couchcraft-omega', '0.2.0+lab.2', cc, 'CouchcraftOmegaIris')
+build('original/omega.jar', 'couchcraft-omega', '0.2.0+lab.3', cc, 'CouchcraftOmegaIris')
 build('original/iris.jar', 'iris', '1.12.3+mc26.3.lab.2', files(Path('out/ir'), '*.class'), 'Iris')
 notices = {'META-INF/sodium/' + key: data for key, data in files(sodium / 'thirdparty', '*').items()}
 notices['META-INF/sodium/LICENSE.md'] = (sodium / 'LICENSE.md').read_bytes()

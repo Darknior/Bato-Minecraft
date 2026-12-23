@@ -15,7 +15,10 @@ def package(destination):
         script.external_attr = 0o100755 << 16
         archive.writestr(script, (ROOT / script.filename).read_bytes())
         for name in FILES:
-            archive.write(ROOT / name, '.bato-minecraft/' + name)
+            entry = zipfile.ZipInfo('.bato-minecraft/' + name)
+            entry.create_system = 3
+            entry.external_attr = 0o100644 << 16
+            archive.writestr(entry, (ROOT / name).read_bytes(), zipfile.ZIP_DEFLATED)
 
 
 if __name__ == '__main__':

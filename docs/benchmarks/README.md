@@ -1,5 +1,8 @@
 # Bato Minecraft performance evidence
 
+> [!IMPORTANT]
+> Historical measurements below describe the original display configuration. VSync-limited runs document frame pacing at a 60 Hz target. Do not rank Vulkan against OpenGL or infer native Wayland headroom from these runs. The 11 development steps used OpenGL. All 14 timeline and nine Iris comparison logs report SDL x11. See the [display audit and retest plan](../display/README.md).
+
 ![Four-player terrain comparison](terrain.png)
 
 The installed Coop Iris build combines Couchcraft Omega 7d0d1cf, Iris 3da1567 and the Sodium 0.9.4 patch d77d202. Use codex/adaptive-views for the first two projects and codex/shared-terrain for the lab. Experimental shadows stay on codex/terrain-shadows.

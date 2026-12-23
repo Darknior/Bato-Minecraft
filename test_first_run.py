@@ -52,9 +52,24 @@ class FirstRun(unittest.TestCase):
         with patch.object(u, 'fetch', return_value=b'wrong'), self.assertRaises(ValueError):
             first.checked('https://example.org/', '0'*64)
 
+    def test_local_package_requires_pinned_digest(self):
+        local = self.root / 'mod.jar'
+        data = b'expected'
+        with patch.object(u, 'fetch', return_value=data) as fetch:
+            self.assertEqual(first.checked('sample', u.sha(data), local), data)
+            local.write_bytes(data)
+            self.assertEqual(first.checked('sample', u.sha(data), local), data)
+            local.write_bytes(b'wrong')
+            with self.assertRaisesRegex(ValueError, 'Empreinte'):
+                first.checked('sample', u.sha(data), local)
+            fetch.assert_called_once()
+
     def test_ports_archive(self):
         output = self.root / 'ports.zip'
         package_ports.package(output)
+        other = self.root / 'repeat.zip'
+        package_ports.package(other)
+        self.assertEqual(output.read_bytes(), other.read_bytes())
         with zipfile.ZipFile(output) as z:
             self.assertIsNone(z.testzip())
             self.assertIn('.bato-minecraft/first_run.py', z.namelist())

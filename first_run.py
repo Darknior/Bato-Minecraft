@@ -16,8 +16,12 @@ MC, LOADER = '26.3', '0.20.1'
 PACK = 'ComplementaryUnbound_r5.10.1.zip'
 
 
-def checked(url, digest):
-    data = u.fetch(url, 160 * u.MiB, 90)
+def checked(url, digest, local=None):
+    if local is not None and local.is_file():
+        u.require(local.stat().st_size <= 160 * u.MiB, 'Fichier trop volumineux')
+        data = local.read_bytes()
+    else:
+        data = u.fetch(url, 160 * u.MiB, 90)
     algorithm = {64: 'sha256', 128: 'sha512'}[len(digest)]
     u.require(hashlib.new(algorithm, data).hexdigest() == digest, 'Empreinte invalide')
     return data
@@ -56,7 +60,8 @@ def dependencies(root, report):
             u.require(hashlib.new(algorithm, dst.read_bytes()).hexdigest() == digest,
                       'Fichier existant différent : ' + dst.name)
             continue
-        data = checked(**spec)
+        local = root / 'packages' / Path(spec['url']).name if key == 'couchcraft_omega' else None
+        data = checked(**spec, local=local)
         if pack:
             with zipfile.ZipFile(io.BytesIO(data)) as z:
                 u.require(any(n.startswith('shaders/') for n in z.namelist()), 'Shader invalide')

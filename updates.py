@@ -122,7 +122,7 @@ def installed():
 
 
 def fetch(url, limit, timeout=8):
-    req = urllib.request.Request(url, headers={'User-Agent': 'Bato-Minecraft/0.2.0'})
+    req = urllib.request.Request(url, headers={'User-Agent': 'Bato-Minecraft/0.3.0'})
     with urllib.request.urlopen(req, timeout=timeout) as f:
         require(f.geturl().startswith('https://'), 'Redirection non sécurisée')
         data = f.read(limit + 1)

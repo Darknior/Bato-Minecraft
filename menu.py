@@ -54,16 +54,37 @@ def artwork():
     return result
 
 
+def open_menu_display(p):
+    runtime = Path(os.environ.setdefault("XDG_RUNTIME_DIR", "/var/run"))
+    socket = runtime / os.environ.get("WAYLAND_DISPLAY", "wayland-0")
+    session = os.environ.get("XDG_SESSION_TYPE", "").lower()
+    wayland = session == "wayland" or (session != "x11" and bool(os.environ.get("WAYLAND_DISPLAY")))
+    drivers = ["x11"]
+    if wayland and socket.is_socket() and os.environ.get("BATO_MINECRAFT_X11") != "1":
+        drivers.insert(0, "wayland")
+    for driver in drivers:
+        os.environ["SDL_VIDEODRIVER"] = driver
+        try:
+            p.display.init()
+            p.display.set_caption("Bato Minecraft")
+            screen = p.display.set_mode((0, 0), p.FULLSCREEN)
+        except p.error as exc:
+            p.display.quit()
+            if driver == "x11":
+                raise
+            print(f"Wayland unavailable, retrying X11 ({exc})")
+            continue
+        print(f"Menu display {p.display.get_driver()} {screen.get_size()}")
+        return screen
+
+
 def show():
-    os.environ.setdefault('SDL_VIDEODRIVER', 'x11')
     os.environ.update(SDL_VIDEO_MINIMIZE_ON_FOCUS_LOSS='0', PYGAME_HIDE_SUPPORT_PROMPT='1')
     os.environ.pop('SDL_JOYSTICK_DEVICE', None)
     import pygame as p
-    p.display.init()
+    screen = open_menu_display(p)
     p.font.init()
     p.joystick.init()
-    p.display.set_caption('Bato Minecraft')
-    screen = p.display.set_mode((0, 0), p.FULLSCREEN)
     p.mouse.set_visible(False)
     canvas = p.Surface((1280, 720))
     image = p.image.load(str(root / 'background.png')).convert()

@@ -27,7 +27,7 @@ curl -fsSL https://raw.githubusercontent.com/Darknior/Bato-Minecraft/codex/share
 
 ### Manual installation
 
-1. Download [Bato Minecraft 0.2.0](https://github.com/Darknior/Bato-Minecraft/releases/download/v0.2.0/Bato-Minecraft-0.2.0.zip). Extract it into `/userdata/roms/ports/`, including the hidden directory. The two entries are `Bato Minecraft.sh` and `.bato-minecraft/`. Keep both together. Use a writable Linux filesystem with executable files, symbolic links and at least 2 GiB free, plus space for worlds.
+1. Download [Bato Minecraft 0.3.0](https://github.com/Darknior/Bato-Minecraft/releases/download/v0.3.0/Bato-Minecraft-0.3.0.zip). Extract it into `/userdata/roms/ports/`, including the hidden directory. The two entries are `Bato Minecraft.sh` and `.bato-minecraft/`. Keep both together. Use a writable Linux filesystem with executable files, symbolic links and at least 2 GiB free, plus space for worlds.
 2. Make `Bato Minecraft.sh` executable if needed.
 
 ### First launch with either method
@@ -45,12 +45,16 @@ The menu selects **release 26.3** from [Mojang's version manifest](https://pisto
 | Fabric Loader 0.20.1 | [Fabric](https://fabricmc.net/) |
 | Fabric API 0.170.0 | [Fabric API](https://modrinth.com/mod/fabric-api) on Modrinth |
 | Sodium 0.9.4 with the shared terrain patch | [Bato build](https://github.com/Darknior/Bato-Minecraft/releases/tag/v0.2.0) based on [Sodium](https://modrinth.com/mod/sodium) |
-| CouchcraftOmegaIris and Iris | [Couchcraft build](https://github.com/Darknior/CouchcraftOmegaIris/releases/tag/lab-v0.2.0) and [Iris build](https://github.com/Darknior/Iris/releases/tag/lab-v0.2.0) |
+| CouchcraftOmegaIris and Iris | [Couchcraft build](https://github.com/Darknior/CouchcraftOmegaIris/releases/tag/lab-v0.3.0) and [Iris build](https://github.com/Darknior/Iris/releases/tag/lab-v0.2.0) |
 | Complementary Unbound r5.10.1 | [Modrinth](https://modrinth.com/shader/complementary-unbound) |
 
-New installations use the [terrain reuse patch](tools/sodium/README.md). For an existing installation, back up your launcher first. Replace only the launcher files from the ZIP inside your existing application folder, keeping your launch script if customized. Use **Mises à jour** to select the matching Lab 2 builds of CouchcraftOmegaIris, Iris and Sodium before playing. Keep your existing worlds, settings, runtime and profiles.
+For a local preview before publication, place `couchcraft-omega-0.2.0_lab.3.jar` under `.bato-minecraft/packages/` before first launch. The installer checks the same SHA-256 as for a download. Other dependencies still need network access. On an existing installation, close the game and replace the single Couchcraft mod in `game/mods/` after backing it up outside that directory.
+
+New installations use the [terrain reuse patch](tools/sodium/README.md). For an existing installation, back up your launcher first. Replace only the launcher files from the ZIP inside your existing application folder, keeping your launch script if customized. Use **Mises à jour** to select CouchcraftOmegaIris lab.3, Iris lab.2 and Sodium lab.2 before playing. Keep your existing worlds, settings, runtime and profiles.
 
 ## Four-player performance
+
+[Vulkan presentation measurements and limitations](docs/display/README.md) · [Menu rendering study](https://github.com/Darknior/CouchcraftOmegaIris/tree/lab-v0.3.0/docs/menus)
 
 The first Iris baseline averaged 5.86 FPS during the fourth join. The two final OpenGL runs measured 34.83 and 42.69 FPS. The biggest change is at join time. Four-player walking averaged 53.16 and 58.31 FPS on OpenGL and 51.66 FPS on Vulkan in the release checks.
 
@@ -59,6 +63,8 @@ The first Iris baseline averaged 5.86 FPS during the fourth join. The two final 
 ## Portable folder
 
 Launcher paths are relative to the directory containing `menu.py`. Move the entire folder while the game is closed and back up your worlds separately. To launch outside Ports on a compatible Linux x86-64 system, run `./Bato Minecraft.sh` from its own directory. The launcher expects Python 3.12+, pygame, packaging, evdev and X11 or XWayland. Theme icons, mouse control and hotkeys integrate with Batocera.
+
+When you select Vulkan in Minecraft, the launcher uses native Wayland in a Batocera Wayland session if the compositor socket, `wlrctl` and `wtype` are available. SDL can fall back to X11. OpenGL keeps its X11 path. The Python menu follows the Batocera session type (X11 or Wayland). If the session type is missing, it checks WAYLAND_DISPLAY. It falls back to X11 if Wayland cannot open the window. The launcher leaves the frame limit and VSync settings alone. Set `BATO_MINECRAFT_X11=1` for the launcher process to force X11 while troubleshooting.
 
 - `runtime/` and `shared/` hold Java, the game files, Fabric and assets.
 - `game/` holds local settings, mods and shader packs. On Batocera new installations store worlds in `/userdata/saves/ports/bato-minecraft/` via `game/saves → ../worlds`. Batocera controls the underlying storage, including network mounts. Standalone Linux uses a local `worlds/` folder. Existing world folders stay in place.

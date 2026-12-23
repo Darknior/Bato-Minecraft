@@ -71,3 +71,46 @@ class Ports(unittest.TestCase):
                      patch.object(h, 'send_f3') as send:
                     self.assertFalse(h.wait_chord(game))
                     self.assertEqual(send.call_count, int(enabled))
+
+    def test_driver_for_vulkan_only(self):
+        import socket
+        game = self.root / 'game'
+        options = game / 'options.txt'
+        env = {'XDG_RUNTIME_DIR': str(self.root), 'WAYLAND_DISPLAY': 'wayland-test'}
+        self.assertEqual(launch.video_driver(game, env), 'x11')
+        options.write_text('preferredGraphicsBackend:"vulkan"\nenableVsync:true\n')
+        self.assertEqual(launch.video_driver(game, env), 'x11')
+        with socket.socket(socket.AF_UNIX) as sock, patch('launch.shutil.which', return_value='/bin/tool'):
+            sock.bind(str(self.root / 'wayland-test'))
+            self.assertEqual(launch.video_driver(game, env), 'wayland,x11')
+            for session, expected in [('x11', 'x11'), ('wayland', 'wayland,x11')]:
+                self.assertEqual(launch.video_driver(game, dict(env, XDG_SESSION_TYPE=session)), expected)
+            self.assertEqual(launch.video_driver(game, dict(env, BATO_MINECRAFT_X11='1')), 'x11')
+            with patch('launch.shutil.which', return_value=None):
+                self.assertEqual(launch.video_driver(game, env), 'x11')
+            options.write_text('preferredGraphicsBackend:"opengl"\n')
+            self.assertEqual(launch.video_driver(game, env), 'x11')
+
+    def test_wayland_shortcuts(self):
+        from unittest.mock import Mock
+        import hotkey as h
+        game = Mock(pid=42)
+        game.poll.return_value = None
+        with patch.object(h, 'native_window', return_value=True) as window, \
+             patch.object(h.subprocess, 'run') as command, patch.object(h, 'window_close') as x11:
+            h.send_f3(game.pid)
+            window.assert_called_once_with('find')
+            command.assert_called_once_with(['wtype', '-k', 'F3'], check=True, timeout=2)
+            h.finish(game)
+            window.assert_called_with('close')
+            game.wait.assert_called_once()
+            x11.assert_not_called()
+            game.terminate.assert_not_called()
+
+    def test_foreign_window_is_ignored(self):
+        import hotkey as h
+        with patch.object(h, 'native_window', return_value=False), \
+             patch.object(h.subprocess, 'check_output', return_value=b'43'), \
+             patch.object(h.subprocess, 'run') as command:
+            h.send_f3(42)
+            command.assert_not_called()

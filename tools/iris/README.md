@@ -1,6 +1,6 @@
-# Rebuild the Lab 0.2.0 set
+# Rebuild the Lab 0.3.0 set
 
-Place the three checkouts next to one another. Use Bato-Minecraft at v0.2.0 and CouchcraftOmegaIris and Iris at lab-v0.2.0. Use a fresh build directory outside the checkouts, JDK 27 targeting Java 25, Bash, patch, unzip and Python 3.
+Place the three checkouts next to one another. Use Bato-Minecraft at v0.3.0, CouchcraftOmegaIris at lab-v0.3.0 and Iris at lab-v0.2.0. Use a fresh build directory outside the checkouts, JDK 27 targeting Java 25, Bash, patch, unzip and Python 3.
 
 | Input | Contents |
 | --- | --- |
@@ -10,6 +10,6 @@ Place the three checkouts next to one another. Use Bato-Minecraft at v0.2.0 and 
 | shared/ | Local client 26.3, libraries and Fabric Loader 0.20.1 JARs |
 | annotations.jar | JetBrains annotations 26.0.2 |
 
-Run `bash /path/to/Bato-Minecraft/tools/iris/build.sh /path/to/sodium-26.3-stable`. The scripts check the three input JARs and the Sodium source being patched. The build recompiles the changed classes and overlays them on the upstream releases. OpenGL uses the nested resource class only because the parent requires access widening. The three files ending in `lab.2.jar` under `out/` form the installable set. Never install extras.jar, intermediate files or duplicate versions. The Sodium build includes the upstream notices and [PolyForm Shield terms](https://polyformproject.org/licenses/shield/1.0.0/).
+Run `bash /path/to/Bato-Minecraft/tools/iris/build.sh /path/to/sodium-26.3-stable`. The scripts check the three input JARs and the Sodium source being patched. The build recompiles the changed classes and overlays them on the upstream releases. OpenGL uses the nested resource class only because the parent requires access widening. The Couchcraft lab.3 and Iris and Sodium lab.2 JARs under `out/` form the installable set. Never install extras.jar, intermediate files or duplicate versions. The Sodium build includes the upstream notices and [PolyForm Shield terms](https://polyformproject.org/licenses/shield/1.0.0/).
 
 The launcher package contains no client files, shaders, game data or Java binaries. The installation lock pins the separately published JARs by SHA-256.

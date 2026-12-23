@@ -45,9 +45,25 @@ class Chord:
             return len(self.held)==2
         return False
 
+def wayland_id():
+    return f'org.batocera.Minecraft.p{os.getpid()}'
+
+
+def native_window(action):
+    try:
+        return subprocess.run(['wlrctl', 'toplevel', action, 'app_id:' + wayland_id(), 'state:active'],
+                              timeout=1, capture_output=True).returncode == 0
+    except (OSError, subprocess.SubprocessError):
+        return False
+
+
 def send_f3(pid):
     # Never type into EmulationStation or a window belonging to another program.
     try:
+        if native_window('find'):
+            subprocess.run(['wtype', '-k', 'F3'], check=True, timeout=2)
+            print('Hotkey+Select: F3 (Wayland)', flush=True)
+            return
         focus=subprocess.check_output(['xdotool','getwindowfocus','getwindowpid'],timeout=1)
         if int(focus)==pid:
             subprocess.run(['xdotool','key','--delay','40','F3'],check=True,timeout=2)
@@ -141,7 +157,7 @@ def window_close(pid):
 def finish(game):
     if game.poll() is not None:return
     try:
-        if window_close(game.pid):
+        if native_window('close') or window_close(game.pid):
             print('Hotkey+Start: fermeture normale de la fenêtre Minecraft',flush=True)
             game.wait(timeout=25)
             return
@@ -151,6 +167,8 @@ def finish(game):
         game.terminate()
 
 def launch(java,args,env):
+    if env.get('SDL_VIDEO_DRIVER', '').startswith('wayland'):
+        env['SDL_APP_ID'] = wayland_id()
     game=subprocess.Popen([str(java),*args],env=env)
     try:
         if wait_chord(game):finish(game)
