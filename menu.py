@@ -23,6 +23,207 @@ KEYS = {"a":"A", "b":"B", "updown":"UpDown",
         "key_up":"KeyUp", "key_down":"KeyDown"}
 
 
+LANGUAGES = ('auto', 'en', 'fr')
+LANGUAGE_NAMES = {'auto': 'Auto', 'en': 'English', 'fr': 'Français'}
+
+
+def es_language(config=Path('/userdata/system/batocera.conf'), settings=SETTINGS):
+    import re
+    try:
+        values = [line.partition('=')[2].strip().strip('"') for line in config.read_text().splitlines()
+                  if line.partition('=')[0].strip() == 'system.language']
+        locale = values[-1] if values else ''
+    except (OSError, UnicodeError):
+        locale = ''
+    if not locale or locale == 'auto':
+        try:
+            locale = next((e.get('value', '') for e in ET.parse(settings).iter('string')
+                           if e.get('name') == 'Language'), '')
+        except (OSError, ET.ParseError):
+            locale = ''
+    return 'fr' if re.match(r'^fr(?:$|[-_.@])', locale, re.I) else 'en'
+
+
+def preference(folder):
+    try:
+        value = (folder / 'language.txt').read_text().strip()
+    except (OSError, UnicodeError):
+        return 'auto'
+    return value if value in LANGUAGES else 'auto'
+
+
+EN = {
+    'Erreur': 'Error', 'Profil appliqué': 'Preset applied', 'bilan partiel': 'partial results',
+    'aucune copie locale': 'no local backup', 'à vérifier': 'check required', 'conflit': 'conflict',
+    'Langue': 'Language',
+    'Langue du menu': 'Menu language',
+    'Suivre la langue d’EmulationStation': 'Use the EmulationStation language',
+    'Version du lanceur incohérente': 'Launcher version mismatch',
+    'Opération interrompue annulée': 'Interrupted operation rolled back',
+    'Vérification manuelle': 'Manual check',
+    'Langue enregistrée': 'Language saved',
+    'Enregistrement impossible': 'Could not save your preference',
+    'Non installé': 'Not installed',
+    'Aucune mise à jour listée': 'No updates listed',
+    'À jour': 'Up to date',
+    'Vérification incomplète': 'Check incomplete',
+    'Aucune mise à jour compatible': 'No compatible updates',
+    'Entrée': 'Enter',
+    'Échap': 'Esc',
+    'Recherche d’une nouvelle version…': 'Checking for a new launcher version…',
+    'Modrinth inaccessible': 'Modrinth unavailable',
+    'GitHub inaccessible': 'GitHub unavailable',
+    'Mojang inaccessible': 'Mojang unavailable',
+    'Non vérifié': 'Not checked',
+    'Installation interrompue': 'Installation interrupted',
+    'Installation terminée': 'Installation complete',
+    'Installation en cours': 'Installing Minecraft',
+    'Les fichiers vérifiés seront conservés.': 'Verified files will be kept.',
+    'Annuler et quitter': 'Cancel and quit',
+    'Reprendre au prochain lancement': 'Resume next time',
+    'Réparer': 'Repair',
+    'Installer': 'Install',
+    'Reprendre l’installation': 'Resume installation',
+    'Licence Minecraft Java requise  ·  2 Gio libres  ·  Internet': 'Minecraft Java license required  ·  2 GiB free  ·  Internet',
+    'Quitter': 'Quit',
+    'Retour à EmulationStation': 'Return to EmulationStation',
+    'Solo et multijoueur local  ·  1 à 4 joueurs': 'Single player and local co-op  ·  1–4 players',
+    'Profils graphiques': 'Graphics presets',
+    'Comparer cinq rendus et choisir la qualité': 'Compare five presets and choose a quality level',
+    'Mises à jour': 'Updates',
+    'Versions, compatibilité et restauration': 'Versions, compatibility and rollback',
+    'Retour': 'Back',
+    'Vérifier maintenant': 'Check now',
+    'Vérifier les modules au démarrage': 'Check components on startup',
+    'Non': 'No',
+    'Oui': 'Yes',
+    'Copie locale': 'Local backup',
+    'Préversion': 'Preview',
+    'Vérification GitHub…': 'Checking GitHub…',
+    'Analyse du fichier et des dépendances…': 'Checking file and dependencies…',
+    'Sauvegarde et installation en cours…': 'Backing up and installing…',
+    'Téléchargement depuis Mojang et les dépôts des composants.': 'Downloads from Mojang and the component repositories.',
+    'Utilisez votre licence Minecraft Java · minecraft.net/eula': 'Use your Minecraft Java license · minecraft.net/eula',
+    'Le menu installe aussi Java, Fabric, les mods et le shader.': 'The launcher also installs Java, Fabric, mods and shaders.',
+    'APERÇU EN JEU     /     SOLO': 'IN-GAME PREVIEW     /     SINGLE PLAYER',
+    'Aperçu indisponible': 'Preview unavailable',
+    'Essentiel': 'Essential',
+    'Détails HD': 'HD detail',
+    'Lumière': 'Lighting',
+    'Le rendu classique pour les petits PC et les VM.': 'Classic visuals for low-end PCs and virtual machines.',
+    'Plus de paysage, avec les textures d’origine.': 'See farther with the original textures.',
+    'Des blocs plus fins, sans le coût des shaders.': 'Sharper blocks without the extra cost of shaders.',
+    'Reflets et ombres avec les textures d’origine.': 'Reflections and shadows with the original textures.',
+    'Longue distance, textures HD et éclairage avancé.': 'Long views, HD textures and advanced lighting.',
+    'Textures d’origine': 'Original textures',
+    'Shaders activés': 'Shaders on',
+    'Sans shaders': 'Shaders off',
+    'Valider pour appliquer au prochain lancement.': 'Confirm to apply on the next launch.',
+    'Revenir au menu principal': 'Return to the main menu',
+    'Choisir un composant pour voir ses versions.': 'Choose a component to see its versions.',
+    'Choisir une version pour vérifier sa compatibilité.': 'Choose a version to check compatibility.',
+    'Choisir': 'Select',
+    'Valider': 'Confirm',
+    'Conflits détectés': 'Conflicts detected',
+    'Compatibilité non garantie': 'Compatibility not guaranteed',
+    'Compatible selon les dépendances déclarées': 'Compatible according to declared dependencies',
+    'Copie des mondes avant le changement. Un retour de version ne convertit pas les mondes.': 'Worlds are backed up first. Rolling back does not convert worlds.',
+    'Sauvegarde locale de la version actuelle avant remplacement.': 'The current version will be backed up locally before replacement.',
+    'ANNULER': 'CANCEL',
+    'FORCER': 'FORCE',
+    'RESTAURER': 'RESTORE',
+    'INSTALLER': 'INSTALL',
+    'Mises à jour compatibles': 'Compatible updates',
+    'PLUS TARD': 'LATER',
+    'VOIR LES VERSIONS': 'VIEW VERSIONS',
+    'Arrêt en cours… Les fichiers vérifiés sont conservés.': 'Stopping… Verified files will be kept.',
+    'Préparation…': 'Preparing…',
+    'Fichier trop volumineux': 'File too large',
+    'Empreinte invalide': 'Checksum mismatch',
+    'Java incomplet': 'Incomplete Java runtime',
+    'Shader invalide': 'Invalid shader',
+    'Linux x86_64 requis': 'Linux x86_64 required',
+    'Profil déjà installé': 'Profile already installed',
+    'Utilisez un dossier vierge pour cette installation': 'Use an empty folder for this installation',
+    '2 Gio libres requis': '2 GiB of free space required',
+    'Mods incomplets': 'Missing mods',
+    'Version invalide': 'Invalid version',
+    'Chemin invalide': 'Invalid path',
+    'Client Minecraft incorrect': 'Invalid Minecraft client',
+    'Minecraft incomplet': 'Incomplete Minecraft installation',
+    'Liste des packs invalide': 'Invalid pack list',
+    'Pack de textures incorrect': 'Invalid texture pack',
+    'Redirection non sécurisée': 'Insecure redirect',
+    'Source inattendue': 'Unexpected source',
+    'Version Mojang absente': 'Mojang version missing',
+    'Identité ou version du mod incorrecte': 'Mod ID or version mismatch',
+    'Version non testée avec CouchcraftOmegaIris et Iris': 'Version not tested with CouchcraftOmegaIris and Iris',
+    'Extension multijoueur Lab non détectée': 'Lab multiplayer extension not detected',
+    'Compatibilité du shader à tester en jeu': 'Shader compatibility needs testing in game',
+    'Fichier non géré': 'Unmanaged file',
+    'Sauvegarde inconnue': 'Unknown backup',
+    'Sauvegarde endommagée': 'Damaged backup',
+    'Installez Default HD depuis Mises à jour.': 'Install Default HD from Updates.',
+    'Installez Complementary Unbound.': 'Install Complementary Unbound.',
+    'Restauration nécessaire': 'Recovery required',
+    'Échec de vérification': 'Verification failed',
+    'Version installée incohérente': 'Installed version mismatch',
+    'Source Default HD inattendue': 'Unexpected Default HD source',
+    'Empreinte Default HD invalide': 'Default HD checksum mismatch',
+    'Dépôt inattendu': 'Unexpected repository',
+    'Empreinte GitHub absente': 'Missing GitHub checksum',
+    'Téléchargement corrompu': 'Corrupted download',
+    'Version Minecraft invalide': 'Invalid Minecraft version',
+    'Chargeur inattendu': 'Unexpected loader',
+    'Bibliothèques Fabric absentes': 'Missing Fabric libraries',
+    'Pack de shaders incorrect': 'Invalid shader pack',
+    'Hôte Minecraft inattendu': 'Unexpected Minecraft host',
+    'Fichier Minecraft incorrect': 'Invalid Minecraft file',
+    'Hôte inattendu': 'Unexpected host',
+    'Ressource Minecraft incorrecte': 'Invalid Minecraft asset',
+    'Manifeste différent de Mojang': 'Mojang manifest mismatch',
+    'Version déjà installée différente': 'Different version already installed',
+    'Index local différent': 'Local index mismatch',
+    'Ressource invalide': 'Invalid asset',
+    'Chargeur déjà installé différent': 'Different loader already installed',
+    'Archive trop grande': 'Archive too large',
+    'Confirmation explicite requise': 'Explicit confirmation required',
+    'Mondes indisponibles': 'Worlds unavailable',
+    'Dossier mondes inattendu': 'Unexpected worlds folder',
+    'Mondes non partagés': 'Worlds are not shared',
+}
+
+# Dynamic diagnostics are also used by the installer and the dependency checker.
+FRAGMENTS = {
+    'Lancer Minecraft  ': 'Play Minecraft  ', 'Installer Minecraft Java ': 'Install Minecraft Java ',
+    'Réparer Minecraft Java ': 'Repair Minecraft Java ',
+    'Les fichiers vérifiés seront réutilisés.': 'Verified files will be reused.',
+    'Mise à jour de Bato Minecraft': 'Updating Bato Minecraft',
+    ' mise à jour compatible': ' compatible update', ' mises à jour compatibles': ' compatible updates',
+    ' conflit': ' conflict',
+    'Installé   ': 'Installed   ',
+    'Fichier existant différent : ': 'Existing file differs — ', 'Mod incorrect : ': 'Wrong mod — ',
+    'Absent : ': 'Missing — ', 'Mod en double : ': 'Duplicate mod — ',
+    'Règle inconnue : ': 'Unknown rule — ', ' requiert ': ' requires ', ' exclut ': ' excludes ',
+    ' validé sur Minecraft 26.3 uniquement': ' tested only on Minecraft 26.3',
+    'Profil Fabric prévu pour Minecraft ': 'Fabric profile for Minecraft ', ' requis': ' required',
+    'ressources et bibliothèques': 'assets and libraries', 'Ressources Mojang': 'Mojang assets',
+    'Bibliothèques Mojang': 'Mojang libraries', 'Client Minecraft ': 'Minecraft client ',
+}
+
+
+def translate(text, language):
+    if language == 'fr':
+        return text
+    if text.strip() in EN:
+        return text.replace(text.strip(), EN[text.strip()])
+    if ' · ' in text:
+        return ' · '.join(translate(part, language) for part in text.split(' · '))
+    for source, target in FRAGMENTS.items():
+        text = text.replace(source, target)
+    return text
+
+
 def artwork():
     settings = {x.get("name"):x.get("value") for x in ET.parse(SETTINGS).iter("string")}
     name = settings["ThemeSet"]
@@ -118,6 +319,12 @@ def show(restart, ready):
     os.environ.update(SDL_VIDEO_MINIMIZE_ON_FOCUS_LOSS='0', PYGAME_HIDE_SUPPORT_PROMPT='1')
     os.environ.pop('SDL_JOYSTICK_DEVICE', None)
     import pygame as p
+    choice = preference(root)
+    detected = es_language()
+
+    def tr(text):
+        return translate(text, detected if choice == 'auto' else choice)
+
     screen = open_menu_display(p)
     p.font.init()
     p.joystick.init()
@@ -137,7 +344,7 @@ def show(restart, ready):
         if (n, bold) not in fonts:
             f = str(fontdir / ('DejaVuSans-Bold.ttf' if bold else 'DejaVuSans.ttf'))
             fonts[n, bold] = p.font.Font(f if Path(f).exists() else None, n)
-        canvas.blit(fonts[n, bold].render(s, True, color), (x, y))
+        canvas.blit(fonts[n, bold].render(tr(s), True, color), (x, y))
 
     try:
         theme = artwork()
@@ -167,7 +374,10 @@ def show(restart, ready):
     keyfont = p.font.Font(str(keypath) if keypath.exists() else None, 14)
     labels = dict(a="A", b="B", button_hotkey="HK", select="Select", start="Start",
                   updown="↕", key_up="↑", key_down="↓", key_enter="Entrée", key_escape="Échap", key_f3="F3")
-    icons = {key: icon(key, label) for key, label in labels.items()}
+    def load_icons():
+        return {key: icon(key, tr(label)) for key, label in labels.items()}
+
+    icons = load_icons()
 
     def legend(x, y, *parts, color="#e1e9ee"):
         for part in parts:
@@ -177,7 +387,7 @@ def show(restart, ready):
                 x += img.get_width() + 7
             else:
                 txt(x, y-11, part, 18, color)
-                x += fonts[18, False].size(part)[0] + 8
+                x += fonts[18, False].size(tr(part))[0] + 8
 
     def panel(x, y, w, h):
         shade = p.Surface(canvas.get_size(), p.SRCALPHA)
@@ -310,7 +520,15 @@ def show(restart, ready):
                 start('check')
             notice = 'Installation terminée · ' + up.COMP[selected][0] + ' ' + current[selected]
 
+    def language_row():
+        name = LANGUAGE_NAMES[choice]
+        if choice == 'auto':
+            name += '  ·  ' + LANGUAGE_NAMES[detected]
+        return ('Langue', name)
+
     def rows():
+        if page == 'language':
+            return [(LANGUAGE_NAMES[key], '') for key in LANGUAGES] + [('Retour', '')]
         if busy == 'install':
             return [('Installation en cours', 'Les fichiers vérifiés seront conservés.'),
                     ('Annuler et quitter', 'Reprendre au prochain lancement')]
@@ -321,12 +539,13 @@ def show(restart, ready):
             title = 'Reprendre l’installation' if resume else f'{action} Minecraft Java {version}'
             hint = (f'Minecraft Java {version}  ·  Les fichiers vérifiés seront réutilisés.'
                     if resume else 'Licence Minecraft Java requise  ·  2 Gio libres  ·  Internet')
-            return [(title, hint),
+            return [(title, hint), language_row(),
                     ('Quitter', 'Retour à EmulationStation')]
         if page == 'main':
             return [('Lancer Minecraft  ' + current['minecraft'], 'Solo et multijoueur local  ·  1 à 4 joueurs'),
                     ('Profils graphiques', 'Comparer cinq rendus et choisir la qualité'),
                     ('Mises à jour', notice or 'Versions, compatibilité et restauration'),
+                    language_row(),
                     ('Quitter', 'Retour à EmulationStation')]
         if page == 'graphics':
             return [(v[0], v[-1]) for v in up.PRESETS] + [('Retour', '')]
@@ -338,6 +557,13 @@ def show(restart, ready):
                                 ('Préversion' if x['preview'] else 'Release')) + '   ' + x['tag'])
                 for x in options] + [('Retour', '')]
 
+    credit_path = fontdir / 'DejaVuSans.ttf'
+    credit = p.font.Font(str(credit_path) if credit_path.exists() else None, 16)
+    signature = credit.render('by Darknior & GPT', True, '#e1e9ee')
+    badge = p.Surface((signature.get_width()+24, 31), p.SRCALPHA)
+    p.draw.rect(badge, (8, 15, 32, 152), badge.get_rect(), border_radius=8)
+    badge.blit(signature, signature.get_rect(center=badge.get_rect().center))
+
     def draw():
         canvas.blit(bg, (0, 0))
         data = rows()
@@ -347,22 +573,39 @@ def show(restart, ready):
             'apply': 'Sauvegarde et installation en cours…'
         }.get(busy, notice)
         if page == 'main':
-            txt(80, 82, 'JAVA EDITION    /    BATOCERA    ·    ' + launcher, 19, '#9de6cb', True)
-            txt(75, 109, 'Bato Minecraft', 61, bold=True)
+            txt(80, 38, 'JAVA EDITION    /    BATOCERA    ·    ' + launcher, 19, '#9de6cb', True)
+            txt(75, 61, 'Bato Minecraft', 61, bold=True)
             for i, (label, note) in enumerate(data):
-                y = 194 + 98 * i if current else 223 + 108 * i
+                y = 151 + 86 * i
                 sel = row == i
-                p.draw.rect(canvas, '#a5f2d4' if sel else '#1a293f', (78, y, 678, 91), border_radius=9)
-                txt(102, y + 13, label, 27, '#0e2931' if sel else '#ffffff', True)
-                txt(103, y + 53, (msg if current and i == 2 and msg else note)[:60], 17, '#21404a' if sel else '#b5c5d6')
+                p.draw.rect(canvas, '#a5f2d4' if sel else '#1a293f', (78, y, 678, 78), border_radius=9)
+                txt(102, y + 7, label, 26, '#0e2931' if sel else '#ffffff', True)
+                txt(103, y + 44, tr(msg if current and i == 2 and msg else note)[:60], 17, '#21404a' if sel else '#b5c5d6')
+            canvas.blit(badge, badge.get_rect(bottomright=(1248, 690)))
             if current is None:
                 txt(80, 450, 'Téléchargement depuis Mojang et les dépôts des composants.', 18)
                 txt(80, 482, 'Utilisez votre licence Minecraft Java · minecraft.net/eula', 18)
-                txt(80, 530, (notice or 'Le menu installe aussi Java, Fabric, les mods et le shader.')[:62], 18, '#ffd7a3')
-                if len(notice) > 62: txt(80, 557, notice[62:124], 17, '#ffd7a3')
+                detail = tr(notice or 'Le menu installe aussi Java, Fabric, les mods et le shader.')
+                txt(80, 530, detail[:62], 18, '#ffd7a3')
+                if len(detail) > 62: txt(80, 557, detail[62:124], 17, '#ffd7a3')
             else:
                 legend(80, 608, "button_hotkey", "+", "select", "/", "key_f3", "FPS", color="#9de6cb")
                 legend(324, 608, "button_hotkey", "+", "start", "Quitter", color="#9de6cb")
+        elif page == 'language':
+            p.draw.rect(canvas, '#102036', (64, 54, 750, 548), border_radius=18)
+            txt(100, 86, 'Langue du menu', 35, bold=True)
+            txt(100, 145, 'Suivre la langue d’EmulationStation', 18, '#9de6cb')
+            for i, (label, _) in enumerate(data):
+                y = 201 + i * 83
+                sel = row == i
+                color = '#102036' if sel else '#ffffff'
+                p.draw.rect(canvas, '#a5f2d4' if sel else '#1c3049', (100, y, 675, 70), border_radius=9)
+                txt(124, y + 18, label, 24, color, True)
+                if i == 0:
+                    txt(324, y + 22, 'EmulationStation  ·  ' + LANGUAGE_NAMES[detected], 18, color)
+                if i == LANGUAGES.index(choice):
+                    p.draw.circle(canvas, '#165845' if sel else '#a5f2d4', (739, y+35), 8)
+            txt(100, 548, feedback, 18, '#ffd7a3')
         elif page == 'graphics':
             p.draw.rect(canvas, '#102036', (34, 36, 1212, 585), border_radius=18)
             txt(68, 61, 'Profils graphiques', 35, bold=True)
@@ -406,9 +649,9 @@ def show(restart, ready):
                 sel = row == i
                 if sel: p.draw.rect(canvas, '#a5f2d4', (87, y - 5, 1106, 39), border_radius=5)
                 color = '#0e2931' if sel else '#ffffff'
-                txt(102, y, label[:37], 19, color, sel)
+                txt(102, y, tr(label)[:37], 19, color, sel)
                 if page == 'updates' and 2 <= i < len(keys) + 2: txt(499, y, display_version(current[keys[i - 2]]), 18, color)
-                txt(795 if page == 'updates' else 539, y, note[:33 if page == 'updates' else 54], 18,
+                txt(795 if page == 'updates' else 539, y, tr(note)[:33 if page == 'updates' else 54], 18,
                     color if sel else '#ffd7a3' if ' · conflit' in note or ' · à vérifier' in note else '#a5f2d4')
             txt(
                 100, 567, msg[:100] or ('Choisir un composant pour voir ses versions.' if page == 'updates' else
@@ -425,7 +668,7 @@ def show(restart, ready):
             txt(195, 302, ('Conflits détectés' if item.get('conflicts') else 'Compatibilité non garantie') if issues else 'Compatible selon les dépendances déclarées',
                 22, '#ffd7a3' if issues else '#a5f2d4', True)
             if issues:
-                txt(195, 348, f'{issue+1}/{len(issues)}   ' + issues[issue][:74], 17)
+                txt(195, 348, f'{issue+1}/{len(issues)}   ' + tr(issues[issue])[:74], 17)
             txt(
                 195, 394, 'Copie des mondes avant le changement. Un retour de version ne convertit pas les mondes.'
                 if selected == 'minecraft' else 'Sauvegarde locale de la version actuelle avant remplacement.', 17,
@@ -532,12 +775,27 @@ def show(restart, ready):
             elif move:
                 feedback = ""
                 row = (row + move) % len(rows())
+            elif page == 'language':
+                if back or row == len(LANGUAGES):
+                    page, row = 'main', 3 if current else 1
+                else:
+                    try:
+                        new_choice = LANGUAGES[row]
+                        up.atomic(root / 'language.txt', (new_choice + '\n').encode())
+                        choice = new_choice
+                        icons = load_icons()
+                        feedback = 'Langue enregistrée'
+                    except OSError:
+                        feedback = 'Enregistrement impossible'
+            elif page == 'main' and not back and row == (3 if current else 1):
+                detected = es_language()
+                page, row, feedback = 'language', LANGUAGES.index(choice), ''
             elif current is None:
-                if back or row == 1: return False
+                if back or row == 2: return False
                 start('install')
                 notice = 'Préparation…'
             elif page == 'main':
-                if back or row == 3: return False
+                if back or row == 4: return False
                 if row == 0: return True
                 feedback = ''
                 page, row = ('graphics' if row == 1 else 'updates'), 0

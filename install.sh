@@ -4,8 +4,8 @@ set -euo pipefail
 
 install_bato_minecraft() (
     local ports=/userdata/roms/ports
-    local url=https://github.com/Darknior/Bato-Minecraft/releases/download/v0.3.3/Bato-Minecraft-0.3.3.zip
-    local sha256=4f6f9cb642d82b1132ca17f2cc25828056e2c0e9b587e54bc1e18e35045b1c23
+    local url=https://github.com/Darknior/Bato-Minecraft/releases/download/v0.3.4/Bato-Minecraft-0.3.4.zip
+    local sha256=5b85e1d16c877cdd472865d45cd86f2be53f895f16e89c07e97429a0bcec6c23
     local dir="$ports/.bato-minecraft" launcher="$ports/Bato Minecraft.sh"
     local path tmp
     [[ -d "$ports" && -w "$ports" && $(uname -m) == x86_64 ]] || {

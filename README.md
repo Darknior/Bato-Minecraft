@@ -4,7 +4,7 @@
 
 **Tested on [Batocera v44 stable](https://github.com/batocera-linux/batocera.linux) · Linux x86-64 · EmulationStation → Ports**
 
-Bato Minecraft starts one native Java installation for one to four local players. Select **Lancer Minecraft** and open a world. Use SELECT to assign player one and START to join. HOTKEY + SELECT cycles F3. HOTKEY + START requests a normal shutdown. Both shortcuts follow the exit permissions assigned by Batocera through evmapy. Only player one has access by default. Independent shadows remain enabled.
+Bato Minecraft starts one native Java installation for one to four local players. Select **Play Minecraft** and open a world. Use SELECT to assign player one and START to join. HOTKEY + SELECT cycles F3. HOTKEY + START requests a normal shutdown. Both shortcuts follow the exit permissions assigned by Batocera through evmapy. Only player one has access by default. Independent shadows remain enabled.
 
 ![Bato Minecraft home screen with the installed game version and controller and keyboard shortcuts](docs/interface/launcher.png)
 
@@ -27,15 +27,19 @@ curl -fsSL https://raw.githubusercontent.com/Darknior/Bato-Minecraft/codex/share
 
 ### Manual installation
 
-1. Download [Bato Minecraft 0.3.3](https://github.com/Darknior/Bato-Minecraft/releases/download/v0.3.3/Bato-Minecraft-0.3.3.zip). Extract it into `/userdata/roms/ports/`, including the hidden directory. The two entries are `Bato Minecraft.sh` and `.bato-minecraft/`. Keep both together. Use a writable Linux filesystem with executable files, symbolic links and at least 2 GiB free, plus space for worlds.
+1. Download [Bato Minecraft 0.3.4](https://github.com/Darknior/Bato-Minecraft/releases/download/v0.3.4/Bato-Minecraft-0.3.4.zip). Extract it into `/userdata/roms/ports/`, including the hidden directory. The two entries are `Bato Minecraft.sh` and `.bato-minecraft/`. Keep both together. Use a writable Linux filesystem with executable files, symbolic links and at least 2 GiB free, plus space for worlds.
 2. Make `Bato Minecraft.sh` executable if needed.
 
 ### First launch with either method
 
-Refresh the game lists in EmulationStation, open **Ports → Bato Minecraft** and select **Installer Minecraft Java 26.3**. The first run requires Internet access. During installation, press **B** or **Escape**, or choose **Annuler et quitter**. At the next launch, choose **Reprendre l’installation**. The installer checks cached resources and downloads missing or damaged objects.
-Wait for **Lancer Minecraft 26.3**, then open a world. After checking the launcher, the menu verifies the selected client, asset index and game libraries before checking modules. If the client is missing or damaged, choose **Réparer** to fetch the selected version again.
+Refresh the game lists in EmulationStation, open **Ports → Bato Minecraft** and select **Install Minecraft Java 26.3**. The first run requires Internet access. During installation, press **B** or **Escape**, or choose **Cancel and quit**. At the next launch, choose **Resume installation**. The installer checks cached resources and downloads missing or damaged objects.
+Wait for **Play Minecraft 26.3**, then open a world. After checking the launcher, the menu verifies the selected client, asset index and game libraries before checking modules. If the client is missing or damaged, choose **Repair** to fetch the selected version again.
 
 The menu selects **release 26.3** from [Mojang's version manifest](https://piston-meta.mojang.com/mc/game/version_manifest_v2.json). It verifies downloads and places the client at `shared/versions/26.3/26.3.jar` alongside its JSON and libraries. It also downloads the matching assets. There is no manual JAR copy. In the official launcher, the equivalent selection is **Java Edition → Installations → New installation → release 26.3**.
+
+### Menu language
+
+Select **Language** directly below **Updates**, or use it on the installation screen. **Auto** reads EmulationStation’s language at startup. French locales use French and all others use English, including when no language is configured. Select **English** or **Français** to override it immediately. This preference stays in `language.txt` next to the launcher, independent of Minecraft’s language and shared worlds.
 
 ### What gets installed
 
@@ -51,7 +55,7 @@ The menu selects **release 26.3** from [Mojang's version manifest](https://pisto
 
 For a local preview before publication, place `couchcraft-omega-0.2.0_lab.3.jar` under `.bato-minecraft/packages/` before first launch. The installer checks the same SHA-256 as for a download. Other dependencies still need network access. On an existing installation, close the game and replace the single Couchcraft mod in `game/mods/` after backing it up outside that directory.
 
-New installations use the [terrain reuse patch](tools/sodium/README.md). For an existing installation, back up your launcher first. Replace only the launcher files from the ZIP inside your existing application folder, keeping your launch script if customized. Use **Mises à jour** to select CouchcraftOmegaIris lab.3, Iris lab.2 and Sodium lab.2 before playing. Keep your existing worlds, settings, runtime and profiles.
+New installations use the [terrain reuse patch](tools/sodium/README.md). For an existing installation, back up your launcher first. Replace only the launcher files from the ZIP inside your existing application folder, keeping your launch script if customized. Use **Updates** to select CouchcraftOmegaIris lab.3, Iris lab.2 and Sodium lab.2 before playing. Keep your existing worlds, settings, runtime and profiles.
 
 ## Graphics on first launch
 
@@ -61,19 +65,19 @@ Both optional packs are downloaded and verified during installation. On a small 
 
 ### Compare five graphics profiles
 
-Open **Profils graphiques** before launching Minecraft. Moving through the list previews the same solo landscape on the TV. Press **A** or **Enter** to save a profile for the next launch. **B** or **Escape** goes back. Browsing alone changes nothing.
+Open **Graphics presets** before launching Minecraft. Moving through the list previews the same solo landscape on the TV. Press **A** or **Enter** to save a profile for the next launch. **B** or **Escape** goes back. Browsing alone changes nothing.
 
 | Profile | Render / simulation (chunks) | Textures | Shaders |
 | --- | --- | --- | --- |
-| Essentiel | 12 / 12 | Minecraft | Off |
+| Essential | 12 / 12 | Minecraft | Off |
 | Horizon | 16 / 12 | Minecraft | Off |
-| Détails HD | 20 / 12 | Default HD 512× | Off |
-| Lumière | 24 / 16 | Minecraft | Complementary Unbound |
+| HD detail | 20 / 12 | Default HD 512× | Off |
+| Lighting | 24 / 16 | Minecraft | Complementary Unbound |
 | Ultra | 32 / 32 | Default HD 512× | Complementary Unbound |
 
 ![Graphics profile comparison with the solo landscape and lighting enabled](docs/interface/graphics.png)
 
-Essentiel reproduces the distances observed in our VM. Try Horizon for longer views, Détails HD for sharper blocks, or Lumière for shadows and reflections. Ultra uses our TV distances and increases entity distance to 125%. On the test TV it uses the local cave shader variant when the companion mod is present. A standard installation uses the installed Complementary Unbound pack.
+Essential reproduces the distances observed in our VM. Try Horizon for longer views, HD detail for sharper blocks, or Lighting for shadows and reflections. Ultra uses our TV distances and increases entity distance to 125%. On the test TV it uses the local cave shader variant when the companion mod is present. A standard installation uses the installed Complementary Unbound pack.
 
 Applying a profile replaces the active texture selection and resets common visual effects. It leaves the graphics backend, screen mode, frame limit, FOV, controls and worlds alone. The launcher backs up the previous options and Iris settings under `backups/updates/` before writing either file. These settings are local to the installation even when worlds live on a shared drive.
 
@@ -121,13 +125,13 @@ For a minimal Ports package, run `python3 package_ports.py` from the source dire
 
 **Launcher first.** Starting with 0.3.2, the Ports entry checks the latest stable [Bato Minecraft release](https://github.com/Darknior/Bato-Minecraft/releases/latest) on every launch. A slow check or download shows a progress dialog. The launcher checks GitHub’s SHA-256, the archive contents and the version before replacing its own files. It restarts once and keeps the previous files in `backups/launcher`. If startup fails before the new menu appears, the entry point restores the previous files. The shell entry, bootstrap, JVM settings, game files, profiles and worlds stay in place. Offline checks leave the current version usable. Older installations need one manual upgrade to 0.3.2.
 
-**Modules second.** The startup dialog offers stable updates that pass checks against the current installation. Select **Plus tard** to dismiss it or **Voir les versions** to review them individually. Conflicting and unverified releases remain available for manual review. Toggle automatic module checks under **Mises à jour** or use **Vérifier maintenant**. This setting only affects modules.
+**Modules second.** The startup dialog offers stable updates that pass checks against the current installation. Select **Later** to dismiss it or **View versions** to review them individually. Conflicting and unverified releases remain available for manual review. Toggle automatic module checks under **Updates** or use **Check now**. This setting only affects modules.
 
 **Default HD 512× Demo.** The launcher filters Modrinth releases by the installed Minecraft version. We validated 1.5.2.7 with Minecraft 26.3. Switching to another Minecraft version with the pack installed raises a compatibility warning.
 
-Select a component and a published version, including older builds, or a previous local copy. The menu checks the selected download before asking for confirmation. Declared Fabric requirements and conflicts are checked against the installed versions. A missing compatibility marker or unverified shader requires **Forcer**. This does not bypass identity, integrity or file checks. Declared compatibility cannot guarantee runtime behavior.
+Select a component and a published version, including older builds, or a previous local copy. The menu checks the selected download before asking for confirmation. Declared Fabric requirements and conflicts are checked against the installed versions. A missing compatibility marker or unverified shader requires **Force**. This does not bypass identity, integrity or file checks. Declared compatibility cannot guarantee runtime behavior.
 
-Minecraft updates use the latest stable release from Mojang and offer the tested 26.3 version for rollback. The menu flags declared mod conflicts before installation. **Annuler** is selected by default. **Forcer** can leave the game unable to start. Mod and loader updates use releases published by Darknior. Source branches and tags alone cannot be installed. Assets require a SHA-256 digest from GitHub. Include the exact internal version in each name.
+Minecraft updates use the latest stable release from Mojang and offer the tested 26.3 version for rollback. The menu flags declared mod conflicts before installation. **Cancel** is selected by default. **Force** can leave the game unable to start. Mod and loader updates use releases published by Darknior. Source branches and tags alone cannot be installed. Assets require a SHA-256 digest from GitHub. Include the exact internal version in each name.
 
 | Repository | Release asset |
 | --- | --- |
