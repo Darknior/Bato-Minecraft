@@ -188,6 +188,23 @@ class Updates(unittest.TestCase):
         with patch.object(u, 'fetch', return_value=json.dumps(manifest)):
             self.assertEqual([x['version'] for x in u.minecraft_catalog()], ['26.4.1', '26.3'])
 
+    def test_cancel_download_and_resume(self):
+        class Stream(io.BytesIO):
+            def read(self, size):
+                u.stop_install.set()
+                return super().read(size)
+        data = b'x' * 200000
+        self.addCleanup(u.stop_install.clear)
+        with self.assertRaises(u.futures.CancelledError):
+            u.read_download(Stream(data), len(data))
+        with self.assertRaises(u.futures.CancelledError):
+            u.populate_cache([(self.root/'file', 'https://example.org/a', '0'*40, 100)], 'example.org')
+        self.assertFalse((self.root/'file').exists())
+        u.stop_install.clear()
+        self.assertEqual(u.read_download(io.BytesIO(data), len(data)), data)
+        with self.assertRaises(ValueError):
+            u.read_download(io.BytesIO(data), len(data)-1)
+
     def test_cache_integrity_and_resume(self):
         import sys
         data = b'verified'

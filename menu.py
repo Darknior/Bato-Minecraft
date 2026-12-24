@@ -233,6 +233,8 @@ def show(restart, ready):
                 elif task == 'inspect': result = up.prepare(arg)
                 else: result = up.apply(arg, force=bool(arg[2]))
                 results.put((result, None))
+            except up.futures.CancelledError:
+                results.put((None, 'Installation interrompue'))
             except Exception as e:
                 up.log(traceback.format_exc())
                 results.put((None, str(e) or type(e).__name__))
@@ -290,9 +292,17 @@ def show(restart, ready):
             notice = 'Installation terminée · ' + up.COMP[selected][0] + ' ' + current[selected]
 
     def rows():
+        if busy == 'install':
+            return [('Installation en cours', 'Les fichiers vérifiés seront conservés.'),
+                    ('Annuler et quitter', 'Reprendre au prochain lancement')]
         if current is None:
-            action = 'Réparer' if profile else 'Reprendre' if (root / '.installing').exists() else 'Installer'
-            return [(action + ' Minecraft Java ' + (profile[0] if profile else first_run.MC), 'Licence Minecraft Java requise  ·  2 Gio libres  ·  Internet'),
+            resume = not profile and (root / '.installing').exists()
+            version = profile[0] if profile else first_run.MC
+            action = 'Réparer' if profile else 'Installer'
+            title = 'Reprendre l’installation' if resume else f'{action} Minecraft Java {version}'
+            hint = (f'Minecraft Java {version}  ·  Les fichiers vérifiés seront réutilisés.'
+                    if resume else 'Licence Minecraft Java requise  ·  2 Gio libres  ·  Internet')
+            return [(title, hint),
                     ('Quitter', 'Retour à EmulationStation')]
         if page == 'main':
             return [('Lancer Minecraft  ' + current['minecraft'], 'Solo et multijoueur local  ·  1 à 4 joueurs'),
@@ -353,7 +363,7 @@ def show(restart, ready):
         if not prepared and not offers:
             legend(80, 658, "updown", "/", "key_up", "key_down", "Choisir")
             legend(324, 658, "a", "/", "key_enter", "Valider")
-            legend(571, 658, "b", "/", "key_escape", "Retour")
+            legend(571, 658, "b", "/", "key_escape", "Annuler et quitter" if busy == "install" else "Retour")
         if prepared:
             item, _, issues = prepared
             panel(150, 157, 980, 405)
@@ -395,18 +405,20 @@ def show(restart, ready):
     p.event.clear([p.KEYDOWN, p.JOYBUTTONDOWN, p.JOYHATMOTION, p.JOYAXISMOTION])
     while True:
         clock.tick(35)
-        if busy == 'install' and not progress.empty():
+        if busy == 'install' and not up.stop_install.is_set() and not progress.empty():
             while not progress.empty():
                 notice = 'Installation · ' + progress.get()
             draw()
         if not results.empty():
+            if up.stop_install.is_set():
+                return False
             finish()
             draw()
         for e in p.event.get():
             move = 0
             ok = back = False
-            if busy in ('apply', 'install'): continue
-            if e.type == p.QUIT: return False
+            if busy == 'apply' or up.stop_install.is_set(): continue
+            if e.type == p.QUIT and busy != 'install': return False
             if prepared or offers:
                 if e.type == p.KEYDOWN and e.key in (p.K_LEFT, p.K_RIGHT): move = 1
                 elif e.type == p.JOYAXISMOTION and e.axis == 0:
@@ -441,6 +453,15 @@ def show(restart, ready):
                 ok = e.button in (0, 7)
                 back = e.button == 1
                 move = int(e.button == 12) - int(e.button == 11)
+            if busy == 'install':
+                if back or e.type == p.QUIT or (row == 1 and ok):
+                    up.stop_install.set()
+                    notice = 'Arrêt en cours… Les fichiers vérifiés sont conservés.'
+                    draw()
+                elif move:
+                    row = (row + move) % 2
+                    draw()
+                continue
             if not (move or ok or back): continue
             if busy == 'inspect': continue
             if offers:

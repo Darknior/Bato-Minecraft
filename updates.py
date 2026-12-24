@@ -1,5 +1,6 @@
 """One portable installation. Use pinned sources for launcher, module and texture updates."""
 from pathlib import Path
+from threading import Event
 import concurrent.futures as futures
 import hashlib, io, json, os, re, shutil, tempfile, time, urllib.request, zipfile
 from packaging.version import Version
@@ -184,13 +185,32 @@ def installed():
     return result
 
 
+stop_install = Event()
+
+
+def checkpoint():
+    if stop_install.is_set():
+        raise futures.CancelledError()
+
+
+def read_download(response, limit):
+    data = bytearray()
+    while len(data) <= limit:
+        checkpoint()
+        block = response.read(min(128 * 1024, limit + 1 - len(data)))
+        if not block:
+            break
+        data.extend(block)
+    require(len(data) <= limit, 'Fichier trop volumineux')
+    return bytes(data)
+
+
 def fetch(url, limit, timeout=8):
+    checkpoint()
     req = urllib.request.Request(url, headers={'User-Agent': 'Bato-Minecraft/0.3.1'})
     with urllib.request.urlopen(req, timeout=timeout) as f:
         require(f.geturl().startswith('https://'), 'Redirection non sécurisée')
-        data = f.read(limit + 1)
-        require(len(data) <= limit, 'Fichier trop volumineux')
-        return data
+        return read_download(f, limit)
 
 
 def release_items(repo, r):
@@ -528,6 +548,7 @@ def populate_cache(jobs, host, report=None):
         http = None
 
     def download(job):
+        checkpoint()
         path, url, digest, limit = job
         require(url.startswith('https://' + host + '/'), 'Hôte inattendu')
         if path.is_file() and hashlib.sha1(path.read_bytes()).hexdigest() == digest:
@@ -539,12 +560,13 @@ def populate_cache(jobs, host, report=None):
                                     retries=2, preload_content=False)
             try:
                 require(response.status == 200, f'{host} HTTP {response.status}')
-                data = response.read(limit + 1)
+                data = read_download(response, limit)
                 require(len(data) <= limit and hashlib.sha1(data).hexdigest() == digest,
                         'Ressource Minecraft incorrecte')
             finally:
                 response.close()
                 response.release_conn()
+        checkpoint()
         atomic(path, data, durable=False)
 
     try:
@@ -587,6 +609,7 @@ def minecraft(v, data, report=None):
         objects[h] = (under(shared / 'assets/objects', key), f'https://{host}/{key}', h, 128 * MiB)
     populate_cache(objects.values(), host,
                    lambda n, total: report and report(f'Ressources Mojang · {n} / {total}'))
+    checkpoint()
     atomic(index_file, index_data)
     with tempfile.TemporaryDirectory(dir=dst.parent) as tmp:
         folder = Path(tmp) / v
@@ -600,6 +623,7 @@ def minecraft(v, data, report=None):
             libraries.append((under(folder / 'libraries', info['path']), info['url'], info['sha1'], 150 * MiB))
         populate_cache(libraries, 'libraries.minecraft.net',
                        lambda n, total: report and report(f'Bibliothèques Mojang · {n} / {total}'))
+        checkpoint()
         atomic(folder / (v + '.json'), data)
         if dst.exists():
             backup = ROOT / 'backups'

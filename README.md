@@ -32,7 +32,7 @@ curl -fsSL https://raw.githubusercontent.com/Darknior/Bato-Minecraft/codex/share
 
 ### First launch with either method
 
-Refresh the game lists in EmulationStation, open **Ports → Bato Minecraft** and select **Installer Minecraft Java 26.3**. The first run requires Internet access. Select **Reprendre** to retry after an interruption.
+Refresh the game lists in EmulationStation, open **Ports → Bato Minecraft** and select **Installer Minecraft Java 26.3**. The first run requires Internet access. During installation, press **B** or **Escape**, or choose **Annuler et quitter**. At the next launch, choose **Reprendre l’installation**. The installer checks cached resources and downloads missing or damaged objects.
 Wait for **Lancer Minecraft 26.3**, then open a world. After checking the launcher, the menu verifies the selected client, asset index and game libraries before checking modules. If the client is missing or damaged, choose **Réparer** to fetch the selected version again.
 
 The menu selects **release 26.3** from [Mojang's version manifest](https://piston-meta.mojang.com/mc/game/version_manifest_v2.json). It verifies downloads and places the client at `shared/versions/26.3/26.3.jar` alongside its JSON and libraries. It also downloads the matching assets. There is no manual JAR copy. In the official launcher, the equivalent selection is **Java Edition → Installations → New installation → release 26.3**.

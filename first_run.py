@@ -45,11 +45,13 @@ def dependencies(root, report):
     engine = root / 'shared/loaders' / LOADER
     meta = {'inheritsFrom': MC, 'libraries': [{'name': k} for k in lock['fabric']]}
     for rel, digest in zip(u.loader_files(meta), lock['fabric'].values(), strict=True):
+        u.checkpoint()
         dst = u.under(engine / 'libraries', rel)
         if not dst.exists() or u.sha(dst.read_bytes()) != digest:
             u.atomic(dst, checked('https://maven.fabricmc.net/' + rel, digest))
     u.atomic(engine / 'loader.json', json.dumps(meta).encode())
     for key, spec in lock['files'].items():
+        u.checkpoint()
         if key == 'java':
             continue
         report(key)
@@ -104,6 +106,7 @@ def install(report):
     install_client(MC, report)
     u.classpath(MC, LOADER)
     u.require(set(u.paths()) == set(u.MODS), 'Mods incomplets')
+    u.checkpoint()
     setup_worlds(root)
     if (root / 'game/resourcepacks' / u.texture_name(TEXTURE)).is_file():
         u.atomic(root / 'game/options.txt', u.texture_options('0', TEXTURE))
