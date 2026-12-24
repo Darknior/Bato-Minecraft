@@ -32,7 +32,9 @@ class FirstRun(unittest.TestCase):
     def test_resume_and_preserve_profile(self):
         (self.root / 'player.json').write_text('{"nickname":"Alex"}')
         def dependencies(root, report):
-            (root / 'game').mkdir(exist_ok=True)
+            packs = root / 'game/resourcepacks'
+            packs.mkdir(parents=True, exist_ok=True)
+            (packs / u.texture_name(first.TEXTURE)).touch()
         version = {'id': '26.3', 'type': 'release', 'url': 'sample', 'sha1': 'sample'}
         with patch.object(first, 'dependencies', dependencies), \
              patch.object(u, 'fetch', return_value=json.dumps({'versions':[version]})), \
@@ -47,6 +49,11 @@ class FirstRun(unittest.TestCase):
         self.assertEqual(u.read(self.root / 'player.json')['nickname'], 'Alex')
         self.assertEqual((self.root / 'game/saves').resolve(), self.root / 'worlds')
         self.assertFalse((self.root / '.installing').exists())
+
+        options = self.root / 'game/options.txt'
+        iris = self.root / 'game/config/iris.properties'
+        self.assertEqual(options.read_text().splitlines(), ['fullscreen:true', 'resourcePacks:["vanilla"]'])
+        self.assertIn('enableShaders=false', iris.read_text().splitlines())
 
     def test_bad_digest(self):
         with patch.object(u, 'fetch', return_value=b'wrong'), self.assertRaises(ValueError):

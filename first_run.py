@@ -108,10 +108,9 @@ def install(report):
     u.require(set(u.paths()) == set(u.MODS), 'Mods incomplets')
     u.checkpoint()
     setup_worlds(root)
-    if (root / 'game/resourcepacks' / u.texture_name(TEXTURE)).is_file():
-        u.atomic(root / 'game/options.txt', u.texture_options('0', TEXTURE))
     for path, content in [('player.json', '{"nickname":"Player"}'),
-                          ('game/config/iris.properties', f'enableShaders=true\nshaderPack={PACK}\n')]:
+                          ('game/options.txt', 'fullscreen:true\nresourcePacks:["vanilla"]\n'),
+                          ('game/config/iris.properties', f'enableShaders=false\nshaderPack={PACK}\n')]:
         if not (root / path).exists():
             u.atomic(root / path, content.encode())
     u.atomic(root / 'base.json', json.dumps(dict(minecraft=MC, fabricloader=LOADER)).encode())
