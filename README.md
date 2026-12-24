@@ -46,6 +46,7 @@ The menu selects **release 26.3** from [Mojang's version manifest](https://pisto
 | Fabric API 0.170.0 | [Fabric API](https://modrinth.com/mod/fabric-api) on Modrinth |
 | Sodium 0.9.4 with the shared terrain patch | [Bato build](https://github.com/Darknior/Bato-Minecraft/releases/tag/v0.2.0) based on [Sodium](https://modrinth.com/mod/sodium) |
 | CouchcraftOmegaIris and Iris | [Couchcraft build](https://github.com/Darknior/CouchcraftOmegaIris/releases/tag/lab-v0.3.0) and [Iris build](https://github.com/Darknior/Iris/releases/tag/lab-v0.2.0) |
+| Default HD 512× Demo 1.5.2.7 | [Modrinth](https://modrinth.com/resourcepack/default-hd-512x) |
 | Complementary Unbound r5.10.1 | [Modrinth](https://modrinth.com/shader/complementary-unbound) |
 
 For a local preview before publication, place `couchcraft-omega-0.2.0_lab.3.jar` under `.bato-minecraft/packages/` before first launch. The installer checks the same SHA-256 as for a download. Other dependencies still need network access. On an existing installation, close the game and replace the single Couchcraft mod in `game/mods/` after backing it up outside that directory.
@@ -67,7 +68,9 @@ Launcher paths are relative to the directory containing `menu.py`. Move the enti
 When you select Vulkan in Minecraft, the launcher uses native Wayland in a Batocera Wayland session if the compositor socket, `wlrctl` and `wtype` are available. SDL can fall back to X11. OpenGL keeps its X11 path. The Python menu follows the Batocera session type (X11 or Wayland). If the session type is missing, it checks WAYLAND_DISPLAY. It falls back to X11 if Wayland cannot open the window. The launcher leaves the frame limit and VSync settings alone. Set `BATO_MINECRAFT_X11=1` for the launcher process to force X11 while troubleshooting.
 
 - `runtime/` and `shared/` hold Java, the game files, Fabric and assets.
-- `game/` holds local settings, mods and shader packs. On Batocera new installations store worlds in `/userdata/saves/ports/bato-minecraft/` via `game/saves → ../worlds`. Batocera controls the underlying storage, including network mounts. Standalone Linux uses a local `worlds/` folder. Existing world folders stay in place.
+- Launch **Bato Minecraft** through **EmulationStation → Ports** for Batocera and Foclabroc Remote to track and close the game. Starting Java directly over SSH bypasses this tracking. The first lines of `logs/minecraft.log` record the session name and process IDs.
+- The installer downloads Default HD 512× Demo from Modrinth, checks its SHA-512 digest and enables it on first install. The ZIP is not redistributed. Existing players can install it from **Mises à jour**. Disable it in Minecraft’s resource packs menu to use vanilla textures. Updates preserve that choice.
+- `game/` holds local settings, mods, textures and shader packs. On Batocera new installations store worlds in `/userdata/saves/ports/bato-minecraft/` via `game/saves → ../worlds`. Batocera controls the underlying storage, including network mounts. Standalone Linux uses a local `worlds/` folder. Existing world folders stay in place.
 - `player.json` contains the local nickname. Close the game before editing it. Keep your profile private.
 - `logs/updates.log` records setup failures. `logs/minecraft.log` records game startup.
 

@@ -78,6 +78,10 @@ def open_menu_display(p):
         return screen
 
 
+def display_version(version):
+    return 'Non installé' if version == '0' else version[:24]
+
+
 def show():
     os.environ.update(SDL_VIDEO_MINIMIZE_ON_FOCUS_LOSS='0', PYGAME_HIDE_SUPPORT_PROMPT='1')
     os.environ.pop('SDL_JOYSTICK_DEVICE', None)
@@ -197,6 +201,7 @@ def show():
         return next((x for x in catalog[k] if not x['preview'] and up.newer(x['version'], current[k])), None)
 
     def status(k):
+        if k == 'texture' and k in failed: return 'Modrinth inaccessible'
         if k in failed: return 'Mojang inaccessible' if k == 'minecraft' else 'GitHub inaccessible'
         if not checked: return 'Non vérifié'
         new = latest(k)
@@ -243,10 +248,10 @@ def show():
                     ('Mises à jour', notice or 'Versions, compatibilité et restauration'),
                     ('Quitter', 'Retour à EmulationStation')]
         if page == 'updates':
-            return [('Vérifier maintenant', 'Mojang + GitHub'),
+            return [('Vérifier maintenant', 'Mojang + GitHub + Modrinth'),
                     ('Vérification au démarrage', 'Non' if auto_file.exists() else 'Oui')
                     ] + [(up.COMP[k][0], status(k)) for k in keys] + [('Retour', '')]
-        return [(x['version'], ('Copie locale' if 'local' in x else 'Mojang' if x.get('mojang') else 'GitHub · ' +
+        return [(x['version'], ('Copie locale' if 'local' in x else 'Modrinth' if selected == 'texture' else 'Mojang' if x.get('mojang') else 'GitHub · ' +
                                 ('Préversion' if x['preview'] else 'Release')) + '   ' + x['tag'])
                 for x in options] + [('Retour', '')]
 
@@ -279,7 +284,7 @@ def show():
             p.draw.rect(canvas, '#152539', (64, 38, 1152, 582), border_radius=12)
             title = 'Mises à jour' if page == 'updates' else up.COMP[selected][0]
             txt(99, 60, title, 31, bold=True)
-            txt(752, 75, 'Java  ' + current['java'] if page == 'updates' else 'Installé   ' + current[selected],
+            txt(752, 75, 'Java  ' + current['java'] if page == 'updates' else 'Installé   ' + display_version(current[selected]),
                 17, '#9de6cb')
             first = max(0, min(row - 7, len(data) - 10))
             for i, (label, note) in enumerate(data[first:first + 10], first):
@@ -288,7 +293,7 @@ def show():
                 if sel: p.draw.rect(canvas, '#a5f2d4', (87, y - 5, 1106, 39), border_radius=5)
                 color = '#0e2931' if sel else '#ffffff'
                 txt(102, y, label[:37], 19, color, sel)
-                if page == 'updates' and 2 <= i < len(keys) + 2: txt(499, y, current[keys[i - 2]][:24], 18, color)
+                if page == 'updates' and 2 <= i < len(keys) + 2: txt(499, y, display_version(current[keys[i - 2]]), 18, color)
                 txt(795 if page == 'updates' else 539, y, note[:33 if page == 'updates' else 54], 18,
                     color if sel else '#a5f2d4')
             txt(
@@ -305,7 +310,7 @@ def show():
             canvas.blit(shade, (0, 0))
             p.draw.rect(canvas, '#20324b', (150, 157, 980, 405), border_radius=14)
             txt(195, 191, up.COMP[selected][0], 28, bold=True)
-            txt(195, 249, current[selected] + '    →    ' + item['version'], 22, '#a5f2d4')
+            txt(195, 249, display_version(current[selected]) + '    →    ' + item['version'], 22, '#a5f2d4')
             txt(195, 302, ('Conflits détectés' if item.get('conflicts') else 'Compatibilité non garantie') if issues else 'Compatible selon les dépendances déclarées',
                 22, '#ffd7a3' if issues else '#a5f2d4', True)
             if issues:
@@ -421,6 +426,10 @@ def main():
     except BlockingIOError:
         return
     os.set_inheritable(lock.fileno(), True)
+    try:
+        Path('/proc/self/comm').write_text('Bato Minecraft')
+    except OSError:
+        pass
     up.recover()
     environment = os.environ.copy()
     try:

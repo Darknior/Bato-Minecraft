@@ -14,6 +14,7 @@ COMP = {
     'couchcraft_omega': ('CouchcraftOmegaIris', 'CouchcraftOmegaIris', r'couchcraft[-_]omega-(.+)\.jar'),
     'sodium': ('Sodium', LAB, r'sodium(?:-fabric)?-(.+)\.jar'),
     'iris': ('Iris', 'Iris', r'iris(?:-fabric)?-(.+)\.jar'),
+    'texture': ('Default HD 512× Demo', 'Modrinth', r'Default HD 512x Demo (.+)\.zip'),
     'shader': ('Complementary Unbound', LAB, r'ComplementaryUnbound_r(.+)\.zip'),
 }
 MODS = ('fabric-api', 'couchcraft_omega', 'sodium', 'iris')
@@ -111,11 +112,73 @@ def shader():
     return next((ROOT / 'game/shaderpacks').glob('ComplementaryUnbound_r*.zip'))
 
 
+TEXTURE_PREFIX = 'Default HD 512x Demo '
+TEXTURE_PROJECT = 'Vo7pxueF'
+
+
+def texture_name(version):
+    return TEXTURE_PREFIX + version_id(version) + '.zip'
+
+
+def texture_version():
+    folder = ROOT / 'game/resourcepacks'
+    versions = [v for p in folder.glob(TEXTURE_PREFIX + '*.zip')
+                if (v := p.stem[len(TEXTURE_PREFIX):]) and re.fullmatch(r'\d+(?:\.\d+)+', v)]
+    return max(versions, key=Version, default='0')
+
+
+def texture_options(old, new):
+    cfg = ROOT / 'game/options.txt'
+    data = cfg.read_bytes() if cfg.exists() else b''
+    line = re.search(rb'^resourcePacks:([^\r\n]*)', data, re.M)
+    packs = json.loads(line[1]) if line else ['vanilla']
+    require(isinstance(packs, list) and all(isinstance(x, str) for x in packs), 'Liste des packs invalide')
+    current = 'file/' + texture_name(new)
+    if old == '0':
+        if current not in packs:
+            packs.append(current)
+    else:
+        previous = 'file/' + texture_name(old)
+        if previous not in packs:
+            return data
+        packs = [current if p == previous else p for p in packs]
+    encoded = json.dumps(packs, separators=(',', ':')).encode()
+    if line:
+        return data[:line.start(1)] + encoded + data[line.end(1):]
+    return data + (b'\n' if data and not data.endswith(b'\n') else b'') + b'resourcePacks:' + encoded + b'\n'
+
+
+def validate_texture(data):
+    with zipfile.ZipFile(io.BytesIO(data)) as z:
+        require('pack.mcmeta' in z.namelist() and z.getinfo('pack.mcmeta').file_size < MiB
+                and 'pack' in json.loads(z.read('pack.mcmeta'))
+                and any(n.startswith('assets/minecraft/textures/') for n in z.namelist()),
+                'Pack de textures incorrect')
+
+
+def texture_catalog():
+    mc = base()[0]
+    url = f'https://api.modrinth.com/v2/project/{TEXTURE_PROJECT}/version'
+    entries = []
+    for r in json.loads(fetch(url, 8 * MiB, 6)):
+        if r['project_id'] != TEXTURE_PROJECT or mc not in r['game_versions']:
+            continue
+        v = r['version_number']
+        if not re.fullmatch(r'\d+(?:\.\d+)+', v):
+            continue
+        for f in r['files']:
+            if f['primary'] and f['filename'] == texture_name(v):
+                entries.append(dict(key='texture', version=v, url=f['url'], digest=f['hashes']['sha512'],
+                                    tag=mc, preview=r['version_type'] != 'release'))
+    return sorted(entries, key=lambda x: Version(x['version']), reverse=True)
+
+
 def installed():
     mc, loader = base()
     result = {'minecraft': mc, 'fabricloader': loader}
     for k, p in paths().items():
         result[k] = modmeta(p.read_bytes())['version']
+    result['texture'] = texture_version()
     result['shader'] = shader().stem.split('_r')[-1]
     result['java'] = re.search(r'JAVA_VERSION="([^"]+)', (ROOT / 'runtime/java/current/release').read_text())[1]
     return result
@@ -195,7 +258,8 @@ def check():
     result = {k: [] for k in COMP}
     failed = set()
     with futures.ThreadPoolExecutor(max_workers=4) as pool:
-        jobs = {repo: pool.submit(catalog, repo) for repo in {v[1] for v in COMP.values()}}
+        jobs = {repo: pool.submit(catalog, repo) for repo in {v[1] for v in COMP.values()} - {'Modrinth'}}
+        jobs['Modrinth'] = pool.submit(texture_catalog)
         jobs['Mojang'] = pool.submit(minecraft_catalog)
         for repo, job in jobs.items():
             try:
@@ -284,6 +348,8 @@ def compatibility(k, v, raw=None):
         with zipfile.ZipFile(io.BytesIO(raw)) as z:
             target = json.loads(z.read('loader.json')).get('inheritsFrom')
             if target and target != ids['minecraft']: issues.append('Profil Fabric prévu pour Minecraft ' + target)
+    if k == 'texture' and raw:
+        validate_texture(raw)
     if k == 'shader': issues.append('Compatibilité du shader à tester en jeu')
     return issues
 
@@ -305,7 +371,8 @@ def atomic(p, data):
 def safe(rel):
     p = Path(rel)
     require(
-        str(p) in ('base.json', 'game/config/iris.properties')
+        str(p) in ('base.json', 'game/config/iris.properties', 'game/options.txt')
+        or (p.parent == Path('game/resourcepacks') and re.fullmatch(r'Default HD 512x Demo [0-9.]+\.zip', p.name))
         or (p.parent == Path('game/mods') and p.suffix == '.jar')
         or (p.parent == Path('game/shaderpacks') and p.suffix == '.zip'), 'Fichier non géré')
     return under(ROOT, rel)
@@ -359,7 +426,7 @@ def history(k):
     entries = []
     for f in sorted(STORE.glob('*/version.json'), key=lambda f: f.stat().st_mtime, reverse=True):
         info = read(f)
-        if info['key'] == k:
+        if info['key'] == k and not (k == 'texture' and info['version'] == '0'):
             entries.append(dict(key=k, version=info['version'], local=f.parent.name, tag=f.parent.name[:15]))
     return entries
 
@@ -390,6 +457,12 @@ def transaction(changes, k, v):
 
 def download(item):
     k = item['key']
+    if k == 'texture':
+        require(item['url'].startswith(f'https://cdn.modrinth.com/data/{TEXTURE_PROJECT}/versions/'),
+                'Source Default HD inattendue')
+        data = fetch(item['url'], 128 * MiB, 60)
+        require(hashlib.sha512(data).hexdigest() == item['digest'], 'Empreinte Default HD invalide')
+        return data
     require(item['url'].startswith('https://github.com/Darknior/' + COMP[k][1] + '/releases/download/'),
             'Dépôt inattendu')
     require(re.fullmatch('[a-f0-9]{64}', item['digest']), 'Empreinte GitHub absente')
@@ -403,6 +476,7 @@ def prepare(item):
     if 'local' in item:
         saved = contents(item['local'])
         if k in MODS: data = saved[str(paths()[k].relative_to(ROOT))]
+        elif k == 'texture': data = saved['game/resourcepacks/' + texture_name(v)]
         elif k == 'shader': data = saved[f'game/shaderpacks/ComplementaryUnbound_r{v}.zip']
         elif k == 'minecraft': data = (ROOT / f'shared/versions/{v}/{v}.json').read_bytes()
         else: data = None
@@ -511,6 +585,16 @@ def apply(prepared, force=False):
     require(force or not issues, 'Confirmation explicite requise')
     if k in MODS:
         changes = {str(paths()[k].relative_to(ROOT)): data}
+    elif k == 'texture':
+        old = texture_version()
+        changes = {}
+        if old != '0':
+            changes['game/resourcepacks/' + texture_name(old)] = None
+        changes['game/resourcepacks/' + texture_name(v)] = data
+        options = texture_options(old, v)
+        cfg = ROOT / 'game/options.txt'
+        if not cfg.exists() or cfg.read_bytes() != options:
+            changes['game/options.txt'] = options
     elif k == 'shader':
         old = shader()
         dest = 'ComplementaryUnbound_r' + v + '.zip'

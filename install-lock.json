@@ -23,6 +23,10 @@
     "couchcraft_omega": {
       "url": "https://github.com/Darknior/CouchcraftOmegaIris/releases/download/lab-v0.3.0/couchcraft-omega-0.2.0_lab.3.jar",
       "digest": "d7a2e1de6dfc7feccb13883ec0ab24cee06101ac99eb23e1446c50a1b52ffbcc"
+    },
+    "default-hd": {
+      "url": "https://cdn.modrinth.com/data/Vo7pxueF/versions/l4pMNHhl/Default%20HD%20512x%20Demo%201.5.2.7.zip",
+      "digest": "e57973b9342b222dea428b75bed499c01a9b1bf455b005439add876a59930539733c8ac1560aa3f0cf996f5a1c6bf50ae9a95d3ddc9a5c59ff579a172fb40266"
     }
   },
   "fabric": {

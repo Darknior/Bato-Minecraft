@@ -12,6 +12,7 @@ from pathlib import Path
 import updates as u
 from launch import setup_worlds
 
+TEXTURE = '1.5.2.7'
 MC, LOADER = '26.3', '0.20.1'
 PACK = 'ComplementaryUnbound_r5.10.1.zip'
 
@@ -53,7 +54,10 @@ def dependencies(root, report):
             continue
         report(key)
         pack = key == 'complementary-unbound'
-        dst = root / 'game' / ('shaderpacks/' + PACK if pack else 'mods/' + key + '.jar')
+        if key == 'default-hd':
+            dst = root / 'game/resourcepacks' / u.texture_name(TEXTURE)
+        else:
+            dst = root / 'game' / ('shaderpacks/' + PACK if pack else 'mods/' + key + '.jar')
         if dst.exists():
             digest = spec['digest']
             algorithm = 'sha512' if len(digest) == 128 else 'sha256'
@@ -62,7 +66,9 @@ def dependencies(root, report):
             continue
         local = root / 'packages' / Path(spec['url']).name if key == 'couchcraft_omega' else None
         data = checked(**spec, local=local)
-        if pack:
+        if key == 'default-hd':
+            u.validate_texture(data)
+        elif pack:
             with zipfile.ZipFile(io.BytesIO(data)) as z:
                 u.require(any(n.startswith('shaders/') for n in z.namelist()), 'Shader invalide')
         else:
@@ -99,6 +105,8 @@ def install(report):
     u.classpath(MC, LOADER)
     u.require(set(u.paths()) == set(u.MODS), 'Mods incomplets')
     setup_worlds(root)
+    if (root / 'game/resourcepacks' / u.texture_name(TEXTURE)).is_file():
+        u.atomic(root / 'game/options.txt', u.texture_options('0', TEXTURE))
     for path, content in [('player.json', '{"nickname":"Player"}'),
                           ('game/config/iris.properties', f'enableShaders=true\nshaderPack={PACK}\n')]:
         if not (root / path).exists():

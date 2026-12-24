@@ -33,6 +33,27 @@ def mod(k, v, mc='26.3.x'):
 
 
 class Updates(unittest.TestCase):
+    def test_texture_install_update_restore(self):
+        pack = archive({'pack.mcmeta': {'pack': {}}, 'assets/minecraft/textures/block/test.png': b'test'})
+        cfg = self.root / 'game/options.txt'
+        cfg.write_text('fov:0.6\nresourcePacks:["vanilla","file/custom.zip"]\n')
+        item = dict(key='texture', version='1.5', digest=hashlib.sha512(pack).hexdigest(),
+                    url=f'https://cdn.modrinth.com/data/{u.TEXTURE_PROJECT}/versions/example/pack.zip')
+        with patch.object(u, 'fetch', return_value=pack):
+            with self.assertRaises(ValueError):
+                u.prepare(dict(item, digest='bad'))
+            u.apply(u.prepare(item))
+            original = cfg.read_text()
+            self.assertIn('file/custom.zip', original)
+            self.assertIn(u.texture_name('1.5'), original)
+            u.apply(u.prepare(dict(item, version='1.6')))
+            self.assertIn(u.texture_name('1.6'), cfg.read_text())
+            u.apply(u.prepare(u.history('texture')[0]))
+            self.assertEqual(cfg.read_text(), original)
+            cfg.write_text('resourcePacks:["vanilla"]\n')
+            u.apply(u.prepare(dict(item, version='1.7')))
+            self.assertEqual(cfg.read_text(), 'resourcePacks:["vanilla"]\n')
+
     def test_release_build_metadata(self):
         for repo, name, version in [('Iris', 'iris-1.12.3_mc26.3.lab.1.jar', '1.12.3+mc26.3.lab.1'),
                                     ('Bato-Minecraft', 'sodium-fabric-0.9.4_mc26.3.lab.2.jar', '0.9.4+mc26.3.lab.2'),

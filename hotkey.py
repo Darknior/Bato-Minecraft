@@ -88,13 +88,14 @@ def exit_enabled(path, fallback, directory=Path('/var/run/evmapy')):
     return False
 
 
-def wait_chord(game):
+def wait_chord(game, stopping=None):
     configs=mappings()
     pads={}
     fallback = None
     scan=0
     try:
         while game.poll() is None:
+            if stopping and stopping(): return True
             now=time.monotonic()
             if now>=scan:
                 scan=now+1
@@ -158,22 +159,47 @@ def finish(game):
     if game.poll() is not None:return
     try:
         if native_window('close') or window_close(game.pid):
-            print('Hotkey+Start: fermeture normale de la fenêtre Minecraft',flush=True)
+            print('Minecraft: fermeture normale de la fenêtre Minecraft',flush=True)
             game.wait(timeout=25)
             return
     except (OSError,subprocess.SubprocessError,ValueError):pass
     if game.poll() is None:
-        print('Hotkey+Start: demande d’arrêt Java avec sauvegarde',flush=True)
+        print('Minecraft: demande d’arrêt Java avec sauvegarde',flush=True)
         game.terminate()
+
+def report_session(pid):
+    if not Path('/usr/bin/batocera-es-swissknife').exists():
+        return
+    import urllib.request
+    try:
+        local = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+        with local.open('http://127.0.0.1:1234/runningGame', timeout=1) as response:
+            state = json.loads(response.read(65536))
+        title = state.get('name') or state.get('msg', 'unknown')
+    except (OSError, ValueError, AttributeError) as error:
+        title = type(error).__name__
+    print(f'EmulationStation={title!r} launcher={os.getpid()} java={pid}', flush=True)
+
 
 def launch(java,args,env):
     if env.get('SDL_VIDEO_DRIVER', '').startswith('wayland'):
         env['SDL_APP_ID'] = wayland_id()
+    stopping = False
+
+    def stop(signum, frame):
+        nonlocal stopping
+        stopping = True
+
     game=subprocess.Popen([str(java),*args],env=env)
+    previous = signal.signal(signal.SIGTERM, stop)
     try:
-        if wait_chord(game):finish(game)
+        report_session(game.pid)
+        if wait_chord(game, lambda: stopping):
+            finish(game)
     except Exception:
         import traceback
         traceback.print_exc()
-    finally:game.wait()
+    finally:
+        signal.signal(signal.SIGTERM, previous)
+        game.wait()
     raise SystemExit(0 if game.returncode==-signal.SIGTERM else game.returncode)
