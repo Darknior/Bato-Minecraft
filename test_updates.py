@@ -188,6 +188,38 @@ class Updates(unittest.TestCase):
         with patch.object(u, 'fetch', return_value=json.dumps(manifest)):
             self.assertEqual([x['version'] for x in u.minecraft_catalog()], ['26.4.1', '26.3'])
 
+    def test_cache_integrity_and_resume(self):
+        import sys
+        data = b'verified'
+        path = self.root / 'cache/asset'
+        item = path, 'https://example.org/item', hashlib.sha1(data).hexdigest(), 64
+        with patch.dict(sys.modules, {'urllib3': None}), patch.object(u, 'fetch', return_value=data) as get:
+            with patch.object(u.os, 'fsync') as sync:
+                u.populate_cache([item], 'example.org')
+                sync.assert_not_called()
+            self.assertEqual(path.read_bytes(), data)
+            u.populate_cache([item], 'example.org')
+            get.assert_called_once()
+            path.write_bytes(b'wrong')
+            get.return_value = b'bad download'
+            with self.assertRaises(ValueError):
+                u.populate_cache([item], 'example.org')
+            self.assertEqual(path.read_bytes(), b'wrong')
+            get.return_value = data
+            u.populate_cache([item], 'example.org')
+            self.assertEqual(path.read_bytes(), data)
+            with self.assertRaises(ValueError):
+                u.populate_cache([item], 'invalid.example.org')
+
+    def test_cache_write_failure(self):
+        path = self.root / 'cache/asset'
+        with patch.object(u.os, 'replace', side_effect=OSError), self.assertRaises(OSError):
+            u.atomic(path, b'data', durable=False)
+        self.assertFalse(list(path.parent.iterdir()))
+        with patch.object(u.os, 'fsync') as sync:
+            u.atomic(path, b'data')
+            self.assertEqual(sync.call_count, 2)
+
     def test_game(self):
         jar = archive({'version.json': {'id': '26.4'}})
         index = json.dumps({'objects': {}}).encode()

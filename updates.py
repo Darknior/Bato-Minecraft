@@ -358,18 +358,25 @@ def compatibility(k, v, raw=None):
     return issues
 
 
-def atomic(p, data):
+def atomic(p, data, *, durable=True):
     p.parent.mkdir(parents=True, exist_ok=True)
-    with tempfile.NamedTemporaryFile(dir=p.parent, delete=False) as f:
-        f.write(data)
-        f.flush()
-        os.fsync(f.fileno())
-    os.replace(f.name, p)
-    fd = os.open(p.parent, os.O_DIRECTORY)
+    f = tempfile.NamedTemporaryFile(dir=p.parent, delete=False)
     try:
-        os.fsync(fd)
-    finally:
-        os.close(fd)
+        with f:
+            f.write(data)
+            if durable:
+                f.flush()
+                os.fsync(f.fileno())
+        os.replace(f.name, p)
+    except BaseException:
+        Path(f.name).unlink(missing_ok=True)
+        raise
+    if durable:
+        fd = os.open(p.parent, os.O_DIRECTORY)
+        try:
+            os.fsync(fd)
+        finally:
+            os.close(fd)
 
 
 def safe(rel):
@@ -510,6 +517,52 @@ def official(url, host, digest, limit):
     return data
 
 
+def populate_cache(jobs, host, report=None):
+    """Reuse HTTPS connections for immutable objects and publish each verified file atomically."""
+    if not jobs:
+        return
+    try:
+        import urllib3
+        http = urllib3.HTTPSConnectionPool(host, maxsize=5, block=True, timeout=30)
+    except ImportError:
+        http = None
+
+    def download(job):
+        path, url, digest, limit = job
+        require(url.startswith('https://' + host + '/'), 'Hôte inattendu')
+        if path.is_file() and hashlib.sha1(path.read_bytes()).hexdigest() == digest:
+            return
+        if http is None:
+            data = official(url, host, digest, limit)
+        else:
+            response = http.request('GET', url[len('https://' + host):], redirect=False,
+                                    retries=2, preload_content=False)
+            try:
+                require(response.status == 200, f'{host} HTTP {response.status}')
+                data = response.read(limit + 1)
+                require(len(data) <= limit and hashlib.sha1(data).hexdigest() == digest,
+                        'Ressource Minecraft incorrecte')
+            finally:
+                response.close()
+                response.release_conn()
+        atomic(path, data, durable=False)
+
+    try:
+        with futures.ThreadPoolExecutor(5) as pool:
+            pending = [pool.submit(download, job) for job in jobs]
+            try:
+                for n, result in enumerate(futures.as_completed(pending), 1):
+                    result.result()
+                    if report and (n == 1 or n % 50 == 0 or n == len(pending)):
+                        report(n, len(pending))
+            finally:
+                for result in pending:
+                    result.cancel()
+    finally:
+        if http is not None:
+            http.close()
+
+
 def minecraft(v, data, report=None):
     manifest = json.loads(fetch(MANIFEST, 8 * MiB))
     ref = next((x for x in manifest['versions'] if x['id'] == v and x['type'] == 'release'), None)
@@ -525,35 +578,29 @@ def minecraft(v, data, report=None):
     index_file = under(shared / 'assets/indexes', index['id'] + '.json')
     require(not index_file.exists() or index_file.read_bytes() == index_data, 'Index local différent')
 
-    def asset(info):
+    objects = {}
+    host = 'resources.download.minecraft.net'
+    for info in json.loads(index_data)['objects'].values():
         h = info['hash']
         require(re.fullmatch('[a-f0-9]{40}', h), 'Ressource invalide')
         key = h[:2] + '/' + h
-        p = under(shared / 'assets/objects', key)
-        if not p.exists() or hashlib.sha1(p.read_bytes()).hexdigest() != h:
-            atomic(
-                p,
-                official('https://resources.download.minecraft.net/' + key, 'resources.download.minecraft.net', h,
-                         128 * MiB))
-
-    with futures.ThreadPoolExecutor(5) as pool:
-        objects = list(json.loads(index_data)['objects'].values())
-        for n, _ in enumerate(pool.map(asset, objects), 1):
-            if report and (n == 1 or n % 50 == 0 or n == len(objects)):
-                report(f'Ressources Mojang · {n} / {len(objects)}')
+        objects[h] = (under(shared / 'assets/objects', key), f'https://{host}/{key}', h, 128 * MiB)
+    populate_cache(objects.values(), host,
+                   lambda n, total: report and report(f'Ressources Mojang · {n} / {total}'))
     atomic(index_file, index_data)
     with tempfile.TemporaryDirectory(dir=dst.parent) as tmp:
         folder = Path(tmp) / v
-        atomic(folder / (v + '.json'), data)
         if report: report('Client Minecraft ' + v)
         client = meta['downloads']['client']
         atomic(folder / (v + '.jar'), official(client['url'], 'piston-data.mojang.com', client['sha1'], 200 * MiB))
+        libraries = []
         for lib in meta['libraries']:
             if not allowed(lib): continue
-            if report: report('Bibliothèque · ' + lib['name'].split(':')[1])
             info = lib['downloads']['artifact']
-            atomic(under(folder / 'libraries', info['path']),
-                   official(info['url'], 'libraries.minecraft.net', info['sha1'], 150 * MiB))
+            libraries.append((under(folder / 'libraries', info['path']), info['url'], info['sha1'], 150 * MiB))
+        populate_cache(libraries, 'libraries.minecraft.net',
+                       lambda n, total: report and report(f'Bibliothèques Mojang · {n} / {total}'))
+        atomic(folder / (v + '.json'), data)
         if dst.exists():
             backup = ROOT / 'backups'
             backup.mkdir(exist_ok=True)
