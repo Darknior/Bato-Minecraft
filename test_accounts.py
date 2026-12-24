@@ -85,3 +85,27 @@ class PrismTest(unittest.TestCase):
             send.assert_not_called()
             a.navigate(proc,event)
             send.assert_called_once_with(['xdotool','key','--window','12','Return'],timeout=1)
+
+    def test_account_events(self):
+        (self.home/'logs').mkdir()
+        log = self.home/'logs/PrismLauncher-0.log'
+        self.assertEqual(a.profile_status(), ('Connexion requise', False))
+        log.write_text('Inserting account at index 0\n')
+        self.assertFalse(a.profile_status()[1])
+        with log.open('a') as f:
+            f.write('Saved account list to file\n')
+        self.assertEqual(a.profile_status(), ('Profil enregistré', True))
+        log.write_text('Queued default account\nProcessing account "TestUser" with internal ID\n'
+                       'Saved account list to file\nBackground account refresh succeeded\n')
+        self.assertEqual(a.profile_status(), ('Profil vérifié · TestUser', False))
+        with log.open('a') as f:
+            f.write('Background account refresh failed\n')
+        self.assertEqual(a.profile_status(), ('Connexion à vérifier', False))
+
+    def test_only_close_focused_prism_main(self):
+        for pid,title,expected in [(b'55',b'Prism Launcher 12.0.0',False),
+                                   (b'44',b'Microsoft',False),
+                                   (b'44',b'Prism Launcher 12.0.0',True)]:
+            with patch.object(a.subprocess,'check_output',side_effect=[b'11',pid,title,b'']) as run:
+                self.assertEqual(a.close_main(44),expected)
+                self.assertEqual(any('ctrl+q' in c.args[0] for c in run.call_args_list),expected)

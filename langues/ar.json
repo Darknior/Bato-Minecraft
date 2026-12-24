@@ -196,6 +196,10 @@
     "En ligne": "متصل",
     "Gérer les comptes": "إدارة الحسابات",
     "Connexion Prism": "سجل الدخول إلى Prism واختر حسابك.",
-    "Prism indisponible": "Prism غير متاح"
+    "Prism indisponible": "Prism غير متاح",
+    "Profil vérifié": "ملف شخصي موثّق",
+    "Profil enregistré": "تم حفظ الملف الشخصي",
+    "Connexion requise": "يلزم تسجيل الدخول",
+    "Connexion à vérifier": "تحقق من تسجيل الدخول"
   }
 }

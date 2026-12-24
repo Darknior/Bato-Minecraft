@@ -196,6 +196,10 @@
     "En ligne": "オンライン",
     "Gérer les comptes": "アカウント管理",
     "Connexion Prism": "初回起動時に Prism でログインしアカウントを選択してください。",
-    "Prism indisponible": "Prism を利用できません"
+    "Prism indisponible": "Prism を利用できません",
+    "Profil vérifié": "確認済みプロフィール",
+    "Profil enregistré": "プロフィール保存済み",
+    "Connexion requise": "ログインが必要です",
+    "Connexion à vérifier": "ログインを確認"
   }
 }

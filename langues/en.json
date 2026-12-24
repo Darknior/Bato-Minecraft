@@ -196,6 +196,10 @@
     "En ligne": "Online",
     "Gérer les comptes": "Manage accounts",
     "Connexion Prism": "Sign in with Prism on first launch. Choose your account in Prism.",
-    "Prism indisponible": "Prism unavailable"
+    "Prism indisponible": "Prism unavailable",
+    "Profil vérifié": "Verified profile",
+    "Profil enregistré": "Profile saved",
+    "Connexion requise": "Sign in required",
+    "Connexion à vérifier": "Check sign-in"
   }
 }

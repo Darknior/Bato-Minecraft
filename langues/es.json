@@ -196,6 +196,10 @@
     "En ligne": "En línea",
     "Gérer les comptes": "Gestionar cuentas",
     "Connexion Prism": "Inicia sesión con Prism y elige tu cuenta.",
-    "Prism indisponible": "Prism no disponible"
+    "Prism indisponible": "Prism no disponible",
+    "Profil vérifié": "Perfil verificado",
+    "Profil enregistré": "Perfil guardado",
+    "Connexion requise": "Inicia sesión",
+    "Connexion à vérifier": "Revisar inicio de sesión"
   }
 }

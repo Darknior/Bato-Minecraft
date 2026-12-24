@@ -3,6 +3,8 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import re
+import time
 import shlex
 import signal
 import socket
@@ -144,6 +146,59 @@ def navigate(proc, event):
         pass
 
 
+def log_stamp():
+    try:
+        info = (HOME/'logs/PrismLauncher-0.log').stat()
+        return info.st_ino, info.st_size, info.st_mtime_ns
+    except OSError:
+        return None
+
+
+def profile_status():
+    # Prism 12 reports account changes and refresh results in its current log.
+    added = saved = default = failed = False
+    candidate = name = ''
+    try:
+        with (HOME/'logs/PrismLauncher-0.log').open(errors='replace') as stream:
+            for line in stream:
+                if 'Inserting account at index ' in line or 'Replacing old account with a new one' in line:
+                    added, saved, failed, name = True, False, False, ''
+                elif 'Saved account list to' in line and added:
+                    saved = True
+                elif 'Queued default account' in line:
+                    default = True
+                elif 'Processing account' in line:
+                    match = re.search(r'Processing account "([A-Za-z0-9_]{1,16})" with internal ID', line)
+                    candidate = match[1] if match else ''
+                elif 'Background account refresh succeeded' in line:
+                    name = candidate if name == '' or name == candidate else None
+                    failed = False
+                elif 'Background account refresh failed' in line:
+                    failed = True
+    except OSError:
+        pass
+    if failed:
+        return 'Connexion à vérifier', False
+    if name:
+        return 'Profil vérifié · ' + name, saved
+    return ('Profil enregistré' if default or saved else 'Connexion requise'), saved
+
+
+def close_main(pid):
+    def query(*args):
+        return subprocess.check_output(['xdotool', *args], timeout=1, stderr=subprocess.DEVNULL).strip().decode()
+    try:
+        window = query('getwindowfocus')
+        if int(query('getwindowpid', window)) != pid:
+            return False
+        if not re.fullmatch(r'Prism Launcher 12\.0\.0.*', query('getwindowname', window)):
+            return False
+        query('key', '--window', window, 'ctrl+q')
+        return True
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return False
+
+
 def run(manage, language):
     import hotkey
     args = command(manage, language)
@@ -157,6 +212,7 @@ def run(manage, language):
     if (ROOT/'runtime/java/current/bin/java-vm-original').exists():
         env.update(QT_XCB_GL_INTEGRATION='none', QT_QUICK_BACKEND='software', LIBGL_ALWAYS_SOFTWARE='1')
     marker.unlink(missing_ok=True)
+    previous = log_stamp()
     pointer('show')
     with (HOME/'session.log').open('w') as log:
         proc = subprocess.Popen(args, cwd=HOME, env=env, stdout=log, stderr=log)
@@ -173,9 +229,28 @@ def run(manage, language):
         old = signal.signal(signal.SIGTERM, stop)
         try:
             # Hand controller monitoring to the wrapper once Java starts.
-            if hotkey.wait_chord(proc, marker.exists, navigate) and not marker.exists():
+            next_check = 0
+            closed = False
+            def check():
+                nonlocal previous, next_check, closed
+                if marker.exists():
+                    return True
+                now = time.monotonic()
+                if not closed and now >= next_check:
+                    next_check = now + 0.6
+                    current = log_stamp()
+                    if current and current != previous:
+                        if profile_status()[1]:
+                            if not marker.exists():
+                                closed = close_main(proc.pid)
+                        else:
+                            previous = current
+                return False
+
+            if hotkey.wait_chord(proc, check, navigate) and not marker.exists():
                 stop()
-            return proc.wait()
+            result = proc.wait()
+            return 1 if closed and not manage else result
         finally:
             signal.signal(signal.SIGTERM, old)
             pointer('show')

@@ -450,6 +450,7 @@ def show(restart, ready):
     feedback = ''
     page = 'main'
     online = accounts.online()
+    profile = accounts.profile_status()[0]
     row = 0
     busy = notice = ''
     catalog = {k: [] for k in up.COMP}
@@ -555,7 +556,7 @@ def show(restart, ready):
                     ('Profils graphiques', 'Comparer cinq rendus et choisir la qualité'),
                     ('Mises à jour', notice or 'Versions, compatibilité et restauration'),
                     language_row(),
-                    ('Compte Microsoft', 'Prism Launcher' if online else 'Profil local'),
+                    ('Compte Microsoft', profile if online else 'Profil local'),
                     ('Quitter', 'Retour à EmulationStation')]
         if page == 'graphics':
             return [(v[0], v[-1]) for v in up.PRESETS] + [('Retour', '')]
@@ -611,7 +612,7 @@ def show(restart, ready):
                 color = '#0e2931' if sel else '#ffffff'
                 txt(120, y+13, label, 22, color, sel, width=580)
                 txt(738, y+13, note, 19, color, width=410)
-            txt(110, 440, 'Connexion Prism', 20, '#a5f2d4', width=1050)
+            txt(110, 440, profile if profile != 'Connexion requise' else 'Connexion Prism', 20, '#a5f2d4', width=1050)
             txt(110, 486, feedback or 'Changer de profil peut changer votre inventaire.', 20, '#ffd7a3', width=1050)
             txt(110, 543, 'Multijoueur → Ajouter un serveur', 19, '#a5f2d4', width=1050)
         elif page == 'language':

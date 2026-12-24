@@ -196,6 +196,10 @@
     "En ligne": "En ligne",
     "Gérer les comptes": "Gérer les comptes",
     "Connexion Prism": "À la première utilisation, connectez-vous et choisissez le compte dans Prism.",
-    "Prism indisponible": "Prism indisponible"
+    "Prism indisponible": "Prism indisponible",
+    "Profil vérifié": "Profil vérifié",
+    "Profil enregistré": "Profil enregistré",
+    "Connexion requise": "Connexion requise",
+    "Connexion à vérifier": "Connexion à vérifier"
   }
 }

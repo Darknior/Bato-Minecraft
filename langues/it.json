@@ -196,6 +196,10 @@
     "En ligne": "Online",
     "Gérer les comptes": "Gestisci account",
     "Connexion Prism": "Accedi con Prism e scegli il tuo account.",
-    "Prism indisponible": "Prism non disponibile"
+    "Prism indisponible": "Prism non disponibile",
+    "Profil vérifié": "Profilo verificato",
+    "Profil enregistré": "Profilo salvato",
+    "Connexion requise": "Accesso richiesto",
+    "Connexion à vérifier": "Verifica accesso"
   }
 }

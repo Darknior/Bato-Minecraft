@@ -196,6 +196,10 @@
     "En ligne": "在线",
     "Gérer les comptes": "管理帐户",
     "Connexion Prism": "首次启动时登录 Prism 并选择帐户。",
-    "Prism indisponible": "Prism 不可用"
+    "Prism indisponible": "Prism 不可用",
+    "Profil vérifié": "已验证的档案",
+    "Profil enregistré": "已保存档案",
+    "Connexion requise": "需要登录",
+    "Connexion à vérifier": "请检查登录状态"
   }
 }
