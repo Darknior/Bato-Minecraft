@@ -1,16 +1,43 @@
 # Bato Minecraft · Batocera Ports
 
-[CouchcraftOmegaIris](https://github.com/Darknior/CouchcraftOmegaIris) · [Iris](https://github.com/Darknior/Iris) · [Benchmark data](docs/benchmarks/README.md) · [Experimental shadows](https://github.com/Darknior/Bato-Minecraft/tree/codex/terrain-shadows/docs/benchmarks)
+<p align="center">
+  <strong>Tested on <a href="https://github.com/batocera-linux/batocera.linux">Batocera</a> v44 stable (TV) and v45 beta (VirtualBox)</strong><br>
+  Linux x86-64 · EmulationStation → Ports
+</p>
 
-**Tested on [Batocera v44 stable](https://github.com/batocera-linux/batocera.linux) · Linux x86-64 · EmulationStation → Ports**
+<p align="center">
+  <strong><a href="https://github.com/Darknior/Bato-Minecraft/releases/latest">Download</a> ·
+  <a href="#install-from-ports">Install</a> ·
+  <a href="#release-history">Releases</a> ·
+  <a href="#compare-five-graphics-profiles">Graphics</a> ·
+  <a href="#four-player-performance">Benchmarks</a> ·
+  <a href="#menu-language">Languages</a> ·
+  <a href="#contribute">Contribute</a></strong>
+</p>
+
+<p align="center">
+  <strong><a href="https://github.com/Darknior/CouchcraftOmegaIris">CouchcraftOmegaIris</a></strong> · Split-screen co-op &nbsp; | &nbsp;
+  <strong><a href="https://github.com/Darknior/Iris">Iris</a></strong> · Per-player shaders &nbsp; | &nbsp;
+  <strong><a href="tools/sodium/README.md">Sodium</a></strong> · Terrain patch
+</p>
 
 Bato Minecraft starts one native Java installation for one to four local players. Select **Play Minecraft** and open a world. Use SELECT to assign player one and START to join. HOTKEY + SELECT cycles F3. HOTKEY + START requests a normal shutdown. Both shortcuts follow the exit permissions assigned by Batocera through evmapy. Only player one has access by default. Independent shadows remain enabled.
 
-![Bato Minecraft home screen with the installed game version and controller and keyboard shortcuts](docs/interface/launcher.png)
+![Bato Minecraft 0.3.5 home screen with graphics presets, updates and language selection](docs/interface/launcher.png)
 
 ![Four local players sharing one Minecraft world with Iris shaders](docs/interface/four-players.png)
 
 *Four views on one display with [CouchcraftOmegaIris](https://github.com/Darknior/CouchcraftOmegaIris), [Iris](https://github.com/Darknior/Iris) and Complementary Unbound.*
+
+## Release history
+
+| Launcher | Highlights | Explore |
+| --- | --- | --- |
+| [0.3.5](https://github.com/Darknior/Bato-Minecraft/releases/tag/v0.3.5) | Nine languages, five graphics presets, resumable downloads and automatic launcher updates | [Menu gallery](docs/interface/README.md) · [Translate](langues/README.md) · [Update guide](#updates) |
+| [0.3.0](https://github.com/Darknior/Bato-Minecraft/releases/tag/v0.3.0) | Default HD textures and Batocera stop requests | [Four-player results](#four-player-performance) · [Menu and cave tests](https://github.com/Darknior/CouchcraftOmegaIris/blob/HEAD/docs/uncapped/targeted.md) |
+| [0.2.0](https://github.com/Darknior/Bato-Minecraft/releases/tag/v0.2.0) | Ports installer and shared terrain work | [Sodium patch](tools/sodium/README.md) · [Iris resource tests](https://github.com/Darknior/Iris/tree/HEAD/docs/multiview) |
+| [0.1.1](https://github.com/Darknior/Bato-Minecraft/releases/tag/v0.1.1) | Bato Minecraft name and component update checks | [Version notes](https://github.com/Darknior/Bato-Minecraft/blob/v0.1.1/README.md) |
+| [Lab 0.1.0](https://github.com/Darknior/Bato-Minecraft/releases/tag/lab-v0.1.0) | First native Ports launcher for Minecraft Lab | [Original documentation](https://github.com/Darknior/Bato-Minecraft/blob/lab-v0.1.0/README.md) |
 
 ## Install from Ports
 
@@ -105,11 +132,19 @@ Applying a profile replaces the active texture selection and resets common visua
 
 ## Four-player performance
 
-[Vulkan presentation measurements and limitations](docs/display/README.md) · [Menu rendering study](https://github.com/Darknior/CouchcraftOmegaIris/tree/lab-v0.3.0/docs/menus)
+[Join charts](https://github.com/Darknior/CouchcraftOmegaIris#joining-the-world) · [Walking charts](https://github.com/Darknior/CouchcraftOmegaIris#four-players-walking) · [All 12 stages](https://github.com/Darknior/CouchcraftOmegaIris/tree/HEAD/docs/uncapped) · [18 targeted tests](https://github.com/Darknior/CouchcraftOmegaIris/blob/HEAD/docs/uncapped/targeted.md) · [Raw CSV](https://github.com/Darknior/CouchcraftOmegaIris/blob/HEAD/docs/uncapped/measurements.csv)
 
-The first Iris baseline averaged 5.86 FPS during the fourth join. The two final OpenGL runs measured 34.83 and 42.69 FPS. The biggest change is at join time. Four-player walking averaged 53.16 and 58.31 FPS on OpenGL and 51.66 FPS on Vulkan in the release checks.
+The largest improvement came when the fourth player joined. Average FPS during movement rose more modestly, but far fewer frames took longer than 50 ms.
 
-[Twelve stages on OpenGL and Vulkan](https://github.com/Darknior/CouchcraftOmegaIris#performance) · [Iris charts and resource tests](https://github.com/Darknior/Iris/tree/lab-v0.2.0/docs/multiview)
+| Uncapped retest | OpenGL · baseline | OpenGL · stage 12 | Vulkan · baseline | Vulkan · stage 12 |
+| --- | ---: | ---: | ---: | ---: |
+| Fourth player joining · average FPS | 4.44 | **33.53** | 6.41 | **43.98** |
+| Four players moving for 60 s · average FPS | 49.50 | **51.31** | 58.87 | **61.09** |
+| Frames over 50 ms during movement · fewer is better | 23 | **2** | 14 | **0** |
+
+These are single runs on the test PC with 32 chunks, HIGH shaders, VSync off and no frame cap. OpenGL used XWayland and Vulkan used native Wayland. Compare progress within each column pair. The display paths differ, and these figures do not represent VM performance.
+
+[Iris resource tests](https://github.com/Darknior/Iris/tree/HEAD/docs/multiview) · [Shadow experiment](https://github.com/Darknior/CouchcraftOmegaIris#shadow-experiment) · [Earlier display audit](docs/display/README.md)
 
 ## Portable folder
 
@@ -131,7 +166,7 @@ For a minimal Ports package, run `python3 package_ports.py` from the source dire
 
 *Select a row to browse older builds. **À jour** means there is no newer stable build in the selected catalog. **Aucune mise à jour listée** means the catalog offers no stable build for this component. Conflicts are counted separately from compatible updates.*
 
-**Launcher first.** Starting with 0.3.2, the Ports entry checks the latest stable [Bato Minecraft release](https://github.com/Darknior/Bato-Minecraft/releases/latest) on every launch. A slow check or download shows a progress dialog. The launcher checks GitHub’s SHA-256, the archive contents and the version before replacing its own files. It restarts once and keeps the previous files in `backups/launcher`. If startup fails before the new menu appears, the entry point restores the previous files. The shell entry, bootstrap, JVM settings, game files, profiles and worlds stay in place. Offline checks leave the current version usable. Older installations need one manual upgrade to 0.3.2.
+**Launcher first.** Starting with 0.3.2, the Ports entry checks the latest stable [Bato Minecraft release](https://github.com/Darknior/Bato-Minecraft/releases/latest) on every launch. A slow check or download shows a progress dialog. The launcher checks GitHub’s SHA-256, the archive contents and the version before replacing its own files. It restarts once and keeps the previous files in `backups/launcher`. If startup fails before the new menu appears, the entry point restores the previous files. The shell entry, bootstrap, JVM settings, game files, profiles and worlds stay in place. Offline checks leave the current version usable. For installations older than 0.3.2, back up your launcher first and manually upgrade to the latest release.
 
 **Modules second.** The startup dialog offers stable updates that pass checks against the current installation. Select **Later** to dismiss it or **View versions** to review them individually. Conflicting and unverified releases remain available for manual review. Toggle automatic module checks under **Updates** or use **Check now**. This setting only affects modules.
 
@@ -153,9 +188,16 @@ Only distribute assets with permission. Minecraft binaries, libraries and assets
 
 Each successful switch keeps the previous component under backups/updates. The transaction journal recovers interrupted writes on startup. Game and module changes always require confirmation.
 
-## Development
+## Contribute
 
-Run `python3 -B -m unittest -v` with packaging and evdev installed. Tests use disposable installations. See [integration notes](docs/upstream.md), the [Sodium patch](tools/sodium/README.md) and [capture protocol](docs/capture.md).
+- **Translate the menu.** [Edit or add a language file](langues/README.md) and attach a screenshot of the result. [Browse all nine translations](docs/interface/README.md).
+- **Report a problem.** [Open a launcher issue](https://github.com/Darknior/Bato-Minecraft/issues) with your Batocera version, graphics preset, player count and steps to reproduce it.
+- **Compare performance.** Follow the [capture protocol](docs/capture.md) and include the display driver, renderer, frame cap and render distance.
+- **Review or propose code.** Browse pull requests for [Bato Minecraft](https://github.com/Darknior/Bato-Minecraft/pulls), [CouchcraftOmegaIris](https://github.com/Darknior/CouchcraftOmegaIris/pulls) and [Iris](https://github.com/Darknior/Iris/pulls).
+
+### Development
+
+Run `python3 -B -m unittest -v` with packaging and evdev installed. Tests use disposable installations. See the [release checklist](CONTRIBUTING.md), [integration notes](docs/upstream.md), the [Sodium patch](tools/sodium/README.md) and [capture protocol](docs/capture.md).
 
 
 ## Credits
