@@ -27,7 +27,7 @@ curl -fsSL https://raw.githubusercontent.com/Darknior/Bato-Minecraft/codex/share
 
 ### Manual installation
 
-1. Download [Bato Minecraft 0.3.1](https://github.com/Darknior/Bato-Minecraft/releases/download/v0.3.1/Bato-Minecraft-0.3.1.zip). Extract it into `/userdata/roms/ports/`, including the hidden directory. The two entries are `Bato Minecraft.sh` and `.bato-minecraft/`. Keep both together. Use a writable Linux filesystem with executable files, symbolic links and at least 2 GiB free, plus space for worlds.
+1. Download [Bato Minecraft 0.3.2](https://github.com/Darknior/Bato-Minecraft/releases/download/v0.3.2/Bato-Minecraft-0.3.2.zip). Extract it into `/userdata/roms/ports/`, including the hidden directory. The two entries are `Bato Minecraft.sh` and `.bato-minecraft/`. Keep both together. Use a writable Linux filesystem with executable files, symbolic links and at least 2 GiB free, plus space for worlds.
 2. Make `Bato Minecraft.sh` executable if needed.
 
 ### First launch with either method
@@ -80,9 +80,9 @@ For a minimal Ports package, run `python3 package_ports.py` from the source dire
 
 ![Update menu showing installed component versions, startup checks and available releases](docs/interface/updates.png)
 
-*In this example, CouchcraftOmegaIris and Iris have published builds. Select either row to browse versions, even when the current build is up to date.*
+*Select a row to browse older builds. **À jour** means there is no newer stable build in the selected catalog. **Aucune mise à jour listée** means the catalog offers no stable build for this component. Conflicts are counted separately from compatible updates.*
 
-**Launcher first.** Starting with 0.3.1, the Ports entry checks the latest stable [Bato Minecraft release](https://github.com/Darknior/Bato-Minecraft/releases/latest) on every launch. A slow check or download shows a progress dialog. The launcher checks GitHub’s SHA-256, the archive contents and the version before replacing its own files. It restarts once and keeps the previous files in `backups/launcher`. If startup fails before the new menu appears, the entry point restores the previous files. The shell entry, bootstrap, JVM settings, game files, profiles and worlds stay in place. Offline checks leave the current version usable. Older installations need one manual upgrade to 0.3.1.
+**Launcher first.** Starting with 0.3.2, the Ports entry checks the latest stable [Bato Minecraft release](https://github.com/Darknior/Bato-Minecraft/releases/latest) on every launch. A slow check or download shows a progress dialog. The launcher checks GitHub’s SHA-256, the archive contents and the version before replacing its own files. It restarts once and keeps the previous files in `backups/launcher`. If startup fails before the new menu appears, the entry point restores the previous files. The shell entry, bootstrap, JVM settings, game files, profiles and worlds stay in place. Offline checks leave the current version usable. Older installations need one manual upgrade to 0.3.2.
 
 **Modules second.** The startup dialog offers stable updates that pass checks against the current installation. Select **Plus tard** to dismiss it or **Voir les versions** to review them individually. Conflicting and unverified releases remain available for manual review. Toggle automatic module checks under **Mises à jour** or use **Vérifier maintenant**. This setting only affects modules.
 

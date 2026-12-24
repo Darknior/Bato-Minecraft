@@ -82,6 +82,35 @@ def display_version(version):
     return 'Non installé' if version == '0' else version[:24]
 
 
+def version_status(items, installed):
+    new = up.latest(items, installed)
+    if new:
+        if new.get('unverified'): return new['version'] + ' · à vérifier'
+        if new.get('conflicts'): return new['version'] + ' · conflit'
+        return '→ ' + new['version']
+    if not any(not i['preview'] for i in items):
+        return 'Aucune mise à jour listée'
+    return 'À jour'
+
+
+def update_summary(catalog, current, compatible, failed):
+    newer = [up.latest(items, current[k]) for k, items in catalog.items()]
+    conflicts = sum(bool(item and item.get('conflicts')) for item in newer)
+    unknown = any(item and item.get('unverified') for item in newer)
+    count = len(compatible)
+    if count:
+        message = '1 mise à jour compatible' if count == 1 else f'{count} mises à jour compatibles'
+    elif failed or unknown:
+        message = 'Vérification incomplète'
+    else:
+        message = 'Aucune mise à jour compatible'
+    if conflicts:
+        message += ' · 1 conflit' if conflicts == 1 else f' · {conflicts} conflits'
+    if count and (failed or unknown):
+        message += ' · bilan partiel'
+    return message
+
+
 def show(restart, ready):
     os.environ.update(SDL_VIDEO_MINIMIZE_ON_FOCUS_LOSS='0', PYGAME_HIDE_SUPPORT_PROMPT='1')
     os.environ.pop('SDL_JOYSTICK_DEVICE', None)
@@ -241,18 +270,11 @@ def show(restart, ready):
 
         Thread(target=worker, daemon=(task == 'check')).start()
 
-    def latest(k):
-        return up.latest(catalog[k], current[k])
-
     def status(k):
         if k == 'texture' and k in failed: return 'Modrinth inaccessible'
         if k in failed: return 'Mojang inaccessible' if k == 'minecraft' else 'GitHub inaccessible'
         if not checked: return 'Non vérifié'
-        new = latest(k)
-        if new and new.get('unverified'): return 'Compatibilité inconnue'
-        if new: return '→  ' + new['version'] + (' · conflit' if new.get('conflicts') else '')
-        if not catalog[k]: return 'Aucune publication'
-        return 'Versions disponibles'
+        return version_status(catalog[k], current[k])
 
     def finish():
         nonlocal busy, notice, catalog, failed, checked, page, row, current, prepared, button, issue
@@ -270,16 +292,7 @@ def show(restart, ready):
                 offers = compatible
                 button = 0
             checked = True
-            count = sum(bool(latest(k)) for k in keys)
-            notice = (('1 mise à jour disponible' if count == 1 else f'{count} mises à jour disponibles')
-                      if count else 'Aucune nouvelle version publiée' if not failed else 'Vérification incomplète')
-            mc = latest('minecraft')
-            if mc:
-                notice = f"Minecraft {current['minecraft']} → {mc['version']}"
-                if mc.get('conflicts'): notice += ' · conflits détectés'
-                elif mc.get('unverified'): notice += ' · compatibilité inconnue'
-                if count > 1: notice += f' · +{count-1} autre(s)'
-            if failed and count: notice += ' · vérification partielle'
+            notice = update_summary(catalog, current, compatible, failed)
         elif task == 'inspect':
             prepared = data
             button = issue = 0
@@ -288,6 +301,7 @@ def show(restart, ready):
             page, row = 'updates', previous_row
             if selected == 'minecraft':
                 catalog['texture'] = []
+            if checked:
                 start('check')
             notice = 'Installation terminée · ' + up.COMP[selected][0] + ' ' + current[selected]
 
@@ -310,7 +324,7 @@ def show(restart, ready):
                     ('Quitter', 'Retour à EmulationStation')]
         if page == 'updates':
             return [('Vérifier maintenant', 'Mojang + GitHub + Modrinth'),
-                    ('Vérification des modules au démarrage', 'Non' if auto_file.exists() else 'Oui')
+                    ('Vérifier les modules au démarrage', 'Non' if auto_file.exists() else 'Oui')
                     ] + [(up.COMP[k][0], status(k)) for k in keys] + [('Retour', '')]
         return [(x['version'], ('Copie locale' if 'local' in x else 'Modrinth' if selected == 'texture' else 'Mojang' if x.get('mojang') else 'GitHub · ' +
                                 ('Préversion' if x['preview'] else 'Release')) + '   ' + x['tag'])
@@ -356,7 +370,7 @@ def show(restart, ready):
                 txt(102, y, label[:37], 19, color, sel)
                 if page == 'updates' and 2 <= i < len(keys) + 2: txt(499, y, display_version(current[keys[i - 2]]), 18, color)
                 txt(795 if page == 'updates' else 539, y, note[:33 if page == 'updates' else 54], 18,
-                    color if sel else '#a5f2d4')
+                    color if sel else '#ffd7a3' if ' · conflit' in note or ' · à vérifier' in note else '#a5f2d4')
             txt(
                 100, 567, msg[:100] or ('Choisir un composant pour voir ses versions.' if page == 'updates' else
                                         'Choisir une version pour vérifier sa compatibilité.'), 17, '#ffd7a3')

@@ -207,7 +207,7 @@ def read_download(response, limit):
 
 def fetch(url, limit, timeout=8):
     checkpoint()
-    req = urllib.request.Request(url, headers={'User-Agent': 'Bato-Minecraft/0.3.1'})
+    req = urllib.request.Request(url, headers={'User-Agent': 'Bato-Minecraft/0.3.2'})
     with urllib.request.urlopen(req, timeout=timeout) as f:
         require(f.geturl().startswith('https://'), 'Redirection non sécurisée')
         return read_download(f, limit)
