@@ -62,7 +62,18 @@ def video_driver(game, env):
     return 'x11'
 
 
-def run(extra=(), session=None):
+def select_gpu(args):
+    for card in Path('/sys/class/drm').glob('card[0-9]*'):
+        try:
+            if (card / 'device/device').read_text().strip() == '0x7550' and (
+                    card / 'device/vendor').read_text().strip() == '0x1002' and '-' not in card.name:
+                args.insert(0, '-Dcouchcraft.drmCard=' + card.name)
+                break
+        except OSError:
+            continue
+
+
+def run(extra=()):
     game = root / 'game'
     mc, loader = updates.base()
     metadata, classpath = updates.classpath(mc, loader)
@@ -76,8 +87,6 @@ def run(extra=(), session=None):
     name = json.loads((root / 'player.json').read_text())['nickname']
     import uuid
     player = uuid.UUID(bytes=hashlib.md5(('OfflinePlayer:' + name).encode()).digest(), version=3)
-    if session:
-        name, player = session.name, uuid.UUID(session.uid)
     env = os.environ.copy()
     for k in list(env):
         if k.startswith(('PROTON_', 'DXVK_', 'VKD3D_', 'UMU_',
@@ -96,21 +105,10 @@ def run(extra=(), session=None):
         'net.fabricmc.loader.impl.launch.knot.KnotClient', '--username', name, '--uuid', player.hex, '--version',
         mc, '--gameDir',
         str(game), '--assetsDir',
-        str(shared / 'assets'), '--assetIndex', metadata['assetIndex']['id'], '--accessToken', session.token if session else '0',
+        str(shared / 'assets'), '--assetIndex', metadata['assetIndex']['id'], '--accessToken', '0',
         '--versionType', 'release', *extra
     ]
-    if session:
-        args += ['--clientId', session.client]
-        if session.xuid:
-            args += ['--xuid', session.xuid]
-    for card in Path('/sys/class/drm').glob('card[0-9]*'):
-        try:
-            if (card / 'device/device').read_text().strip() == '0x7550' and (
-                    card / 'device/vendor').read_text().strip() == '0x1002' and '-' not in card.name:
-                args.insert(0, '-Dcouchcraft.drmCard=' + card.name)
-                break
-        except OSError:
-            continue
+    select_gpu(args)
     os.chdir(game)
     with (root / 'logs' / 'minecraft.log').open('wb') as log:
         os.dup2(log.fileno(), 1)

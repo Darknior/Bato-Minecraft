@@ -193,6 +193,9 @@
     "Code expiré": "Sessão expirada. Volte a iniciar sessão.",
     "Stockage local indisponible": "Armazenamento local indisponível",
     "Connexion automatique": "Início de sessão automático",
-    "En ligne": "Online"
+    "En ligne": "Online",
+    "Gérer les comptes": "Gerir contas",
+    "Connexion Prism": "Inicie sessão no Prism e escolha a conta.",
+    "Prism indisponible": "Prism indisponível"
   }
 }

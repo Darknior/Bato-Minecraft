@@ -45,7 +45,7 @@ Bato Minecraft starts one native Java installation for one to four local players
 ## Install from Ports
 
 > [!IMPORTANT]
-> **You need a licensed copy of Minecraft Java Edition.** The stable launcher uses a local profile. TEST adds optional Microsoft sign-in and requires its own app registration. The game, accounts and worlds are excluded from this repository and its launcher packages. See the [official Minecraft download page](https://www.minecraft.net/en-us/download) and [Minecraft EULA](https://www.minecraft.net/en-us/eula).
+> **You need a licensed copy of Minecraft Java Edition.** The stable launcher uses a local profile. TEST delegates sign-in and online launches to the official Prism Launcher. The game, accounts and worlds are excluded from this repository and its launcher packages. See the [official Minecraft download page](https://www.minecraft.net/en-us/download) and [Minecraft EULA](https://www.minecraft.net/en-us/eula).
 
 ### Shell installation on Batocera
 

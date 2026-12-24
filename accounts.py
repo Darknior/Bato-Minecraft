@@ -1,223 +1,210 @@
-"""Device login for the TEST launcher. Only refresh tokens survive a restart."""
-from dataclasses import dataclass, field
-import base64
+"""Prism manages Microsoft accounts. Never read or copy its account database."""
+import hashlib
 import json
 import os
 from pathlib import Path
-import re
+import shlex
+import signal
+import socket
+import subprocess
+import sys
 import tempfile
-import time
-from urllib import error, parse, request
-from uuid import UUID
 
-HOME = Path('/userdata/system/configs/bato-minecraft-test')
-MS = 'https://login.microsoftonline.com/consumers/oauth2/v2.0/'
-MC = 'https://api.minecraftservices.com/'
-SCOPE = 'XboxLive.signin offline_access'
-LOGIN_URL = 'https://www.microsoft.com/link'
+ROOT = Path(__file__).resolve().parent
+HOME = Path('/userdata/system/configs/bato-minecraft-test/prism')
+INSTANCE = 'Bato-TEST'
+APP_HASH = '272c0a3278a8035dd3fcee9dc124783cc27d4c8b9f820684704034b0786b6863'
 
 
-class Failure(Exception):
-    pass
-
-
-class NoRedirect(request.HTTPRedirectHandler):
-    def redirect_request(self, *args):
-        return None
-
-
-def api(url, data=None, bearer=None):
-    form = url.startswith(MS)
-    headers = {'Accept': 'application/json', 'User-Agent': 'Bato-Minecraft-TEST/0.4'}
-    body = None
-    if data is not None:
-        if form:
-            body = parse.urlencode(data).encode()
-        else:
-            body = json.dumps(data).encode()
-            headers['Content-Type'] = 'application/json'
-    if bearer:
-        headers['Authorization'] = 'Bearer ' + bearer
-    req = request.Request(url, body, headers)
-    try:
-        with request.build_opener(NoRedirect).open(req, timeout=12) as res:
-            return json.loads(res.read(512 * 1024))
-    except error.HTTPError as exc:
-        with exc:
-            if form and exc.code == 400:
-                return {'error': json.loads(exc.read(65536)).get('error', 'invalid_request')}
-            if exc.code == 403 and url.startswith(MC):
-                raise Failure('Accès Minecraft refusé') from None
-            if exc.code == 404 and url.endswith('/profile'):
-                raise Failure('Profil Java introuvable') from None
-            if 'xboxlive.com/' in url:
-                raise Failure('Connexion Xbox refusée') from None
-            raise Failure('Connexion refusée') from None
-    except OSError:
-        raise Failure('Service indisponible') from None
-
-
-@dataclass(frozen=True)
-class Session:
-    name: str
-    uid: str
-    xuid: str
-    client: str
-    token: str = field(repr=False)
-    skin: str = field(default='', repr=False)
-
-
-def avatar(profile):
-    for skin in profile.get('skins', []):
-        url = skin.get('url', '')
-        if skin.get('state') != 'ACTIVE' or not re.fullmatch(
-                r'https?://textures\.minecraft\.net/texture/[a-f0-9]{32,64}', url):
-            continue
-        try:
-            with request.build_opener(NoRedirect).open(url.replace('http:', 'https:'), timeout=3) as res:
-                raw = res.read(65537)
-            if (len(raw) <= 65536 and raw.startswith(b'\x89PNG\r\n\x1a\n')
-                    and int.from_bytes(raw[16:20],'big') == 64
-                    and int.from_bytes(raw[20:24],'big') in (32,64)):
-                return base64.b64encode(raw).decode('ascii')
-        except OSError:
-            pass
-    return ''
-
-
-def login(client, refresh, notify, cancel):
-    if refresh:
-        grant = api(MS+'token', dict(client_id=client, grant_type='refresh_token',
-                                     refresh_token=refresh, scope=SCOPE))
-    else:
-        device = api(MS+'devicecode', dict(client_id=client, scope=SCOPE))
-        if 'error' in device:
-            raise Failure('Application Microsoft non configurée')
-        code = device['user_code']
-        if not re.fullmatch('[A-Za-z0-9-]{4,24}', code):
-            raise Failure('Connexion refusée')
-        # Never render an arbitrary URL supplied by a network response.
-        url = device['verification_uri'].rstrip('/')
-        if url not in ('https://microsoft.com/devicelogin','https://www.microsoft.com/devicelogin',
-                       'https://microsoft.com/link', LOGIN_URL):
-            raise Failure('Connexion refusée')
-        notify((url, code))
-        deadline = time.monotonic() + min(int(device['expires_in']), 1800)
-        delay = max(1, int(device.get('interval', 5)))
-        while not cancel.wait(delay):
-            if time.monotonic() >= deadline:
-                raise Failure('Code expiré')
-            grant = api(MS+'token', dict(client_id=client, device_code=device['device_code'],
-                        grant_type='urn:ietf:params:oauth:grant-type:device_code'))
-            problem = grant.get('error')
-            if problem == 'slow_down':
-                delay += 5
-            elif problem != 'authorization_pending':
-                break
-        else:
-            raise Failure('Annuler')
-    if grant.get('error') in ('expired_token','invalid_grant'):
-        raise Failure('Code expiré')
-    if not grant.get('access_token') or cancel.is_set():
-        raise Failure('Connexion refusée')
-    notify(None)
-    xbox = api('https://user.auth.xboxlive.com/user/authenticate', {
-        'Properties': {'AuthMethod':'RPS', 'SiteName':'user.auth.xboxlive.com',
-                       'RpsTicket':'d='+grant['access_token']},
-        'RelyingParty':'http://auth.xboxlive.com', 'TokenType':'JWT'})
-    xsts = api('https://xsts.auth.xboxlive.com/xsts/authorize', {
-        'Properties': {'SandboxId':'RETAIL', 'UserTokens':[xbox['Token']]},
-        'RelyingParty':'rp://api.minecraftservices.com/', 'TokenType':'JWT'})
-    claims = xsts['DisplayClaims']['xui'][0]
-    token = api(MC+'authentication/login_with_xbox', {
-        'identityToken':'XBL3.0 x='+claims['uhs']+';'+xsts['Token']})['access_token']
-    items = api(MC+'entitlements/mcstore', bearer=token)['items']
-    if not any(i.get('name') in ('product_minecraft','game_minecraft') for i in items):
-        raise Failure('Licence Java requise')
-    profile = api(MC+'minecraft/profile', bearer=token)
-    uid = UUID(profile['id']).hex
-    if not re.fullmatch('[A-Za-z0-9_]{1,16}', profile['name']) or not token:
-        raise Failure('Profil Java introuvable')
-    xuid = str(claims.get('xid',''))
-    if xuid and not xuid.isdecimal():
-        raise Failure('Connexion Xbox refusée')
-    session = Session(profile['name'], uid, xuid, client, token, '' if refresh else avatar(profile))
-    return session, grant.get('refresh_token') or refresh
-
-
-def private_write(path, data):
-    with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as f:
-        f.write(data)
-        f.flush()
-        os.fsync(f.fileno())
+def atomic(path, content):
+    with tempfile.NamedTemporaryFile(dir=path.parent, mode='w', delete=False) as f:
+        f.write(content)
     os.replace(f.name, path)
 
 
-class Profiles:
-    def __init__(self, folder=HOME):
-        self.folder = folder
-        self.active = ''
-        self.saved = {}
-        self.problem = ''
-        self.auto = True
+def verify(home):
+    if home.resolve() != home or home.stat().st_uid != os.getuid() or home.stat().st_mode & 0o077:
+        raise ValueError('Unsafe Prism directory')
+    app = home/'Prism.AppImage'
+    if app.is_symlink() or not os.access(app, os.X_OK):
+        raise ValueError('Prism unavailable')
+    with app.open('rb') as f:
+        if hashlib.file_digest(f, 'sha256').hexdigest() != APP_HASH:
+            raise ValueError('Prism checksum')
+    return app
+
+
+def online():
+    return (HOME/'use-prism').is_file()
+
+
+def select(enabled):
+    path = HOME/'use-prism'
+    if enabled:
+        verify(HOME)
+        atomic(path, '1\n')
+    else:
+        path.unlink(missing_ok=True)
+
+
+def prepare(root, home, language):
+    import launch
+    launch.check_worlds(root)
+    game = root/'game'
+    java = root/'runtime/java/current/bin/java'
+    if not os.access(java, os.X_OK) or not (game/'mods').is_dir():
+        raise ValueError('Incomplete installation')
+    base = json.loads((root/'base.json').read_text())
+    instance = home/'instances'/INSTANCE
+    instance.mkdir(parents=True, exist_ok=True, mode=0o700)
+    for link, target in [(instance/'minecraft', game), (home/'bridge.py', root/'accounts.py')]:
+        if not link.is_symlink() and not link.exists():
+            link.symlink_to(target)
+        if not link.is_symlink() or link.readlink() != target:
+            raise ValueError('Unexpected instance path')
+    cfg = home/'prismlauncher.cfg'
+    if not cfg.exists():
+        lang = language.split('_')[0]
+        locale = {'en':'en_US', 'pt':'pt_PT'}.get(lang,lang)
+        atomic(cfg, f"""[General]
+Language={locale}
+LastHostname={socket.gethostname()}
+ApplicationTheme=system
+IconTheme=flat
+JavaPath={java}
+AutomaticJavaDownload=false
+AutomaticJavaSwitch=false
+UserAskedAboutAutomaticJavaDownload=true
+IgnoreJavaWizard=true
+CloseAfterLaunch=false
+QuitAfterGameStop=true
+ShowConsole=false
+""")
+    components = [{'uid':uid, 'version':base[key], 'important':True}
+                  for uid,key in [('net.minecraft','minecraft'),('net.fabricmc.fabric-loader','fabricloader')]]
+    atomic(instance/'mmc-pack.json', json.dumps({'formatVersion':1, 'components':components}, indent=2))
+    args = shlex.split((root/'java.template').read_text())
+    flags = ' '.join(x for x in args if not x.startswith(('-Xmx','-Xms','-Dminecraft.launcher.')))
+    def memory(prefix, default):
+        for arg in args:
+            if arg.startswith(prefix):
+                size = arg[len(prefix):].lower()
+                return int(size[:-1]) * {'g':1024, 'm':1}[size[-1]]
+        return default
+    atomic(instance/'instance.cfg', f"""[General]
+InstanceType=OneSix
+name=Bato Minecraft TEST
+OverrideJavaLocation=true
+JavaPath={java}
+OverrideJavaArgs=true
+JvmArgs={flags}
+OverrideMemory=true
+MinMemAlloc={memory('-Xms',512)}
+MaxMemAlloc={memory('-Xmx',4096)}
+OverrideCommands=true
+WrapperCommand=/usr/bin/env -u LD_LIBRARY_PATH -u LD_PRELOAD /usr/bin/python3 -B -E -s {home}/bridge.py
+OverrideMiscellaneous=true
+CloseAfterLaunch=false
+QuitAfterGameStop=true
+""")
+    return instance
+
+
+def command(manage, language):
+    app = verify(HOME)
+    prepare(ROOT, HOME, language)
+    return [str(app), '--dir', str(HOME)] + ([] if manage else ['--launch', INSTANCE])
+
+
+def pointer(action):
+    subprocess.run(['/usr/bin/batocera-mouse', action], check=False, timeout=4)
+
+
+def navigate(proc, event):
+    from evdev import ecodes as e
+    key = None
+    if event.type == e.EV_KEY and event.value == 1:
+        key = {e.BTN_SOUTH:'Return', e.BTN_EAST:'Escape', e.BTN_TL:'shift+Tab', e.BTN_TR:'Tab',
+               e.BTN_DPAD_UP:'Up', e.BTN_DPAD_DOWN:'Down', e.BTN_DPAD_LEFT:'Left',
+               e.BTN_DPAD_RIGHT:'Right'}.get(event.code)
+    elif event.type == e.EV_ABS and event.value:
+        if event.code == e.ABS_HAT0Y:
+            key = 'Down' if event.value > 0 else 'Up'
+        if event.code == e.ABS_HAT0X:
+            key = 'Right' if event.value > 0 else 'Left'
+    if not key:
+        return
+    try:
+        # Never forward a confirmation to another application.
+        focus = subprocess.check_output(['xdotool','getwindowfocus'], timeout=1).strip().decode()
+        pid = subprocess.check_output(['xdotool','getwindowpid',focus], timeout=1)
+        if int(pid) == proc.pid:
+            subprocess.run(['xdotool','key','--window',focus,key], timeout=1)
+    except (OSError,ValueError,subprocess.SubprocessError):
+        pass
+
+
+def run(manage, language):
+    import hotkey
+    args = command(manage, language)
+    env = os.environ.copy()
+    env.update(HOME=str(HOME), XDG_CONFIG_HOME=str(HOME/'config'), XDG_CACHE_HOME=str(HOME/'cache'),
+               XDG_DATA_HOME=str(HOME/'data'), QT_QPA_PLATFORM='xcb', LANG='en_US.UTF-8')
+    for key in ('LD_PRELOAD','QT_PLUGIN_PATH','QML2_IMPORT_PATH','PYTHONPATH','SDL_JOYSTICK_DEVICE',
+                'JAVA_TOOL_OPTIONS','_JAVA_OPTIONS','JDK_JAVA_OPTIONS'):
+        env.pop(key, None)
+    marker = HOME/'bridge.pid'
+    if (ROOT/'runtime/java/current/bin/java-vm-original').exists():
+        env.update(QT_XCB_GL_INTEGRATION='none', QT_QUICK_BACKEND='software', LIBGL_ALWAYS_SOFTWARE='1')
+    marker.unlink(missing_ok=True)
+    pointer('show')
+    with (HOME/'session.log').open('w') as log:
+        proc = subprocess.Popen(args, cwd=HOME, env=env, stdout=log, stderr=log)
+        def stop(*_):
+            try:
+                pid = int(marker.read_text())
+                if pid > 1 and Path(f'/proc/{pid}/cwd').resolve() == (ROOT/'game').resolve():
+                    os.kill(pid, signal.SIGTERM)
+                    return
+            except (OSError,ValueError):
+                pass
+            if proc.poll() is None:
+                proc.terminate()
+        old = signal.signal(signal.SIGTERM, stop)
         try:
-            if folder == HOME:
-                mounts = [line.split() for line in Path('/proc/mounts').read_text().splitlines()]
-                fs = max((x for x in mounts if folder.resolve().is_relative_to(x[1])),
-                         key=lambda x:len(x[1]))[2]
-                if fs not in ('ext4','btrfs','xfs','f2fs','ext3') or folder.resolve()!=folder:
-                    raise ValueError()
-            folder.mkdir(mode=0o700, parents=True, exist_ok=True)
-            if folder.stat().st_uid != os.getuid() or folder.stat().st_mode & 0o077:
-                raise ValueError()
-            if (folder/'profiles.bin').exists():
-                info = json.loads(self.cipher().decrypt((folder/'profiles.bin').read_bytes()))
-                self.saved = info['profiles']
-                self.auto = info.get('auto', True)
-                self.active = info['active'] if self.auto and info['active'] in self.saved else ''
-        except Exception:
-            self.problem = 'Stockage local indisponible'
+            # Hand controller monitoring to the wrapper once Java starts.
+            if hotkey.wait_chord(proc, marker.exists, navigate) and not marker.exists():
+                stop()
+            return proc.wait()
+        finally:
+            signal.signal(signal.SIGTERM, old)
+            pointer('show')
 
-    def cipher(self):
-        from cryptography.fernet import Fernet
-        key = self.folder/'device.key'
-        if not key.exists() and not (self.folder/'profiles.bin').exists():
-            private_write(key, Fernet.generate_key())
-        return Fernet(key.read_bytes())
 
-    def client(self):
-        try:
-            return str(UUID((self.folder/'client-id.txt').read_text().strip()))
-        except (ValueError, OSError):
-            raise Failure('Application Microsoft non configurée') from None
+def bridge(java, *args):
+    import hotkey
+    import launch
+    expected = ROOT/'runtime/java/current/bin/java'
+    if not expected.samefile(java) or not Path.cwd().samefile(ROOT/'game'):
+        raise ValueError('Unexpected Prism game or Java path')
+    env = os.environ.copy()
+    env.update(SDL_VIDEO_DRIVER=launch.video_driver(ROOT/'game',env),
+               HOME=str(ROOT/'home'), XDG_CONFIG_HOME=str(ROOT/'home/.config'),
+               XDG_CACHE_HOME=str(ROOT/'home/.cache'), XDG_DATA_HOME=str(ROOT/'home/.local/share'))
+    env.pop('SDL_JOYSTICK_DEVICE',None)
+    env.pop('SDL_VIDEODRIVER',None)
+    env.pop('QT_QPA_PLATFORM',None)
+    args = list(args)
+    launch.select_gpu(args)
+    marker = HOME/'bridge.pid'
+    pointer('hide' if any(Path('/dev/input').glob('js*')) else 'show')
+    atomic(marker,str(os.getpid()))
+    try:
+        # Preserve the Prism-to-Java stdin pipe, including its private launch protocol.
+        hotkey.launch(java, args, env)
+    finally:
+        marker.unlink(missing_ok=True)
 
-    def commit(self, active='', add=None, remove='', auto=None):
-        if self.problem:
-            raise Failure(self.problem)
-        saved = self.saved.copy()
-        saved.pop(remove, None)
-        if add:
-            session, refresh = add
-            if not refresh:
-                raise Failure('Connexion refusée')
-            skin = session.skin or saved.get(session.uid, {}).get('skin', '')
-            saved[session.uid] = dict(name=session.name, refresh=refresh, client=session.client, skin=skin)
-        auto = self.auto if auto is None else auto
-        data = json.dumps(dict(profiles=saved, active=active, auto=auto)).encode()
-        try:
-            private_write(self.folder/'profiles.bin', self.cipher().encrypt(data))
-        except Exception:
-            raise Failure('Stockage local indisponible') from None
-        self.saved, self.active, self.auto = saved, active, auto
 
-    def authenticate(self, uid, notify, cancel):
-        if self.problem:
-            raise Failure(self.problem)
-        client = self.client()
-        previous = self.saved.get(uid, {})
-        if uid and previous.get('client') != client:
-            raise Failure('Code expiré')
-        result = login(client, previous.get('refresh'), notify, cancel)
-        if uid and result[0].uid != uid:
-            raise Failure('Connexion refusée')
-        return result
+if __name__ == '__main__':
+    bridge(*sys.argv[1:])

@@ -193,6 +193,9 @@
     "Code expiré": "Sesión caducada. Vuelve a iniciar sesión.",
     "Stockage local indisponible": "Almacenamiento local no disponible",
     "Connexion automatique": "Inicio de sesión automático",
-    "En ligne": "En línea"
+    "En ligne": "En línea",
+    "Gérer les comptes": "Gestionar cuentas",
+    "Connexion Prism": "Inicia sesión con Prism y elige tu cuenta.",
+    "Prism indisponible": "Prism no disponible"
   }
 }

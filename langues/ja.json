@@ -193,6 +193,9 @@
     "Code expiré": "有効期限切れです。再度サインインしてください。",
     "Stockage local indisponible": "ローカルストレージが利用できません",
     "Connexion automatique": "自動サインイン",
-    "En ligne": "オンライン"
+    "En ligne": "オンライン",
+    "Gérer les comptes": "アカウント管理",
+    "Connexion Prism": "初回起動時に Prism でログインしアカウントを選択してください。",
+    "Prism indisponible": "Prism を利用できません"
   }
 }

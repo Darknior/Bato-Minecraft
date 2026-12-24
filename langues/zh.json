@@ -193,6 +193,9 @@
     "Code expiré": "登录已过期，请重新登录。",
     "Stockage local indisponible": "本地存储不可用",
     "Connexion automatique": "自动登录",
-    "En ligne": "在线"
+    "En ligne": "在线",
+    "Gérer les comptes": "管理帐户",
+    "Connexion Prism": "首次启动时登录 Prism 并选择帐户。",
+    "Prism indisponible": "Prism 不可用"
   }
 }

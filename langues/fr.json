@@ -193,6 +193,9 @@
     "Code expiré": "Code expiré",
     "Stockage local indisponible": "Stockage local indisponible",
     "Connexion automatique": "Connexion automatique",
-    "En ligne": "En ligne"
+    "En ligne": "En ligne",
+    "Gérer les comptes": "Gérer les comptes",
+    "Connexion Prism": "À la première utilisation, connectez-vous et choisissez le compte dans Prism.",
+    "Prism indisponible": "Prism indisponible"
   }
 }

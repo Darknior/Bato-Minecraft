@@ -1,26 +1,29 @@
-# Microsoft accounts · TEST only
+# Prism Launcher integration · TEST only
 
-This branch is for Bato Minecraft TEST on Batocera. The stable launcher stays separate. The TEST shell starts the current menu and skips launcher self-updates. Keep the existing module and world configuration. Do not publish this archive as a stable update. The extra Python module changes the bootstrap file list. The public shell installer still targets 0.3.5.
+This branch uses the unmodified upstream [Prism Launcher 12.0.0 Linux x86-64 AppImage](https://github.com/PrismLauncher/PrismLauncher/releases/tag/12.0.0). Bato Minecraft never opens the Prism account database, handles a Microsoft password or requests a copy of Prism's tokens. Prism handles sign-in, license checks and the online Java launch. No separate Microsoft application registration is used here.
 
-## Developer setup
+## Test setup
 
-1. Register a **public client** for Bato Minecraft with Microsoft Entra, allow personal Microsoft accounts and enable [device code sign-in](https://learn.microsoft.com/en-us/entra/identity-platform/v2-oauth2-device-code). Use the app's public Application (client) ID. Never supply a license key, receipt, password, client secret or another launcher's ID.
-2. Check [Mojang's application review requirements](https://help.minecraft.net/hc/en-us/articles/16254801392141-New-Java-Edition-Game-Service-API-Review-or-Application-Process). A successful Microsoft sign-in alone does not grant Minecraft Services access.
-3. On each test device, place the public ID alone in `/userdata/system/configs/bato-minecraft-test/client-id.txt`. The launcher creates this local directory with mode 0700. Python cryptography and qrcode are available on the two test devices. Do not put accounts on shared storage.
-4. In **Microsoft account**, choose **Sign in with Microsoft**. Scan the Microsoft URL, verify the app name and enter only the code on your own screen. B or Escape cancels. Xbox, Java ownership and the Minecraft profile are checked before selection. Select Play to launch using the active profile. A failed refresh never falls back to local play.
-5. Select **Local profile** to keep saved accounts without using them. Turn off automatic sign-in to start locally next time. Remove the active profile to forget it on this device. This does not revoke Microsoft permissions on other devices.
+On each device, install the official AppImage as `/userdata/system/configs/bato-minecraft-test/prism/Prism.AppImage`. Use a private local directory with mode 0700, owned by the Batocera user. The expected SHA-256 is `272c0a3278a8035dd3fcee9dc124783cc27d4c8b9f820684704034b0786b6863`. The launcher verifies it before starting Prism. Keep this directory off the NAS and out of shared backups. The TEST package does not redistribute Prism or Minecraft.
 
-## Data and testing
+From EmulationStation, start **Ports → Bato Minecraft TEST**.
 
-The local profile uses the original nickname and offline UUID. Online profiles use the official UUID. Inventories, positions, advancements and permissions may differ. Never migrate player files automatically. Use a disposable world to test. OAuth refresh tokens are encrypted with Fernet and kept on local storage with the key in a separate owner-only file. An administrator with access to both can still read them. Trust the launcher, mods and NAS before signing in. The game receives a temporary Minecraft token through an in-memory Java argument file. Do not share JVM diagnostics, crash reports or logs.
+1. Choose **Microsoft account → Online · Prism Launcher**, then **Play Minecraft**.
+2. On first launch choose **Add Microsoft account** in Prism. Follow the Microsoft sign-in prompt on your own phone. Only approve a login you started. A licensed Java account is required.
+3. For account changes, use **Manage accounts**. Choose the active account in Prism and close its window to return to the menu. Prism's first-time dialogs may require a mouse and keyboard. D-pad, A/B and shoulder buttons send arrow keys, Enter/Escape and Tab navigation to a focused Prism window.
+4. Choose **Local profile** to return to the original local launch path. Account selection is per device. A different UUID can change inventory, achievements and position. Use a disposable world.
+5. In Minecraft, use **Multiplayer → Add Server** for a compatible Java server. LAN discovery may fail across VM NAT. Two concurrent online clients require distinct accounts. Couchcraft guests still use the integrated server.
 
-- Run `python3 -B -m unittest discover` with packaging, evdev and cryptography installed. Authentication tests use synthetic responses and disposable profiles.
-- Verify login, automatic renewal, cancellation, local switching, account removal and a restart on each device. Confirm that the original local UUID and saves remain unchanged.
-- For LAN, open a disposable world to LAN. Use two distinct licensed profiles for concurrent authenticated players and a reachable network path. The current VM uses NAT, which can prevent multicast discovery. Try direct connection to the host IP and advertised port. Do not change firewall or VM networking without review.
-- For public servers, use Minecraft Java's Multiplayer → Add Server with a trusted, compatible address. The game stores favorites. An authenticated profile does not populate a public directory or override account restrictions. Couchcraft guests still require the integrated server.
+## How it works
 
-## Verification record
+The dedicated Bato-TEST instance uses the installed Minecraft and Fabric Loader versions. Prism resolves its own metadata and may download libraries, assets and the client again. Its minecraft directory is a link to the existing TEST game directory. **Do not remove the instance or edit its files through Prism.** Mods, shaders, packs, graphics settings and test worlds are shared with the local TEST mode. The normal launcher stays separate.
 
-- 49 automated tests passed locally, including offline mock responses for account selection, missing configuration, missing entitlement, cancellation, profile mismatch and encrypted profile storage.
-- The TEST installation on NAS was checked through both the TV and VM with hidden SDL windows. Missing application configuration, simulated QR presentation and cancellation were exercised without accessing any personal account. Both Java runtimes accepted a synthetic credential and a path with spaces. The local menu harness also exercised online selection, switching back to local, reselecting a saved account and removing it.
-- Pending a registered application and account consent, no real sign-in, entitlement, server connection or online gameplay has been verified. This is not a public release.
+The instance uses the bundled Java, heap sizes and JVM options. Its wrapper preserves Prism's Java input stream and delegates controller shortcuts, session reporting and GPU selection to the local launcher. Use the Bato menu for module updates. This is a private prototype, not a drop-in stable update. The public installer remains pinned to 0.3.5.
+
+## Verification
+
+- All 47 automated tests passed. Both devices reached the Microsoft QR prompt through EmulationStation. The TV test used French and simulated controller events.
+- On the TV, switching back to local mode opened the Minecraft 26.3 title screen with CouchcraftOmegaIris, Sodium and Iris. Closing the game returned to EmulationStation.
+- A separate Java 25 smoke test verified wrapper input and access to the TEST files. SDL3 and OpenAL loaded outside the AppImage.
+- The VM graphics driver stalled after the sign-in prompt. Disabling VirtualBox 3D prevented normal EmulationStation startup. Restoring 3D brought it back. The software Qt workaround still needs a full VM retest.
+- Account approval, authenticated launch, physical controller input and multiplayer remain unverified.

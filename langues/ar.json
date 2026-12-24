@@ -193,6 +193,9 @@
     "Code expiré": "انتهت صلاحية الجلسة. سجل الدخول مجددًا.",
     "Stockage local indisponible": "التخزين المحلي غير متاح",
     "Connexion automatique": "تسجيل الدخول التلقائي",
-    "En ligne": "متصل"
+    "En ligne": "متصل",
+    "Gérer les comptes": "إدارة الحسابات",
+    "Connexion Prism": "سجل الدخول إلى Prism واختر حسابك.",
+    "Prism indisponible": "Prism غير متاح"
   }
 }

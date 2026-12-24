@@ -11,7 +11,7 @@ os.chdir(root)
 import updates as up
 import first_run
 import accounts
-from threading import Event, Thread
+from threading import Thread
 from queue import Queue
 
 
@@ -449,6 +449,7 @@ def show(restart, ready):
     previews = {}
     feedback = ''
     page = 'main'
+    online = accounts.online()
     row = 0
     busy = notice = ''
     catalog = {k: [] for k in up.COMP}
@@ -522,51 +523,6 @@ def show(restart, ready):
                 start('check')
             notice = 'Installation terminée · ' + up.COMP[selected][0] + ' ' + current[selected]
 
-    profiles = accounts.Profiles()
-    auth = None
-    challenge = None
-    account_msg = profiles.problem
-    removing = False
-
-    def begin_login(uid, play):
-        nonlocal auth, page, row, challenge, account_msg
-        page, row, challenge, account_msg = 'accounts', 0, None, ''
-        cancel, events = Event(), Queue()
-        auth = cancel, events, play
-
-        def worker():
-            try:
-                result = profiles.authenticate(uid, lambda info: events.put(('code', info)), cancel)
-                events.put(('done', result))
-            except accounts.Failure as exc:
-                events.put(('error', str(exc)))
-            except Exception:
-                events.put(('error', 'Service indisponible'))
-
-        Thread(target=worker, daemon=True).start()
-
-    @lru_cache(maxsize=10)
-    def face(encoded):
-        try:
-            skin = p.image.load(io.BytesIO(base64.b64decode(encoded)))
-            head = skin.subsurface((8, 8, 8, 8)).copy()
-            head.blit(skin, (0, 0), (40, 8, 8, 8))
-            return p.transform.scale(head, (32, 32))
-        except (ValueError, p.error):
-            return None
-
-    def account_rows():
-        if removing:
-            return [('ANNULER', ''), ('Retirer ce compte', profiles.saved[profiles.active]['name'])]
-        result = [('Profil local', 'Actif' if not profiles.active else ''),
-                  ('Connexion Microsoft', 'Licence Java requise')]
-        result.extend((v['name'], 'Actif' if uid == profiles.active else 'Microsoft')
-                      for uid, v in profiles.saved.items())
-        if profiles.active:
-            result.append(('Connexion automatique', 'Oui' if profiles.auto else 'Non'))
-            result.append(('Retirer ce compte', profiles.saved[profiles.active]['name']))
-        return result + [('Retour', '')]
-
     def language_row():
         name = LANGUAGE_NAMES[choice]
         if choice == 'auto':
@@ -574,7 +530,11 @@ def show(restart, ready):
         return ('Langue', name)
 
     def rows():
-        if page == "accounts": return account_rows()
+        if page == 'accounts':
+            return [('Profil local', 'Actif' if not online else ''),
+                    ('En ligne · Prism Launcher', 'Actif' if online else 'Licence Java requise'),
+                    ('Gérer les comptes', 'Prism Launcher'),
+                    ('Retour', '')]
         if page == 'language':
             return [(LANGUAGE_NAMES[key], '') for key in LANGUAGES] + [('Retour', '')]
         if busy == 'install':
@@ -590,13 +550,12 @@ def show(restart, ready):
             return [(title, hint), language_row(),
                     ('Quitter', 'Retour à EmulationStation')]
         if page == 'main':
-            hint = ('En ligne · ' + profiles.saved[profiles.active]['name'] if profiles.active
-                    else 'Solo et multijoueur local  ·  1 à 4 joueurs')
+            hint = 'En ligne · Prism Launcher' if online else 'Solo et multijoueur local  ·  1 à 4 joueurs'
             return [('Lancer Minecraft  ' + current['minecraft'], hint),
                     ('Profils graphiques', 'Comparer cinq rendus et choisir la qualité'),
                     ('Mises à jour', notice or 'Versions, compatibilité et restauration'),
                     language_row(),
-                    ('Compte Microsoft', profiles.saved.get(profiles.active, {}).get('name', 'Profil local')),
+                    ('Compte Microsoft', 'Prism Launcher' if online else 'Profil local'),
                     ('Quitter', 'Retour à EmulationStation')]
         if page == 'graphics':
             return [(v[0], v[-1]) for v in up.PRESETS] + [('Retour', '')]
@@ -645,36 +604,16 @@ def show(restart, ready):
         elif page == 'accounts':
             panel(74, 44, 1132, 575)
             txt(110, 75, 'Compte Microsoft', 31, bold=True, width=900)
-            if auth:
-                if challenge:
-                    url, code, matrix = challenge
-                    txt(110, 180, 'Ouvrez ce lien et saisissez le code', 23, width=610)
-                    txt(110, 240, url, 25, '#a5f2d4', width=630)
-                    txt(110, 300, code, 44, bold=True, width=620)
-                    for j, line in enumerate(matrix):
-                        for i, pixel in enumerate(line):
-                            canvas.fill('black' if pixel else 'white', (785+i*8,145+j*8,8,8))
-                else:
-                    txt(110, 225, 'Connexion en cours…', 28)
-                txt(110, 530, 'B / Esc · ANNULER', 22, '#a5f2d4')
-            else:
-                first = max(0, min(len(data)-7, row-5))
-                for i, (label, note) in enumerate(data[first:first+7], first):
-                    y = 144 + (i-first)*50
-                    sel = i == row
-                    if sel: p.draw.rect(canvas, '#a5f2d4', (103,y,1068,45), border_radius=6)
-                    color = '#0e2931' if sel else '#ffffff'
-                    x = 120
-                    if not removing and 2 <= i < 2+len(profiles.saved):
-                        skin = list(profiles.saved.values())[i-2].get('skin')
-                        image = skin and face(skin)
-                        if image:
-                            canvas.blit(image, (x, y+6))
-                            x += 44
-                    txt(x, y+9, label, 21, color, sel, width=540)
-                    txt(738, y+9, note, 19, color, width=410)
-                txt(110, 516, account_msg or 'Changer de profil peut changer votre inventaire.', 20, '#ffd7a3', width=1050)
-                txt(110, 560, 'Multijoueur → Ajouter un serveur', 19, '#a5f2d4', width=1050)
+            for i, (label, note) in enumerate(data):
+                y = 146 + i*65
+                sel = i == row
+                if sel: p.draw.rect(canvas, '#a5f2d4', (103,y,1068,54), border_radius=6)
+                color = '#0e2931' if sel else '#ffffff'
+                txt(120, y+13, label, 22, color, sel, width=580)
+                txt(738, y+13, note, 19, color, width=410)
+            txt(110, 440, 'Connexion Prism', 20, '#a5f2d4', width=1050)
+            txt(110, 486, feedback or 'Changer de profil peut changer votre inventaire.', 20, '#ffd7a3', width=1050)
+            txt(110, 543, 'Multijoueur → Ajouter un serveur', 19, '#a5f2d4', width=1050)
         elif page == 'language':
             p.draw.rect(canvas, '#102036', (48, 36, 1184, 578), border_radius=18)
             txt(84, 58, 'Langue du menu', 34, bold=True, width=1100)
@@ -744,7 +683,7 @@ def show(restart, ready):
             txt(
                 100, 567, msg[:100] or ('Choisir un composant pour voir ses versions.' if page == 'updates' else
                                         'Choisir une version pour vérifier sa compatibilité.'), 17, '#ffd7a3')
-        if not prepared and not offers and not auth:
+        if not prepared and not offers:
             legend(80, 658, "updown", "/", "key_up", "key_down", "Choisir")
             legend(324, 658, "a", "/", "key_enter", "Valider")
             legend(571, 658, "b", "/", "key_escape", "Annuler et quitter" if busy == "install" else "Retour")
@@ -789,34 +728,6 @@ def show(restart, ready):
     p.event.clear([p.KEYDOWN, p.JOYBUTTONDOWN, p.JOYHATMOTION, p.JOYAXISMOTION])
     while True:
         clock.tick(35)
-        if auth and not auth[1].empty():
-            kind, value = auth[1].get()
-            challenge = None
-            if kind == 'code':
-                if value:
-                    try:
-                        import qrcode
-                        qr = qrcode.QRCode()
-                        qr.add_data(value[0])
-                        matrix = qr.get_matrix()
-                    except ImportError:
-                        matrix = []
-                    challenge = (*value, matrix)
-            else:
-                play = auth[2]
-                auth = None
-                if kind == 'error':
-                    account_msg = value
-                else:
-                    try:
-                        session = value[0]
-                        profiles.commit(session.uid, add=value)
-                        if play:
-                            return lambda: run(session=session)
-                        page, row = 'main', 0
-                    except accounts.Failure as exc:
-                        account_msg = str(exc)
-            draw()
         if busy == 'install' and not up.stop_install.is_set() and not progress.empty():
             while not progress.empty():
                 notice = 'Installation · ' + progress.get()
@@ -883,12 +794,6 @@ def show(restart, ready):
                 ok = e.button in (0, 7)
                 back = e.button == 1
                 move = int(e.button == 12) - int(e.button == 11)
-            if auth:
-                if back:
-                    auth[0].set()
-                    auth, challenge = None, None
-                    draw()
-                continue
             if busy == 'install':
                 if back or e.type == p.QUIT or (row == 1 and ok):
                     up.stop_install.set()
@@ -917,26 +822,17 @@ def show(restart, ready):
                 row = (row + move) % len(rows())
             elif page == 'accounts':
                 try:
-                    account_msg = profiles.problem
-                    if removing:
-                        if not back and row == 1:
-                            profiles.commit(remove=profiles.active)
-                        removing, row = False, 0
-                    elif back or row == len(rows())-1:
+                    if back or row == 3:
                         page, row = 'main', 4
-                    elif row == 1:
-                        begin_login('', False)
-                    elif row == 0:
-                        if profiles.active: profiles.commit()
-                        page, row = 'main', 0
-                    elif row < 2+len(profiles.saved):
-                        begin_login(list(profiles.saved)[row-2], False)
-                    elif row == 2+len(profiles.saved):
-                        profiles.commit(profiles.active, auto=not profiles.auto)
+                    elif row == 2:
+                        accounts.verify(accounts.HOME)
+                        return ('prism', True, detected if choice == 'auto' else choice)
                     else:
-                        removing, row = True, 0
-                except accounts.Failure as exc:
-                    account_msg = str(exc)
+                        accounts.select(row == 1)
+                        online = accounts.online()
+                        page, row = 'main', 0
+                except (OSError, ValueError):
+                    feedback = 'Prism indisponible'
             elif page == 'language':
                 if back or row == len(LANGUAGES):
                     page, row = 'main', 3 if current else 1
@@ -959,14 +855,12 @@ def show(restart, ready):
             elif page == 'main':
                 if back or row == 5: return False
                 if row == 4:
-                    page, row, account_msg = 'accounts', 0, profiles.problem
+                    page, row, feedback = 'accounts', int(online), ''
                     draw()
                     continue
                 if row == 0:
-                    if not profiles.active: return True
-                    begin_login(profiles.active, True)
-                    draw()
-                    continue
+                    if not online: return True
+                    return ('prism', False, detected if choice == 'auto' else choice)
                 feedback = ''
                 page, row = ('graphics' if row == 1 else 'updates'), 0
             elif page == 'graphics':
@@ -1008,14 +902,26 @@ def main(restart, ready):
         pass
     up.recover()
     environment = os.environ.copy()
-    try:
-        mode = show(restart, ready)
-    finally:
-        if 'pygame' in sys.modules: sys.modules['pygame'].quit()
-        os.environ.clear()
-        os.environ.update(environment)
-    if callable(mode): mode()
-    elif mode: run()
+    while True:
+        try:
+            mode = show(restart, ready)
+        finally:
+            if 'pygame' in sys.modules: sys.modules['pygame'].quit()
+            os.environ.clear()
+            os.environ.update(environment)
+        if not isinstance(mode, tuple):
+            if callable(mode): mode()
+            elif mode: run()
+            return
+        _, manage, lang = mode
+        restart = None
+        try:
+            code = accounts.run(manage, lang)
+        except (ValueError, OSError):
+            traceback.print_exc()
+            code = 1
+        if not manage and not code:
+            return
 
 
 if __name__ == '__main__':

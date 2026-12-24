@@ -193,6 +193,9 @@
     "Code expiré": "Sessione scaduta. Accedi di nuovo.",
     "Stockage local indisponible": "Archivio locale non disponibile",
     "Connexion automatique": "Accesso automatico",
-    "En ligne": "Online"
+    "En ligne": "Online",
+    "Gérer les comptes": "Gestisci account",
+    "Connexion Prism": "Accedi con Prism e scegli il tuo account.",
+    "Prism indisponible": "Prism non disponibile"
   }
 }

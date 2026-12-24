@@ -88,7 +88,7 @@ def exit_enabled(path, fallback, directory=Path('/var/run/evmapy')):
     return False
 
 
-def wait_chord(game, stopping=None):
+def wait_chord(game, stopping=None, navigate=None):
     configs=mappings()
     pads={}
     fallback = None
@@ -119,12 +119,14 @@ def wait_chord(game, stopping=None):
                 try:
                     for e in dev.read():
                         _,quit_chord,fps=pads[dev.path]
+                        if navigate and not stopping() and exit_enabled(dev.path, fallback):
+                            navigate(game, e)
                         quit_pressed = quit_chord.feed(e)
                         fps_pressed = fps and fps.feed(e)
                         if (quit_pressed or fps_pressed) and exit_enabled(dev.path, fallback):
                             if quit_pressed:
                                 return True
-                            send_f3(game.pid)
+                            if not navigate: send_f3(game.pid)
                 except BlockingIOError:pass
                 except OSError:pads.pop(dev.path)[0].close()
     finally:
@@ -181,21 +183,6 @@ def report_session(pid):
     print(f'EmulationStation={title!r} launcher={os.getpid()} java={pid}', flush=True)
 
 
-def spawn_java(java, args, env):
-    if '--accessToken' not in args or args[args.index('--accessToken')+1] == '0':
-        return subprocess.Popen([str(java), *args], env=env)
-    # Java expands @files before parsing the main class. Keep credentials off ps and disk.
-    fd = os.memfd_create('minecraft-args')
-    try:
-        with os.fdopen(os.dup(fd), 'w') as stream:
-            for arg in args:
-                stream.write('"' + arg.replace('\\', '\\\\').replace('"', '\\"') + '"\n')
-        os.lseek(fd, 0, os.SEEK_SET)
-        return subprocess.Popen([str(java), f'@/proc/self/fd/{fd}'], env=env, pass_fds=(fd,))
-    finally:
-        os.close(fd)
-
-
 def launch(java,args,env):
     if env.get('SDL_VIDEO_DRIVER', '').startswith('wayland'):
         env['SDL_APP_ID'] = wayland_id()
@@ -205,7 +192,7 @@ def launch(java,args,env):
         nonlocal stopping
         stopping = True
 
-    game = spawn_java(java, args, env)
+    game=subprocess.Popen([str(java),*args],env=env)
     previous = signal.signal(signal.SIGTERM, stop)
     try:
         report_session(game.pid)

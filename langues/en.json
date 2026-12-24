@@ -193,6 +193,9 @@
     "Code expiré": "Sign-in expired. Sign in again.",
     "Stockage local indisponible": "Local account storage unavailable",
     "Connexion automatique": "Automatic sign-in",
-    "En ligne": "Online"
+    "En ligne": "Online",
+    "Gérer les comptes": "Manage accounts",
+    "Connexion Prism": "Sign in with Prism on first launch. Choose your account in Prism.",
+    "Prism indisponible": "Prism unavailable"
   }
 }

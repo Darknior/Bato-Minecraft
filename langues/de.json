@@ -193,6 +193,9 @@
     "Code expiré": "Anmeldung abgelaufen. Erneut anmelden.",
     "Stockage local indisponible": "Lokaler Speicher nicht verfügbar",
     "Connexion automatique": "Automatische Anmeldung",
-    "En ligne": "Online"
+    "En ligne": "Online",
+    "Gérer les comptes": "Konten verwalten",
+    "Connexion Prism": "Bei Prism anmelden und Konto auswählen.",
+    "Prism indisponible": "Prism nicht verfügbar"
   }
 }
