@@ -173,6 +173,26 @@
     "Release": "正式版",
     "conflits": "件の競合",
     "Installation": "インストール",
-    "chunks": "チャンク"
+    "chunks": "チャンク",
+    "Compte Microsoft": "Microsoft アカウント",
+    "Profil local": "ローカルプロフィール",
+    "Actif": "使用中",
+    "Connexion Microsoft": "Microsoft でサインイン",
+    "Licence Java requise": "Java 版のライセンスが必要です",
+    "Retirer ce compte": "このアカウントを削除",
+    "Ouvrez ce lien et saisissez le code": "リンクを開きコードを入力してください",
+    "Connexion en cours…": "サインイン中…",
+    "Changer de profil peut changer votre inventaire.": "プロフィールを切り替えると持ち物が変わる場合があります。",
+    "Multijoueur → Ajouter un serveur": "マルチプレイ → サーバーを追加",
+    "Application Microsoft non configurée": "Microsoft アプリが未設定です",
+    "Accès Minecraft refusé": "Minecraft へのアクセスが拒否されました",
+    "Profil Java introuvable": "Java プロフィールが見つかりません",
+    "Connexion Xbox refusée": "Xbox サインインが拒否されました",
+    "Connexion refusée": "サインインが拒否されました",
+    "Service indisponible": "サービスを利用できません",
+    "Code expiré": "有効期限切れです。再度サインインしてください。",
+    "Stockage local indisponible": "ローカルストレージが利用できません",
+    "Connexion automatique": "自動サインイン",
+    "En ligne": "オンライン"
   }
 }

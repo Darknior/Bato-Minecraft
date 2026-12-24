@@ -173,6 +173,26 @@
     "Release": "正式版",
     "conflits": "项冲突",
     "Installation": "安装",
-    "chunks": "区块"
+    "chunks": "区块",
+    "Compte Microsoft": "Microsoft 帐户",
+    "Profil local": "本地档案",
+    "Actif": "当前使用",
+    "Connexion Microsoft": "使用 Microsoft 登录",
+    "Licence Java requise": "需要 Java 版许可证",
+    "Retirer ce compte": "移除此帐户",
+    "Ouvrez ce lien et saisissez le code": "打开此链接并输入代码",
+    "Connexion en cours…": "正在登录…",
+    "Changer de profil peut changer votre inventaire.": "切换档案可能会改变物品栏。",
+    "Multijoueur → Ajouter un serveur": "多人游戏 → 添加服务器",
+    "Application Microsoft non configurée": "尚未配置 Microsoft 应用",
+    "Accès Minecraft refusé": "Minecraft 访问被拒绝",
+    "Profil Java introuvable": "未找到 Java 档案",
+    "Connexion Xbox refusée": "Xbox 登录被拒绝",
+    "Connexion refusée": "登录被拒绝",
+    "Service indisponible": "服务不可用",
+    "Code expiré": "登录已过期，请重新登录。",
+    "Stockage local indisponible": "本地存储不可用",
+    "Connexion automatique": "自动登录",
+    "En ligne": "在线"
   }
 }

@@ -6,7 +6,7 @@ import sys
 import tempfile
 
 ROOT = Path(__file__).resolve().parent
-FILES = ('menu.py', 'launch.py', 'updates.py', 'first_run.py', 'hotkey.py',
+FILES = ('menu.py', 'accounts.py', 'launch.py', 'updates.py', 'first_run.py', 'hotkey.py',
          'install-lock.json', 'background.png', 'README.md', 'VERSION')
 SHELL = 'Bato Minecraft.sh'
 

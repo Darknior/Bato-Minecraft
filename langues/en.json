@@ -173,6 +173,26 @@
     "Release": "Release",
     "conflits": "conflicts",
     "Installation": "Installation",
-    "chunks": "chunks"
+    "chunks": "chunks",
+    "Compte Microsoft": "Microsoft account",
+    "Profil local": "Local profile",
+    "Actif": "Active",
+    "Connexion Microsoft": "Sign in with Microsoft",
+    "Licence Java requise": "Java Edition license required",
+    "Retirer ce compte": "Remove this account",
+    "Ouvrez ce lien et saisissez le code": "Open this link and enter the code",
+    "Connexion en cours…": "Signing in…",
+    "Changer de profil peut changer votre inventaire.": "Switching profiles may change your inventory.",
+    "Multijoueur → Ajouter un serveur": "Multiplayer → Add Server",
+    "Application Microsoft non configurée": "Microsoft app not configured",
+    "Accès Minecraft refusé": "Minecraft access denied",
+    "Profil Java introuvable": "Java profile not found",
+    "Connexion Xbox refusée": "Xbox sign-in denied",
+    "Connexion refusée": "Sign-in denied",
+    "Service indisponible": "Service unavailable",
+    "Code expiré": "Sign-in expired. Sign in again.",
+    "Stockage local indisponible": "Local account storage unavailable",
+    "Connexion automatique": "Automatic sign-in",
+    "En ligne": "Online"
   }
 }

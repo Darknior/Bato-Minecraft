@@ -173,6 +173,26 @@
     "Release": "مستقر",
     "conflits": "تعارضات",
     "Installation": "التثبيت",
-    "chunks": "مقطع"
+    "chunks": "مقطع",
+    "Compte Microsoft": "حساب Microsoft",
+    "Profil local": "ملف محلي",
+    "Actif": "نشط",
+    "Connexion Microsoft": "تسجيل الدخول باستخدام Microsoft",
+    "Licence Java requise": "يلزم ترخيص إصدار Java",
+    "Retirer ce compte": "إزالة هذا الحساب",
+    "Ouvrez ce lien et saisissez le code": "افتح هذا الرابط وأدخل الرمز",
+    "Connexion en cours…": "جارٍ تسجيل الدخول…",
+    "Changer de profil peut changer votre inventaire.": "قد يؤدي تبديل الملف إلى تغيير المخزون.",
+    "Multijoueur → Ajouter un serveur": "اللعب الجماعي ← إضافة خادم",
+    "Application Microsoft non configurée": "لم يتم إعداد تطبيق Microsoft",
+    "Accès Minecraft refusé": "تم رفض الوصول إلى Minecraft",
+    "Profil Java introuvable": "لم يتم العثور على ملف Java",
+    "Connexion Xbox refusée": "تم رفض تسجيل الدخول إلى Xbox",
+    "Connexion refusée": "تم رفض تسجيل الدخول",
+    "Service indisponible": "الخدمة غير متاحة",
+    "Code expiré": "انتهت صلاحية الجلسة. سجل الدخول مجددًا.",
+    "Stockage local indisponible": "التخزين المحلي غير متاح",
+    "Connexion automatique": "تسجيل الدخول التلقائي",
+    "En ligne": "متصل"
   }
 }

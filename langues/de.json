@@ -173,6 +173,26 @@
     "Release": "Stabil",
     "conflits": "Konflikte",
     "Installation": "Installation",
-    "chunks": "Chunks"
+    "chunks": "Chunks",
+    "Compte Microsoft": "Microsoft-Konto",
+    "Profil local": "Lokales Profil",
+    "Actif": "Aktiv",
+    "Connexion Microsoft": "Bei Microsoft anmelden",
+    "Licence Java requise": "Java Edition-Lizenz erforderlich",
+    "Retirer ce compte": "Dieses Konto entfernen",
+    "Ouvrez ce lien et saisissez le code": "Link öffnen und Code eingeben",
+    "Connexion en cours…": "Anmeldung läuft…",
+    "Changer de profil peut changer votre inventaire.": "Ein Profilwechsel kann das Inventar ändern.",
+    "Multijoueur → Ajouter un serveur": "Mehrspieler → Server hinzufügen",
+    "Application Microsoft non configurée": "Microsoft-App nicht eingerichtet",
+    "Accès Minecraft refusé": "Minecraft-Zugriff verweigert",
+    "Profil Java introuvable": "Java-Profil nicht gefunden",
+    "Connexion Xbox refusée": "Xbox-Anmeldung abgelehnt",
+    "Connexion refusée": "Anmeldung abgelehnt",
+    "Service indisponible": "Dienst nicht verfügbar",
+    "Code expiré": "Anmeldung abgelaufen. Erneut anmelden.",
+    "Stockage local indisponible": "Lokaler Speicher nicht verfügbar",
+    "Connexion automatique": "Automatische Anmeldung",
+    "En ligne": "Online"
   }
 }

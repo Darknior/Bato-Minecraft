@@ -10,7 +10,8 @@ os.chdir(root)
 
 import updates as up
 import first_run
-from threading import Thread
+import accounts
+from threading import Event, Thread
 from queue import Queue
 
 
@@ -401,7 +402,7 @@ def show(restart, ready):
         p.display.flip()
 
     launcher = (root / 'VERSION').read_text().strip()
-    if restart:
+    if restart and not (root / "run-dev").exists():
         messages = Queue()
 
         def refresh():
@@ -521,6 +522,51 @@ def show(restart, ready):
                 start('check')
             notice = 'Installation terminée · ' + up.COMP[selected][0] + ' ' + current[selected]
 
+    profiles = accounts.Profiles()
+    auth = None
+    challenge = None
+    account_msg = profiles.problem
+    removing = False
+
+    def begin_login(uid, play):
+        nonlocal auth, page, row, challenge, account_msg
+        page, row, challenge, account_msg = 'accounts', 0, None, ''
+        cancel, events = Event(), Queue()
+        auth = cancel, events, play
+
+        def worker():
+            try:
+                result = profiles.authenticate(uid, lambda info: events.put(('code', info)), cancel)
+                events.put(('done', result))
+            except accounts.Failure as exc:
+                events.put(('error', str(exc)))
+            except Exception:
+                events.put(('error', 'Service indisponible'))
+
+        Thread(target=worker, daemon=True).start()
+
+    @lru_cache(maxsize=10)
+    def face(encoded):
+        try:
+            skin = p.image.load(io.BytesIO(base64.b64decode(encoded)))
+            head = skin.subsurface((8, 8, 8, 8)).copy()
+            head.blit(skin, (0, 0), (40, 8, 8, 8))
+            return p.transform.scale(head, (32, 32))
+        except (ValueError, p.error):
+            return None
+
+    def account_rows():
+        if removing:
+            return [('ANNULER', ''), ('Retirer ce compte', profiles.saved[profiles.active]['name'])]
+        result = [('Profil local', 'Actif' if not profiles.active else ''),
+                  ('Connexion Microsoft', 'Licence Java requise')]
+        result.extend((v['name'], 'Actif' if uid == profiles.active else 'Microsoft')
+                      for uid, v in profiles.saved.items())
+        if profiles.active:
+            result.append(('Connexion automatique', 'Oui' if profiles.auto else 'Non'))
+            result.append(('Retirer ce compte', profiles.saved[profiles.active]['name']))
+        return result + [('Retour', '')]
+
     def language_row():
         name = LANGUAGE_NAMES[choice]
         if choice == 'auto':
@@ -528,6 +574,7 @@ def show(restart, ready):
         return ('Langue', name)
 
     def rows():
+        if page == "accounts": return account_rows()
         if page == 'language':
             return [(LANGUAGE_NAMES[key], '') for key in LANGUAGES] + [('Retour', '')]
         if busy == 'install':
@@ -543,10 +590,13 @@ def show(restart, ready):
             return [(title, hint), language_row(),
                     ('Quitter', 'Retour à EmulationStation')]
         if page == 'main':
-            return [('Lancer Minecraft  ' + current['minecraft'], 'Solo et multijoueur local  ·  1 à 4 joueurs'),
+            hint = ('En ligne · ' + profiles.saved[profiles.active]['name'] if profiles.active
+                    else 'Solo et multijoueur local  ·  1 à 4 joueurs')
+            return [('Lancer Minecraft  ' + current['minecraft'], hint),
                     ('Profils graphiques', 'Comparer cinq rendus et choisir la qualité'),
                     ('Mises à jour', notice or 'Versions, compatibilité et restauration'),
                     language_row(),
+                    ('Compte Microsoft', profiles.saved.get(profiles.active, {}).get('name', 'Profil local')),
                     ('Quitter', 'Retour à EmulationStation')]
         if page == 'graphics':
             return [(v[0], v[-1]) for v in up.PRESETS] + [('Retour', '')]
@@ -577,11 +627,11 @@ def show(restart, ready):
             txt(80, 38, 'JAVA EDITION    /    BATOCERA    ·    ' + launcher, 19, '#9de6cb', True)
             txt(75, 61, 'Bato Minecraft', 61, bold=True)
             for i, (label, note) in enumerate(data):
-                y = 151 + 86 * i
+                y = 142 + 74 * i if current else 151 + 86 * i
                 sel = row == i
-                p.draw.rect(canvas, '#a5f2d4' if sel else '#1a293f', (78, y, 678, 78), border_radius=9)
-                txt(102, y + 7, label, 26, '#0e2931' if sel else '#ffffff', True, width=630)
-                txt(103, y + 44, (msg if current and i == 2 and msg else note), 17, '#21404a' if sel else '#b5c5d6', width=630)
+                p.draw.rect(canvas, '#a5f2d4' if sel else '#1a293f', (78, y, 678, 68 if current else 78), border_radius=9)
+                txt(102, y + 4, label, 25, '#0e2931' if sel else '#ffffff', True, width=630)
+                txt(103, y + 37, (msg if current and i == 2 and msg else note), 17, '#21404a' if sel else '#b5c5d6', width=630)
             canvas.blit(badge, badge.get_rect(bottomright=(1248, 690)))
             if current is None:
                 txt(80, 450, 'Téléchargement depuis Mojang et les dépôts des composants.', 18, width=690)
@@ -592,6 +642,39 @@ def show(restart, ready):
             else:
                 legend(80, 608, "button_hotkey", "+", "select", "/", "key_f3", "FPS", color="#9de6cb")
                 legend(324, 608, "button_hotkey", "+", "start", "Quitter", color="#9de6cb")
+        elif page == 'accounts':
+            panel(74, 44, 1132, 575)
+            txt(110, 75, 'Compte Microsoft', 31, bold=True, width=900)
+            if auth:
+                if challenge:
+                    url, code, matrix = challenge
+                    txt(110, 180, 'Ouvrez ce lien et saisissez le code', 23, width=610)
+                    txt(110, 240, url, 25, '#a5f2d4', width=630)
+                    txt(110, 300, code, 44, bold=True, width=620)
+                    for j, line in enumerate(matrix):
+                        for i, pixel in enumerate(line):
+                            canvas.fill('black' if pixel else 'white', (785+i*8,145+j*8,8,8))
+                else:
+                    txt(110, 225, 'Connexion en cours…', 28)
+                txt(110, 530, 'B / Esc · ANNULER', 22, '#a5f2d4')
+            else:
+                first = max(0, min(len(data)-7, row-5))
+                for i, (label, note) in enumerate(data[first:first+7], first):
+                    y = 144 + (i-first)*50
+                    sel = i == row
+                    if sel: p.draw.rect(canvas, '#a5f2d4', (103,y,1068,45), border_radius=6)
+                    color = '#0e2931' if sel else '#ffffff'
+                    x = 120
+                    if not removing and 2 <= i < 2+len(profiles.saved):
+                        skin = list(profiles.saved.values())[i-2].get('skin')
+                        image = skin and face(skin)
+                        if image:
+                            canvas.blit(image, (x, y+6))
+                            x += 44
+                    txt(x, y+9, label, 21, color, sel, width=540)
+                    txt(738, y+9, note, 19, color, width=410)
+                txt(110, 516, account_msg or 'Changer de profil peut changer votre inventaire.', 20, '#ffd7a3', width=1050)
+                txt(110, 560, 'Multijoueur → Ajouter un serveur', 19, '#a5f2d4', width=1050)
         elif page == 'language':
             p.draw.rect(canvas, '#102036', (48, 36, 1184, 578), border_radius=18)
             txt(84, 58, 'Langue du menu', 34, bold=True, width=1100)
@@ -661,7 +744,7 @@ def show(restart, ready):
             txt(
                 100, 567, msg[:100] or ('Choisir un composant pour voir ses versions.' if page == 'updates' else
                                         'Choisir une version pour vérifier sa compatibilité.'), 17, '#ffd7a3')
-        if not prepared and not offers:
+        if not prepared and not offers and not auth:
             legend(80, 658, "updown", "/", "key_up", "key_down", "Choisir")
             legend(324, 658, "a", "/", "key_enter", "Valider")
             legend(571, 658, "b", "/", "key_escape", "Annuler et quitter" if busy == "install" else "Retour")
@@ -706,6 +789,34 @@ def show(restart, ready):
     p.event.clear([p.KEYDOWN, p.JOYBUTTONDOWN, p.JOYHATMOTION, p.JOYAXISMOTION])
     while True:
         clock.tick(35)
+        if auth and not auth[1].empty():
+            kind, value = auth[1].get()
+            challenge = None
+            if kind == 'code':
+                if value:
+                    try:
+                        import qrcode
+                        qr = qrcode.QRCode()
+                        qr.add_data(value[0])
+                        matrix = qr.get_matrix()
+                    except ImportError:
+                        matrix = []
+                    challenge = (*value, matrix)
+            else:
+                play = auth[2]
+                auth = None
+                if kind == 'error':
+                    account_msg = value
+                else:
+                    try:
+                        session = value[0]
+                        profiles.commit(session.uid, add=value)
+                        if play:
+                            return lambda: run(session=session)
+                        page, row = 'main', 0
+                    except accounts.Failure as exc:
+                        account_msg = str(exc)
+            draw()
         if busy == 'install' and not up.stop_install.is_set() and not progress.empty():
             while not progress.empty():
                 notice = 'Installation · ' + progress.get()
@@ -772,6 +883,12 @@ def show(restart, ready):
                 ok = e.button in (0, 7)
                 back = e.button == 1
                 move = int(e.button == 12) - int(e.button == 11)
+            if auth:
+                if back:
+                    auth[0].set()
+                    auth, challenge = None, None
+                    draw()
+                continue
             if busy == 'install':
                 if back or e.type == p.QUIT or (row == 1 and ok):
                     up.stop_install.set()
@@ -798,6 +915,28 @@ def show(restart, ready):
             elif move:
                 feedback = ""
                 row = (row + move) % len(rows())
+            elif page == 'accounts':
+                try:
+                    account_msg = profiles.problem
+                    if removing:
+                        if not back and row == 1:
+                            profiles.commit(remove=profiles.active)
+                        removing, row = False, 0
+                    elif back or row == len(rows())-1:
+                        page, row = 'main', 4
+                    elif row == 1:
+                        begin_login('', False)
+                    elif row == 0:
+                        if profiles.active: profiles.commit()
+                        page, row = 'main', 0
+                    elif row < 2+len(profiles.saved):
+                        begin_login(list(profiles.saved)[row-2], False)
+                    elif row == 2+len(profiles.saved):
+                        profiles.commit(profiles.active, auto=not profiles.auto)
+                    else:
+                        removing, row = True, 0
+                except accounts.Failure as exc:
+                    account_msg = str(exc)
             elif page == 'language':
                 if back or row == len(LANGUAGES):
                     page, row = 'main', 3 if current else 1
@@ -818,8 +957,16 @@ def show(restart, ready):
                 start('install')
                 notice = 'Préparation…'
             elif page == 'main':
-                if back or row == 4: return False
-                if row == 0: return True
+                if back or row == 5: return False
+                if row == 4:
+                    page, row, account_msg = 'accounts', 0, profiles.problem
+                    draw()
+                    continue
+                if row == 0:
+                    if not profiles.active: return True
+                    begin_login(profiles.active, True)
+                    draw()
+                    continue
                 feedback = ''
                 page, row = ('graphics' if row == 1 else 'updates'), 0
             elif page == 'graphics':

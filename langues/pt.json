@@ -173,6 +173,26 @@
     "Release": "Estável",
     "conflits": "conflitos",
     "Installation": "Instalação",
-    "chunks": "chunks"
+    "chunks": "chunks",
+    "Compte Microsoft": "Conta Microsoft",
+    "Profil local": "Perfil local",
+    "Actif": "Ativo",
+    "Connexion Microsoft": "Iniciar sessão com a Microsoft",
+    "Licence Java requise": "Licença Java Edition necessária",
+    "Retirer ce compte": "Remover esta conta",
+    "Ouvrez ce lien et saisissez le code": "Abra a ligação e introduza o código",
+    "Connexion en cours…": "A iniciar sessão…",
+    "Changer de profil peut changer votre inventaire.": "Mudar de perfil pode alterar o inventário.",
+    "Multijoueur → Ajouter un serveur": "Multijogador → Adicionar servidor",
+    "Application Microsoft non configurée": "Aplicação Microsoft por configurar",
+    "Accès Minecraft refusé": "Acesso ao Minecraft negado",
+    "Profil Java introuvable": "Perfil Java não encontrado",
+    "Connexion Xbox refusée": "Acesso à Xbox negado",
+    "Connexion refusée": "Início de sessão recusado",
+    "Service indisponible": "Serviço indisponível",
+    "Code expiré": "Sessão expirada. Volte a iniciar sessão.",
+    "Stockage local indisponible": "Armazenamento local indisponível",
+    "Connexion automatique": "Início de sessão automático",
+    "En ligne": "Online"
   }
 }

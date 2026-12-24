@@ -1,4 +1,7 @@
-# Bato Minecraft · Batocera Ports
+# Bato Minecraft · Microsoft accounts TEST
+
+> [!IMPORTANT]
+> Experimental branch. See the [account setup and test plan](docs/accounts-test.md). Download and installation links below refer to the stable launcher.
 
 <p align="center">
   <strong>Tested on <a href="https://github.com/batocera-linux/batocera.linux">Batocera</a> v44 stable (TV) and v45 beta (VirtualBox)</strong><br>
@@ -42,7 +45,7 @@ Bato Minecraft starts one native Java installation for one to four local players
 ## Install from Ports
 
 > [!IMPORTANT]
-> **You need a licensed copy of Minecraft Java Edition.** This unofficial launcher uses a local player profile for couch co-op. It does not sign in to Microsoft or support authenticated online play. The game, accounts and worlds are excluded from this repository and its launcher packages. See the [official Minecraft download page](https://www.minecraft.net/en-us/download) and [Minecraft EULA](https://www.minecraft.net/en-us/eula).
+> **You need a licensed copy of Minecraft Java Edition.** The stable launcher uses a local profile. TEST adds optional Microsoft sign-in and requires its own app registration. The game, accounts and worlds are excluded from this repository and its launcher packages. See the [official Minecraft download page](https://www.minecraft.net/en-us/download) and [Minecraft EULA](https://www.minecraft.net/en-us/eula).
 
 ### Shell installation on Batocera
 
