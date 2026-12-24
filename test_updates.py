@@ -116,6 +116,13 @@ class Updates(unittest.TestCase):
         with patch.object(u, 'fetch', return_value=data):
             return u.prepare(next(u.release_items(repo, release)))
 
+    def test_texture_version_warning(self):
+        pack = self.root / 'game/resourcepacks' / u.texture_name('1.5.2.7')
+        u.atomic(pack, b'pack')
+        issues = u.compatibility('minecraft', '26.4.1')
+        self.assertTrue(any('Default HD' in issue for issue in issues))
+        self.assertFalse(u.compatibility('texture', '1.5.2.7'))
+
     def test_change_and_revert(self):
         ready = self.prepare('iris', mod('iris', '2.0'), 'iris-2.0.jar')
         self.assertFalse(ready[2])

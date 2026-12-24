@@ -1,4 +1,4 @@
-"""One portable installation. Only Darknior release assets can select a target."""
+"""One portable installation. Use pinned sources for launcher, module and texture updates."""
 from pathlib import Path
 import concurrent.futures as futures
 import hashlib, io, json, os, re, shutil, tempfile, time, urllib.request, zipfile
@@ -185,7 +185,7 @@ def installed():
 
 
 def fetch(url, limit, timeout=8):
-    req = urllib.request.Request(url, headers={'User-Agent': 'Bato-Minecraft/0.3.0'})
+    req = urllib.request.Request(url, headers={'User-Agent': 'Bato-Minecraft/0.3.1'})
     with urllib.request.urlopen(req, timeout=timeout) as f:
         require(f.geturl().startswith('https://'), 'Redirection non sécurisée')
         data = f.read(limit + 1)
@@ -325,6 +325,10 @@ def compatibility(k, v, raw=None):
                 if ok != (field == 'depends'):
                     verb = ' requiert ' if field == 'depends' else ' exclut '
                     issues.append(m['id'] + verb + dep + ' ' + str(rule))
+    if k == 'minecraft' and ids.get('texture', '0') != '0' and v != '26.3':
+        issues.append('Default HD ' + ids['texture'] + ' validé sur Minecraft 26.3 uniquement')
+    if k == 'texture' and ids['minecraft'] != '26.3':
+        issues.append('Default HD validé sur Minecraft 26.3 uniquement')
     if k == 'minecraft' and raw:
         loader_path = ROOT / 'shared/loaders' / ids['fabricloader'] / 'loader.json'
         if loader_path.is_file():
@@ -618,3 +622,64 @@ def apply(prepared, force=False):
         meta[k] = v
         changes = {'base.json': json.dumps(meta).encode()}
     return transaction(changes, k, v)
+
+
+def launcher_update(report):
+    import bootstrap
+    version = (ROOT / 'VERSION').read_text().strip()
+    release = json.loads(fetch('https://api.github.com/repos/Darknior/Bato-Minecraft/releases/latest',
+                               2 * MiB, 3))
+    tag = release['tag_name']
+    if (release['draft'] or release['prerelease'] or not re.fullmatch(r'v\d+\.\d+\.\d+', tag)
+            or Version(tag[1:]) <= Version(version)):
+        return False
+    target = tag[1:]
+    name = f'Bato-Minecraft-{target}.zip'
+    asset, = [a for a in release['assets'] if a['name'] == name]
+    url = f'https://github.com/Darknior/Bato-Minecraft/releases/download/{tag}/{name}'
+    require(asset['browser_download_url'] == url, 'Adresse du lanceur inattendue')
+    report(f'Mise à jour de Bato Minecraft   {version} → {target}')
+    data = fetch(url, 16 * MiB, 20)
+    require(asset['digest'] == 'sha256:' + sha(data), 'Empreinte du lanceur invalide')
+    prefix = '.bato-minecraft/'
+    expected = {prefix + f for f in (*bootstrap.FILES, 'bootstrap.py', 'java.template')} | {bootstrap.SHELL}
+    with zipfile.ZipFile(io.BytesIO(data)) as z:
+        require(set(z.namelist()) == expected and len(z.namelist()) == len(expected)
+                and sum(i.file_size for i in z.infolist()) <= 32 * MiB, 'Archive du lanceur incorrecte')
+        require(z.read(prefix + 'bootstrap.py') == (ROOT / 'bootstrap.py').read_bytes(),
+                'Nouvel amorçage requis, installation manuelle')
+        payload = {f: z.read(prefix + f) for f in bootstrap.FILES}
+    require(payload['VERSION'].decode().strip() == target, 'Version du lanceur incohérente')
+    for path, content in payload.items():
+        if path.endswith('.py'):
+            compile(content, path, 'exec')
+    json.loads(payload['install-lock.json'])
+    bootstrap.install(ROOT, payload)
+    return True
+
+
+def latest(items, installed_version):
+    candidates = [i for i in items if not i['preview'] and newer(i['version'], installed_version)]
+    return max(candidates, key=lambda x: Version(x['version']), default=None)
+
+
+def compatible_updates(catalog, current):
+    offers = []
+    for key, items in catalog.items():
+        candidate = latest(items, current[key])
+        if not candidate:
+            continue
+        try:
+            if key == 'texture':
+                issues = compatibility(key, candidate['version'])
+            elif key == 'shader':
+                issues = ['Vérification manuelle']
+            else:
+                _, _, issues = prepare(candidate)
+            candidate['conflicts'] = bool(issues)
+            if not issues:
+                offers.append(candidate)
+        except Exception as error:
+            candidate['unverified'] = True
+            log(f'{key} {error!r}')
+    return offers

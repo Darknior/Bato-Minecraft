@@ -1,6 +1,6 @@
 from pathlib import Path
 import xml.etree.ElementTree as ET
-import os, sys, fcntl, traceback
+import os, sys, traceback
 from launch import root, run
 
 os.chdir(root)
@@ -82,7 +82,7 @@ def display_version(version):
     return 'Non installé' if version == '0' else version[:24]
 
 
-def show():
+def show(restart, ready):
     os.environ.update(SDL_VIDEO_MINIMIZE_ON_FOCUS_LOSS='0', PYGAME_HIDE_SUPPORT_PROMPT='1')
     os.environ.pop('SDL_JOYSTICK_DEVICE', None)
     import pygame as p
@@ -147,6 +147,50 @@ def show():
                 txt(x, y-11, part, 18, color)
                 x += fonts[18, False].size(part)[0] + 8
 
+    def panel(x, y, w, h):
+        shade = p.Surface(canvas.get_size(), p.SRCALPHA)
+        shade.fill((4, 9, 24, 202))
+        canvas.blit(shade, (0, 0))
+        p.draw.rect(canvas, '#20324b', (x, y, w, h), border_radius=14)
+
+    def present():
+        screen.blit(p.transform.scale(canvas, screen.get_size()), (0, 0))
+        p.display.flip()
+
+    launcher = (root / 'VERSION').read_text().strip()
+    if restart:
+        messages = Queue()
+
+        def refresh():
+            try:
+                messages.put(up.launcher_update(messages.put))
+            except Exception:
+                messages.put(False)
+                up.log(traceback.format_exc())
+
+        Thread(target=refresh).start()
+        since = p.time.get_ticks()
+        message = 'Recherche d’une nouvelle version…'
+        while True:
+            if not messages.empty():
+                result = messages.get()
+                if result is True:
+                    p.quit()
+                    return restart
+                if result is False:
+                    break
+                message = result
+                since = -1000
+            if p.time.get_ticks() - since > 350:
+                canvas.blit(bg, (0, 0))
+                panel(195, 260, 890, 190)
+                txt(244, 297, 'Bato Minecraft   ' + launcher, 28, bold=True)
+                txt(244, 366, message, 22, '#a5f2d4')
+                present()
+            p.event.pump()
+            p.time.wait(30)
+
+    offers = []
     profile = up.base() if (root / 'base.json').exists() else None
     current = up.installed() if profile and up.client_ready(profile[0]) else None
     progress = Queue()
@@ -182,9 +226,7 @@ def show():
             try:
                 if task == 'check':
                     result = up.check()
-                    for entry in result[0]['minecraft']:
-                        if up.newer(entry['version'], current['minecraft']):
-                            entry['conflicts'] = bool(up.compatibility('minecraft', entry['version']))
+                    result = (*result, up.compatible_updates(result[0], current))
                 elif task == 'install':
                     first_run.install(progress.put)
                     result = up.installed()
@@ -198,19 +240,21 @@ def show():
         Thread(target=worker, daemon=(task == 'check')).start()
 
     def latest(k):
-        return next((x for x in catalog[k] if not x['preview'] and up.newer(x['version'], current[k])), None)
+        return up.latest(catalog[k], current[k])
 
     def status(k):
         if k == 'texture' and k in failed: return 'Modrinth inaccessible'
         if k in failed: return 'Mojang inaccessible' if k == 'minecraft' else 'GitHub inaccessible'
         if not checked: return 'Non vérifié'
         new = latest(k)
+        if new and new.get('unverified'): return 'Compatibilité inconnue'
         if new: return '→  ' + new['version'] + (' · conflit' if new.get('conflicts') else '')
         if not catalog[k]: return 'Aucune publication'
         return 'Versions disponibles'
 
     def finish():
         nonlocal busy, notice, catalog, failed, checked, page, row, current, prepared, button, issue
+        nonlocal offers
         data, error = results.get()
         task, busy = busy, ''
         if error:
@@ -219,15 +263,19 @@ def show():
             current, notice, row = data, 'Installation terminée', 0
             if not auto_file.exists(): start('check')
         elif task == 'check':
-            catalog, failed = data
+            catalog, failed, compatible = data
+            if page == 'main' and compatible:
+                offers = compatible
+                button = 0
             checked = True
             count = sum(bool(latest(k)) for k in keys)
-            notice = (f'{count} mise(s) à jour disponible(s)'
+            notice = (('1 mise à jour disponible' if count == 1 else f'{count} mises à jour disponibles')
                       if count else 'Aucune nouvelle version publiée' if not failed else 'Vérification incomplète')
             mc = latest('minecraft')
             if mc:
                 notice = f"Minecraft {current['minecraft']} → {mc['version']}"
                 if mc.get('conflicts'): notice += ' · conflits détectés'
+                elif mc.get('unverified'): notice += ' · compatibilité inconnue'
                 if count > 1: notice += f' · +{count-1} autre(s)'
             if failed and count: notice += ' · vérification partielle'
         elif task == 'inspect':
@@ -236,6 +284,9 @@ def show():
         else:
             current = data
             page, row = 'updates', previous_row
+            if selected == 'minecraft':
+                catalog['texture'] = []
+                start('check')
             notice = 'Installation terminée · ' + up.COMP[selected][0] + ' ' + current[selected]
 
     def rows():
@@ -249,7 +300,7 @@ def show():
                     ('Quitter', 'Retour à EmulationStation')]
         if page == 'updates':
             return [('Vérifier maintenant', 'Mojang + GitHub + Modrinth'),
-                    ('Vérification au démarrage', 'Non' if auto_file.exists() else 'Oui')
+                    ('Vérification des modules au démarrage', 'Non' if auto_file.exists() else 'Oui')
                     ] + [(up.COMP[k][0], status(k)) for k in keys] + [('Retour', '')]
         return [(x['version'], ('Copie locale' if 'local' in x else 'Modrinth' if selected == 'texture' else 'Mojang' if x.get('mojang') else 'GitHub · ' +
                                 ('Préversion' if x['preview'] else 'Release')) + '   ' + x['tag'])
@@ -264,7 +315,7 @@ def show():
             'apply': 'Sauvegarde et installation en cours…'
         }.get(busy, notice)
         if page == 'main':
-            txt(80, 82, 'JAVA EDITION    /    BATOCERA', 19, '#9de6cb', True)
+            txt(80, 82, 'JAVA EDITION    /    BATOCERA    ·    ' + launcher, 19, '#9de6cb', True)
             txt(75, 109, 'Bato Minecraft', 61, bold=True)
             for i, (label, note) in enumerate(data):
                 y = 223 + 108 * i
@@ -299,16 +350,13 @@ def show():
             txt(
                 100, 567, msg[:100] or ('Choisir un composant pour voir ses versions.' if page == 'updates' else
                                         'Choisir une version pour vérifier sa compatibilité.'), 17, '#ffd7a3')
-        if not prepared:
+        if not prepared and not offers:
             legend(80, 658, "updown", "/", "key_up", "key_down", "Choisir")
             legend(324, 658, "a", "/", "key_enter", "Valider")
             legend(571, 658, "b", "/", "key_escape", "Retour")
         if prepared:
             item, _, issues = prepared
-            shade = p.Surface(canvas.get_size(), p.SRCALPHA)
-            shade.fill((4, 9, 24, 202))
-            canvas.blit(shade, (0, 0))
-            p.draw.rect(canvas, '#20324b', (150, 157, 980, 405), border_radius=14)
+            panel(150, 157, 980, 405)
             txt(195, 191, up.COMP[selected][0], 28, bold=True)
             txt(195, 249, display_version(current[selected]) + '    →    ' + item['version'], 22, '#a5f2d4')
             txt(195, 302, ('Conflits détectés' if item.get('conflicts') else 'Compatibilité non garantie') if issues else 'Compatible selon les dépendances déclarées',
@@ -324,11 +372,25 @@ def show():
                 x = 195 + n * 448
                 p.draw.rect(canvas, '#a5f2d4' if n == button else '#354e68', (x, 458, 419, 58), border_radius=6)
                 txt(x + 139, 474, label, 18, '#0e2931' if n == button else '#ffffff', True)
-        screen.blit(p.transform.scale(canvas, screen.get_size()), (0, 0))
-        p.display.flip()
+        if offers:
+            h = 185 + len(offers) * 44
+            top = (720 - h) // 2
+            panel(135, top, 1010, h)
+            txt(180, top + 30, 'Mises à jour compatibles', 28, bold=True)
+            for i, item in enumerate(offers):
+                k = item['key']
+                y = top + 90 + 44 * i
+                txt(180, y, up.COMP[k][0], 19, bold=True)
+                txt(485, y, display_version(current[k]) + '   →   ' + item['version'], 18, '#a5f2d4')
+            for n, label in enumerate(('PLUS TARD', 'VOIR LES VERSIONS')):
+                x, y = 180 + n * 470, top + h - 81
+                p.draw.rect(canvas, '#a5f2d4' if n == button else '#354e68', (x, y, 440, 52), border_radius=6)
+                txt(x + 115, y + 14, label, 18, '#0e2931' if n == button else '#ffffff', True)
+        present()
 
     if current and not auto_file.exists(): start('check')
     draw()
+    ready()
     p.time.wait(250)
     p.event.clear([p.KEYDOWN, p.JOYBUTTONDOWN, p.JOYHATMOTION, p.JOYAXISMOTION])
     while True:
@@ -345,7 +407,7 @@ def show():
             ok = back = False
             if busy in ('apply', 'install'): continue
             if e.type == p.QUIT: return False
-            if prepared:
+            if prepared or offers:
                 if e.type == p.KEYDOWN and e.key in (p.K_LEFT, p.K_RIGHT): move = 1
                 elif e.type == p.JOYAXISMOTION and e.axis == 0:
                     horizontal = abs(e.value) > .65
@@ -381,7 +443,14 @@ def show():
                 move = int(e.button == 12) - int(e.button == 11)
             if not (move or ok or back): continue
             if busy == 'inspect': continue
-            if prepared:
+            if offers:
+                if move:
+                    button = 1 - button
+                elif back or ok:
+                    if ok and button:
+                        page, row = 'updates', 2 + keys.index(offers[0]['key'])
+                    offers = []
+            elif prepared:
                 if move and prepared[2]: issue = (issue + move) % len(prepared[2])
                 if back or ok:
                     if ok and button == 1: start('apply', prepared)
@@ -419,13 +488,7 @@ def show():
             draw()
 
 
-def main():
-    lock = open('logs/session.lock', 'a')
-    try:
-        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-    except BlockingIOError:
-        return
-    os.set_inheritable(lock.fileno(), True)
+def main(restart, ready):
     try:
         Path('/proc/self/comm').write_text('Bato Minecraft')
     except OSError:
@@ -433,18 +496,15 @@ def main():
     up.recover()
     environment = os.environ.copy()
     try:
-        mode = show()
+        mode = show(restart, ready)
     finally:
         if 'pygame' in sys.modules: sys.modules['pygame'].quit()
         os.environ.clear()
         os.environ.update(environment)
-    if mode: run()
+    if callable(mode): mode()
+    elif mode: run()
 
 
 if __name__ == '__main__':
-    try:
-        main()
-    except Exception:
-        with open('logs/menu.log', 'a') as f:
-            traceback.print_exc(file=f)
-        raise
+    import bootstrap
+    bootstrap.main()

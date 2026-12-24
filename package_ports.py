@@ -4,7 +4,7 @@ import sys
 import zipfile
 
 ROOT = Path(__file__).resolve().parent
-FILES = ('menu.py', 'launch.py', 'updates.py', 'first_run.py', 'install-lock.json',
+FILES = ('bootstrap.py', 'VERSION', 'menu.py', 'launch.py', 'updates.py', 'first_run.py', 'install-lock.json',
          'hotkey.py', 'java.template', 'background.png', 'README.md')
 
 

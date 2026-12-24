@@ -4,8 +4,8 @@ set -euo pipefail
 
 install_bato_minecraft() (
     local ports=/userdata/roms/ports
-    local url=https://github.com/Darknior/Bato-Minecraft/releases/download/v0.3.0/Bato-Minecraft-0.3.0.zip
-    local sha256=466ba99fe9e4594e92f39252e2c9c68afb1ff24102840b6866c64fc6b0441279
+    local url=https://github.com/Darknior/Bato-Minecraft/releases/download/v0.3.1/Bato-Minecraft-0.3.1.zip
+    local sha256=1b2856b6f04cc4cfa4ce3ccfc4b6393a49da9219a6eb2749b7882b20777043ad
     local dir="$ports/.bato-minecraft" launcher="$ports/Bato Minecraft.sh"
     local path tmp
     [[ -d "$ports" && -w "$ports" && $(uname -m) == x86_64 ]] || {
@@ -34,7 +34,7 @@ if hashlib.sha256(archive.read_bytes()).hexdigest() != sys.argv[2]:
     sys.exit('Launcher checksum mismatch.')
 folder = '.bato-minecraft'
 entries = {'Bato Minecraft.sh'} | {folder + '/' + name for name in (
-    'menu.py', 'launch.py', 'hotkey.py', 'first_run.py', 'updates.py',
+    'bootstrap.py', 'VERSION', 'menu.py', 'launch.py', 'hotkey.py', 'first_run.py', 'updates.py',
     'install-lock.json', 'background.png', 'java.template', 'README.md')}
 with zipfile.ZipFile(archive) as z:
     if set(z.namelist()) != entries or len(z.namelist()) != len(entries):

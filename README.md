@@ -27,13 +27,13 @@ curl -fsSL https://raw.githubusercontent.com/Darknior/Bato-Minecraft/codex/share
 
 ### Manual installation
 
-1. Download [Bato Minecraft 0.3.0](https://github.com/Darknior/Bato-Minecraft/releases/download/v0.3.0/Bato-Minecraft-0.3.0.zip). Extract it into `/userdata/roms/ports/`, including the hidden directory. The two entries are `Bato Minecraft.sh` and `.bato-minecraft/`. Keep both together. Use a writable Linux filesystem with executable files, symbolic links and at least 2 GiB free, plus space for worlds.
+1. Download [Bato Minecraft 0.3.1](https://github.com/Darknior/Bato-Minecraft/releases/download/v0.3.1/Bato-Minecraft-0.3.1.zip). Extract it into `/userdata/roms/ports/`, including the hidden directory. The two entries are `Bato Minecraft.sh` and `.bato-minecraft/`. Keep both together. Use a writable Linux filesystem with executable files, symbolic links and at least 2 GiB free, plus space for worlds.
 2. Make `Bato Minecraft.sh` executable if needed.
 
 ### First launch with either method
 
 Refresh the game lists in EmulationStation, open **Ports → Bato Minecraft** and select **Installer Minecraft Java 26.3**. The first run requires Internet access. Select **Reprendre** to retry after an interruption.
-Wait for **Lancer Minecraft 26.3**, then open a world. At startup the menu checks the selected client, asset index and game libraries before looking for updates. If the client is missing or damaged, choose **Réparer** to fetch the selected version again.
+Wait for **Lancer Minecraft 26.3**, then open a world. After checking the launcher, the menu verifies the selected client, asset index and game libraries before checking modules. If the client is missing or damaged, choose **Réparer** to fetch the selected version again.
 
 The menu selects **release 26.3** from [Mojang's version manifest](https://piston-meta.mojang.com/mc/game/version_manifest_v2.json). It verifies downloads and places the client at `shared/versions/26.3/26.3.jar` alongside its JSON and libraries. It also downloads the matching assets. There is no manual JAR copy. In the official launcher, the equivalent selection is **Java Edition → Installations → New installation → release 26.3**.
 
@@ -59,7 +59,7 @@ New installations use the [terrain reuse patch](tools/sodium/README.md). For an 
 
 The first Iris baseline averaged 5.86 FPS during the fourth join. The two final OpenGL runs measured 34.83 and 42.69 FPS. The biggest change is at join time. Four-player walking averaged 53.16 and 58.31 FPS on OpenGL and 51.66 FPS on Vulkan in the release checks.
 
-[Eleven development steps and two comparison tables](https://github.com/Darknior/CouchcraftOmegaIris/tree/lab-v0.2.0#performance) · [Iris charts and resource tests](https://github.com/Darknior/Iris/tree/lab-v0.2.0/docs/multiview)
+[Twelve stages on OpenGL and Vulkan](https://github.com/Darknior/CouchcraftOmegaIris#performance) · [Iris charts and resource tests](https://github.com/Darknior/Iris/tree/lab-v0.2.0/docs/multiview)
 
 ## Portable folder
 
@@ -82,9 +82,15 @@ For a minimal Ports package, run `python3 package_ports.py` from the source dire
 
 *In this example, CouchcraftOmegaIris and Iris have published builds. Select either row to browse versions, even when the current build is up to date.*
 
-The startup check only lists available releases. Toggle it under **Mises à jour** or use **Vérifier maintenant**. Select a component and a published version, including older builds, or a previous local copy. The menu checks the selected download before asking for confirmation. Declared Fabric requirements and conflicts are checked against the installed versions. A missing compatibility marker or unverified shader requires **Forcer**. This does not bypass identity, integrity or file checks. Declared compatibility cannot guarantee runtime behavior.
+**Launcher first.** Starting with 0.3.1, the Ports entry checks the latest stable [Bato Minecraft release](https://github.com/Darknior/Bato-Minecraft/releases/latest) on every launch. A slow check or download shows a progress dialog. The launcher checks GitHub’s SHA-256, the archive contents and the version before replacing its own files. It restarts once and keeps the previous files in `backups/launcher`. If startup fails before the new menu appears, the entry point restores the previous files. The shell entry, bootstrap, JVM settings, game files, profiles and worlds stay in place. Offline checks leave the current version usable. Older installations need one manual upgrade to 0.3.1.
 
-Minecraft updates use the latest stable release from Mojang and offer the tested 26.3 version for rollback. The menu flags declared mod conflicts before installation. **Annuler** is selected by default. **Forcer** can leave the game unable to start. Other components use releases published by Darknior. Source branches and tags alone cannot be installed. Assets require a SHA-256 digest from GitHub. Include the exact internal version in each name.
+**Modules second.** The startup dialog offers stable updates that pass checks against the current installation. Select **Plus tard** to dismiss it or **Voir les versions** to review them individually. Conflicting and unverified releases remain available for manual review. Toggle automatic module checks under **Mises à jour** or use **Vérifier maintenant**. This setting only affects modules.
+
+**Default HD 512× Demo.** The launcher filters Modrinth releases by the installed Minecraft version. We validated 1.5.2.7 with Minecraft 26.3. Switching to another Minecraft version with the pack installed raises a compatibility warning.
+
+Select a component and a published version, including older builds, or a previous local copy. The menu checks the selected download before asking for confirmation. Declared Fabric requirements and conflicts are checked against the installed versions. A missing compatibility marker or unverified shader requires **Forcer**. This does not bypass identity, integrity or file checks. Declared compatibility cannot guarantee runtime behavior.
+
+Minecraft updates use the latest stable release from Mojang and offer the tested 26.3 version for rollback. The menu flags declared mod conflicts before installation. **Annuler** is selected by default. **Forcer** can leave the game unable to start. Mod and loader updates use releases published by Darknior. Source branches and tags alone cannot be installed. Assets require a SHA-256 digest from GitHub. Include the exact internal version in each name.
 
 | Repository | Release asset |
 | --- | --- |
@@ -96,7 +102,7 @@ Minecraft updates use the latest stable release from Mojang and offer the tested
 
 Only distribute assets with permission. Minecraft binaries, libraries and assets come from Mojang after checking the selected metadata against its official manifest. Java is checked separately and remains locally managed. Changing Minecraft creates a local world backup. Restoring a game version does not downgrade worlds. Restore an appropriate copy separately before opening a newer save in an older game.
 
-Each successful switch keeps the previous component under backups/updates. The transaction journal recovers interrupted writes on startup. The launcher never installs releases automatically.
+Each successful switch keeps the previous component under backups/updates. The transaction journal recovers interrupted writes on startup. Game and module changes always require confirmation.
 
 ## Development
 
