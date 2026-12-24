@@ -1,5 +1,6 @@
 """Build the portable launcher from a strict list, even after playing locally."""
 from pathlib import Path
+import base64
 import sys
 import zipfile
 
@@ -18,7 +19,13 @@ def package(destination):
             entry = zipfile.ZipInfo('.bato-minecraft/' + name)
             entry.create_system = 3
             entry.external_attr = 0o100644 << 16
-            archive.writestr(entry, (ROOT / name).read_bytes(), zipfile.ZIP_DEFLATED)
+            data = (ROOT / name).read_bytes()
+            if name == 'menu.py':
+                # Older launchers accept only the original file list.
+                shots = tuple(base64.b64encode((ROOT / 'previews' / f'{i}.jpg').read_bytes())
+                              for i in range(1, 6))
+                data = data.replace(b'PREVIEWS = ()', b'PREVIEWS = ' + repr(shots).encode(), 1)
+            archive.writestr(entry, data, zipfile.ZIP_DEFLATED)
 
 
 if __name__ == '__main__':

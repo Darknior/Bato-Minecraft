@@ -452,6 +452,68 @@ def recover():
         log('Opération interrompue annulée')
 
 
+# Name, render distance, simulation distance, HD textures, shaders, description.
+PRESETS = (
+    ('Essentiel', 12, 12, False, False, 'Le rendu classique pour les petits PC et les VM.'),
+    ('Horizon', 16, 12, False, False, 'Plus de paysage, avec les textures d’origine.'),
+    ('Détails HD', 20, 12, True, False, 'Des blocs plus fins, sans le coût des shaders.'),
+    ('Lumière', 24, 16, False, True, 'Reflets et ombres avec les textures d’origine.'),
+    ('Ultra', 32, 32, True, True, 'Longue distance, textures HD et éclairage avancé.'),
+)
+
+
+def edited(path, sep, values):
+    lines = path.read_text().splitlines() if path.exists() else []
+    remaining = dict(values)
+    for i, line in enumerate(lines):
+        key = line.partition(sep)[0].strip()
+        if key in values:
+            lines[i] = key + sep + values[key]
+            remaining.pop(key, None)
+    lines.extend(key + sep + value for key, value in remaining.items())
+    return ('\n'.join(lines) + '\n').encode()
+
+
+def graphics_changes(index):
+    _, view, sim, hd, light, _ = PRESETS[index]
+    packs = ['vanilla']
+    if hd:
+        version = texture_version()
+        require(version != '0', 'Installez Default HD depuis Mises à jour.')
+        packs.append('file/' + texture_name(version))
+    settings = dict(renderDistance=str(view), simulationDistance=str(sim),
+                    entityDistanceScaling='1.25' if index == 4 else '1.0',
+                    resourcePacks=json.dumps(packs, separators=(',', ':')),
+                    ao='true', biomeBlendRadius='2', entityShadows='true', mipmapLevels='4',
+                    textureFiltering='2' if index == 4 else '0', maxAnisotropyBit='2',
+                    particles='0', renderClouds='"true"')
+    iris = dict(enableShaders='true' if light else 'false')
+    if light:
+        cave = ROOT / 'game/shaderpacks/Cave-TEST.zip'
+        if index == 4 and cave.is_file() and (ROOT / 'game/mods/cave-preview.jar').is_file():
+            iris['shaderPack'] = cave.name
+        else:
+            pack = next((ROOT / 'game/shaderpacks').glob('ComplementaryUnbound_r*.zip'), None)
+            require(pack is not None, 'Installez Complementary Unbound.')
+            iris['shaderPack'] = pack.name
+    return {path: edited(safe(path), sep, values) for path, sep, values in (
+        ('game/options.txt', ':', settings), ('game/config/iris.properties', '=', iris))}
+
+
+def apply_graphics(index):
+    require(not JOURNAL.exists(), 'Restauration nécessaire')
+    changes = graphics_changes(index)
+    before = snapshot(changes)
+    atomic(JOURNAL, json.dumps(dict(before=before, prior=read(LAST) if LAST.exists() else None)).encode())
+    try:
+        write_changes(changes)
+        require(all(safe(k).read_bytes() == v for k, v in changes.items()), 'Échec de vérification')
+        JOURNAL.unlink()
+    except Exception:
+        recover()
+        raise
+
+
 def history(k):
     if not STORE.exists(): return []
     entries = []

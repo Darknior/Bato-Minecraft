@@ -27,7 +27,7 @@ curl -fsSL https://raw.githubusercontent.com/Darknior/Bato-Minecraft/codex/share
 
 ### Manual installation
 
-1. Download [Bato Minecraft 0.3.2](https://github.com/Darknior/Bato-Minecraft/releases/download/v0.3.2/Bato-Minecraft-0.3.2.zip). Extract it into `/userdata/roms/ports/`, including the hidden directory. The two entries are `Bato Minecraft.sh` and `.bato-minecraft/`. Keep both together. Use a writable Linux filesystem with executable files, symbolic links and at least 2 GiB free, plus space for worlds.
+1. Download [Bato Minecraft 0.3.3](https://github.com/Darknior/Bato-Minecraft/releases/download/v0.3.3/Bato-Minecraft-0.3.3.zip). Extract it into `/userdata/roms/ports/`, including the hidden directory. The two entries are `Bato Minecraft.sh` and `.bato-minecraft/`. Keep both together. Use a writable Linux filesystem with executable files, symbolic links and at least 2 GiB free, plus space for worlds.
 2. Make `Bato Minecraft.sh` executable if needed.
 
 ### First launch with either method
@@ -58,6 +58,26 @@ New installations use the [terrain reuse patch](tools/sodium/README.md). For an 
 A fresh installation starts in full screen with Minecraft’s built-in textures and shaders off. Minecraft chooses its normal render and simulation distances. The 12 chunks shown below are from our test VM. The launcher does not impose a distance or a frame limit. Existing settings survive launcher updates.
 
 Both optional packs are downloaded and verified during installation. On a small PC or a virtual machine, try the default look first. Enable one pack at a time so you can check its effect on performance.
+
+### Compare five graphics profiles
+
+Open **Profils graphiques** before launching Minecraft. Moving through the list previews the same solo landscape on the TV. Press **A** or **Enter** to save a profile for the next launch. **B** or **Escape** goes back. Browsing alone changes nothing.
+
+| Profile | Render / simulation (chunks) | Textures | Shaders |
+| --- | --- | --- | --- |
+| Essentiel | 12 / 12 | Minecraft | Off |
+| Horizon | 16 / 12 | Minecraft | Off |
+| Détails HD | 20 / 12 | Default HD 512× | Off |
+| Lumière | 24 / 16 | Minecraft | Complementary Unbound |
+| Ultra | 32 / 32 | Default HD 512× | Complementary Unbound |
+
+![Graphics profile comparison with the solo landscape and lighting enabled](docs/interface/graphics.png)
+
+Essentiel reproduces the distances observed in our VM. Try Horizon for longer views, Détails HD for sharper blocks, or Lumière for shadows and reflections. Ultra uses our TV distances and increases entity distance to 125%. On the test TV it uses the local cave shader variant when the companion mod is present. A standard installation uses the installed Complementary Unbound pack.
+
+Applying a profile replaces the active texture selection and resets common visual effects. It leaves the graphics backend, screen mode, frame limit, FOV, controls and worlds alone. The launcher backs up the previous options and Iris settings under `backups/updates/` before writing either file. These settings are local to the installation even when worlds live on a shared drive.
+
+### Activate a pack manually
 
 1. **HD textures** — Open **Options → Resource Packs**. Hover over **Default HD 512× Demo** and click the arrow to move it from **Available** to **Selected**. Choose **Done**. Move it back to restore the original textures.
 

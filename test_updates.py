@@ -116,6 +116,39 @@ class Updates(unittest.TestCase):
         with patch.object(u, 'fetch', return_value=data):
             return u.prepare(next(u.release_items(repo, release)))
 
+    def test_graphics_profiles(self):
+        opts = self.root / 'game/options.txt'
+        iris = self.root / 'game/config/iris.properties'
+        opts.write_text('fov:0.7\npreferredGraphicsBackend:"opengl"\nrenderDistance:9\n')
+        u.atomic(self.root / 'game/resourcepacks' / u.texture_name('1.5.2.7'), b'pack')
+        for index, (_, view, sim, hd, light, _) in enumerate(u.PRESETS):
+            u.apply_graphics(index)
+            text = opts.read_text()
+            self.assertEqual(text.count('renderDistance:'), 1)
+            self.assertIn(f'renderDistance:{view}\n', text)
+            self.assertIn(f'simulationDistance:{sim}\n', text)
+            self.assertEqual('Default HD' in text, hd)
+            self.assertIn('enableShaders=' + str(light).lower(), iris.read_text())
+            self.assertIn('fov:0.7\npreferredGraphicsBackend:"opengl"', text)
+            self.assertFalse(u.JOURNAL.exists())
+        self.assertEqual((self.root / 'worlds/original/level.dat').read_bytes(), b'original')
+
+    def test_graphics_missing_pack_and_rollback(self):
+        opts = self.root / 'game/options.txt'
+        opts.write_text('renderDistance:9\n')
+        with self.assertRaises(ValueError):
+            u.apply_graphics(4)
+        write = u.write_changes
+        def fail_once(changes):
+            if opts.read_text() == 'renderDistance:9\n':
+                opts.write_text('partial')
+                raise OSError()
+            write(changes)
+        with patch.object(u, 'write_changes', fail_once), self.assertRaises(OSError):
+            u.apply_graphics(0)
+        self.assertEqual(opts.read_text(), 'renderDistance:9\n')
+        self.assertFalse(u.JOURNAL.exists())
+
     def test_texture_version_warning(self):
         pack = self.root / 'game/resourcepacks' / u.texture_name('1.5.2.7')
         u.atomic(pack, b'pack')

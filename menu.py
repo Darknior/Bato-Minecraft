@@ -1,6 +1,8 @@
 from pathlib import Path
 import xml.etree.ElementTree as ET
 import os, sys, traceback
+import base64, io
+
 from launch import root, run
 
 os.chdir(root)
@@ -11,6 +13,7 @@ from threading import Thread
 from queue import Queue
 
 
+PREVIEWS = ()
 ES = Path("/usr/share/emulationstation/resources/help")
 SETTINGS = Path("/userdata/system/configs/emulationstation/es_settings.cfg")
 ROOTS = (Path("/userdata/themes"), Path("/usr/share/emulationstation/themes"))
@@ -231,6 +234,8 @@ def show(restart, ready):
     for j in range(p.joystick.get_count()):
         pad = p.joystick.Joystick(j)
         pads[pad.get_instance_id()] = pad
+    previews = {}
+    feedback = ''
     page = 'main'
     row = 0
     busy = notice = ''
@@ -320,8 +325,11 @@ def show(restart, ready):
                     ('Quitter', 'Retour à EmulationStation')]
         if page == 'main':
             return [('Lancer Minecraft  ' + current['minecraft'], 'Solo et multijoueur local  ·  1 à 4 joueurs'),
+                    ('Profils graphiques', 'Comparer cinq rendus et choisir la qualité'),
                     ('Mises à jour', notice or 'Versions, compatibilité et restauration'),
                     ('Quitter', 'Retour à EmulationStation')]
+        if page == 'graphics':
+            return [(v[0], v[-1]) for v in up.PRESETS] + [('Retour', '')]
         if page == 'updates':
             return [('Vérifier maintenant', 'Mojang + GitHub + Modrinth'),
                     ('Vérifier les modules au démarrage', 'Non' if auto_file.exists() else 'Oui')
@@ -342,11 +350,11 @@ def show(restart, ready):
             txt(80, 82, 'JAVA EDITION    /    BATOCERA    ·    ' + launcher, 19, '#9de6cb', True)
             txt(75, 109, 'Bato Minecraft', 61, bold=True)
             for i, (label, note) in enumerate(data):
-                y = 223 + 108 * i
+                y = 194 + 98 * i if current else 223 + 108 * i
                 sel = row == i
                 p.draw.rect(canvas, '#a5f2d4' if sel else '#1a293f', (78, y, 678, 91), border_radius=9)
                 txt(102, y + 13, label, 27, '#0e2931' if sel else '#ffffff', True)
-                txt(103, y + 53, (msg if current and i == 1 and msg else note)[:60], 17, '#21404a' if sel else '#b5c5d6')
+                txt(103, y + 53, (msg if current and i == 2 and msg else note)[:60], 17, '#21404a' if sel else '#b5c5d6')
             if current is None:
                 txt(80, 450, 'Téléchargement depuis Mojang et les dépôts des composants.', 18)
                 txt(80, 482, 'Utilisez votre licence Minecraft Java · minecraft.net/eula', 18)
@@ -355,6 +363,37 @@ def show(restart, ready):
             else:
                 legend(80, 608, "button_hotkey", "+", "select", "/", "key_f3", "FPS", color="#9de6cb")
                 legend(324, 608, "button_hotkey", "+", "start", "Quitter", color="#9de6cb")
+        elif page == 'graphics':
+            p.draw.rect(canvas, '#102036', (34, 36, 1212, 585), border_radius=18)
+            txt(68, 61, 'Profils graphiques', 35, bold=True)
+            txt(543, 79, 'APERÇU EN JEU     /     SOLO', 15, '#9de6cb', True)
+            for i, (label, _) in enumerate(data):
+                y = 128 + i * 75
+                sel = row == i
+                p.draw.rect(canvas, '#a5f2d4' if sel else '#1c3049', (66, y, 440, 63), border_radius=9)
+                txt(88, y + 15, label, 23, '#102036' if sel else '#ffffff', True)
+                if i < len(up.PRESETS):
+                    txt(358, y + 20, str(up.PRESETS[i][1]) + ' chunks', 16, '#204438' if sel else '#adbed4')
+            if row < len(up.PRESETS):
+                _, view, sim, hd, light, desc = up.PRESETS[row]
+                if row not in previews:
+                    try:
+                        source = (io.BytesIO(base64.b64decode(PREVIEWS[row])) if PREVIEWS
+                                  else str(root / 'previews' / f'{row + 1}.jpg'))
+                        previews[row] = p.transform.smoothscale(p.image.load(source).convert(), (672, 378))
+                    except (OSError, p.error):
+                        previews[row] = None
+                if previews[row]:
+                    canvas.blit(previews[row], (542, 128))
+                else:
+                    txt(756, 300, 'Aperçu indisponible', 22)
+                txt(543, 520, desc, 20, bold=True)
+                style = 'Default HD 512×' if hd else 'Textures d’origine'
+                light_label = 'Shaders activés' if light else 'Sans shaders'
+                txt(543, 558, f'{style}   ·   {light_label}   ·   Simulation {sim} chunks', 18, '#9de6cb')
+                txt(68, 583, feedback or 'Valider pour appliquer au prochain lancement.', 16, '#ffd7a3')
+            else:
+                txt(545, 300, 'Revenir au menu principal', 24, bold=True)
         else:
             p.draw.rect(canvas, '#152539', (64, 38, 1152, 582), border_radius=12)
             title = 'Mises à jour' if page == 'updates' else up.COMP[selected][0]
@@ -491,17 +530,28 @@ def show(restart, ready):
                     if ok and button == 1: start('apply', prepared)
                     prepared = None
             elif move:
+                feedback = ""
                 row = (row + move) % len(rows())
             elif current is None:
                 if back or row == 1: return False
                 start('install')
                 notice = 'Préparation…'
             elif page == 'main':
-                if back or row == 2: return False
+                if back or row == 3: return False
                 if row == 0: return True
-                page, row = 'updates', 0
+                feedback = ''
+                page, row = ('graphics' if row == 1 else 'updates'), 0
+            elif page == 'graphics':
+                if back or row == len(up.PRESETS):
+                    page, row = 'main', 1
+                else:
+                    try:
+                        up.apply_graphics(row)
+                        feedback = 'Profil appliqué  ·  ' + up.PRESETS[row][0]
+                    except (OSError, ValueError, RuntimeError) as err:
+                        feedback = str(err)[:48]
             elif back or row == len(rows()) - 1:
-                if page == 'updates': page, row = 'main', 1
+                if page == 'updates': page, row = 'main', 2
                 else: page, row = 'updates', previous_row
             elif page == 'updates':
                 if row == 0: start('check')
