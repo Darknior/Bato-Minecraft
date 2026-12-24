@@ -1,6 +1,7 @@
 """Build the portable launcher from a strict list, even after playing locally."""
 from pathlib import Path
 import base64
+import re
 import sys
 import zipfile
 
@@ -22,6 +23,10 @@ def package(destination):
             data = (ROOT / name).read_bytes()
             if name == 'menu.py':
                 # Older launchers accept only the original file list.
+                languages = {f.stem: f.read_bytes() for f in sorted((ROOT / 'langues').glob('*.json'))
+                             if re.fullmatch(r'[a-z]{2,3}(?:_[A-Za-z0-9]{2,4})*', f.stem)}
+                data = data.replace(b'BUNDLED_LANGUAGES = {}',
+                                    b'BUNDLED_LANGUAGES = ' + repr(languages).encode(), 1)
                 shots = tuple(base64.b64encode((ROOT / 'previews' / f'{i}.jpg').read_bytes())
                               for i in range(1, 6))
                 data = data.replace(b'PREVIEWS = ()', b'PREVIEWS = ' + repr(shots).encode(), 1)

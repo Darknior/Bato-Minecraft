@@ -27,7 +27,7 @@ curl -fsSL https://raw.githubusercontent.com/Darknior/Bato-Minecraft/codex/share
 
 ### Manual installation
 
-1. Download [Bato Minecraft 0.3.4](https://github.com/Darknior/Bato-Minecraft/releases/download/v0.3.4/Bato-Minecraft-0.3.4.zip). Extract it into `/userdata/roms/ports/`, including the hidden directory. The two entries are `Bato Minecraft.sh` and `.bato-minecraft/`. Keep both together. Use a writable Linux filesystem with executable files, symbolic links and at least 2 GiB free, plus space for worlds.
+1. Download [Bato Minecraft 0.3.5](https://github.com/Darknior/Bato-Minecraft/releases/download/v0.3.5/Bato-Minecraft-0.3.5.zip). Extract it into `/userdata/roms/ports/`, including the hidden directory. The two entries are `Bato Minecraft.sh` and `.bato-minecraft/`. Keep both together. Use a writable Linux filesystem with executable files, symbolic links and at least 2 GiB free, plus space for worlds.
 2. Make `Bato Minecraft.sh` executable if needed.
 
 ### First launch with either method
@@ -39,7 +39,13 @@ The menu selects **release 26.3** from [Mojang's version manifest](https://pisto
 
 ### Menu language
 
-Select **Language** directly below **Updates**, or use it on the installation screen. **Auto** reads EmulationStation’s language at startup. French locales use French and all others use English, including when no language is configured. Select **English** or **Français** to override it immediately. This preference stays in `language.txt` next to the launcher, independent of Minecraft’s language and shared worlds.
+Select **Language** below **Updates**, or use it before installing Minecraft. **Auto** reads EmulationStation’s language at startup. The launcher tries the exact locale first, then its base language and finally English. Choose a language to switch immediately. The choice is saved in `language.txt` alongside the launcher and does not change Minecraft or your worlds.
+
+[![The launcher home screen in all nine languages](docs/interface/languages-overview.jpg)](docs/interface/README.md)
+
+[Explore the four menu screens in each language](docs/interface/README.md) · [See the language picker](docs/interface/languages.png)
+
+The launcher includes Arabic, English, French, German, Italian, Japanese, Portuguese, Simplified Chinese and Spanish. To correct a translation or add a language, [edit a JSON file in langues](langues/README.md). No Python changes are required.
 
 ### What gets installed
 
@@ -75,7 +81,9 @@ Open **Graphics presets** before launching Minecraft. Moving through the list pr
 | Lighting | 24 / 16 | Minecraft | Complementary Unbound |
 | Ultra | 32 / 32 | Default HD 512× | Complementary Unbound |
 
-![Graphics profile comparison with the solo landscape and lighting enabled](docs/interface/graphics.png)
+[![Home screen and five graphics presets from the same viewpoint](docs/interface/profiles.jpg)](docs/interface/profiles.jpg)
+
+[Compare the full-size landscape captures](docs/interface/README.md#five-graphics-presets)
 
 Essential reproduces the distances observed in our VM. Try Horizon for longer views, HD detail for sharper blocks, or Lighting for shadows and reflections. Ultra uses our TV distances and increases entity distance to 125%. On the test TV it uses the local cave shader variant when the companion mod is present. A standard installation uses the installed Complementary Unbound pack.
 

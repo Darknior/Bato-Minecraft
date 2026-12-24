@@ -1,6 +1,7 @@
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
+import json
 
 import menu
 
@@ -13,10 +14,42 @@ class Language(unittest.TestCase):
             self.assertEqual(menu.es_language(config, settings), 'en')
             settings.write_text('<config><string name="Language" value="fr_FR"/></config>')
             self.assertEqual(menu.es_language(config, settings), 'fr')
-            for code in ('fr', 'fr_CA', 'fr-FR', 'FR_BE.UTF-8', 'en_US', 'es_ES', 'french'):
+            for code, expected in {
+                'fr': 'fr', 'fr_CA': 'fr', 'fr-FR': 'fr', 'FR_BE.UTF-8': 'fr', 'en_US': 'en',
+                'es_ES': 'es', 'es_MX': 'es', 'pt_BR': 'pt', 'pt_PT': 'pt', 'de_AT': 'de',
+                'ja_JP': 'ja', 'zh_CN': 'zh', 'it_IT': 'it', 'ar_EG': 'ar', 'french': 'en',
+            }.items():
                 config.write_text('#system.language=fr_FR\nsystem.language=' + code)
-                self.assertEqual(menu.es_language(config, settings), 'fr' if code in
-                                 ('fr', 'fr_CA', 'fr-FR', 'FR_BE.UTF-8') else 'en')
+                self.assertEqual(menu.es_language(config, settings), expected)
+        self.assertEqual(menu.resolve_locale('pt-BR.UTF-8', {'pt', 'pt_BR'}), 'pt_BR')
+
+    def test_new_language_and_update(self):
+        with TemporaryDirectory() as d:
+            folder = Path(d)
+            raw = json.dumps(dict(name='Example', messages={'Retour':'Original'})).encode()
+            menu.load_languages(folder, {'xx': raw, 'yy': raw})
+            changed = raw.replace(b'Original', b'Edited')
+            (folder/'xx.json').write_bytes(changed)
+            (folder/'nl.json').write_text('{"name":"Nederlands","messages":{"Retour":"Terug"}}')
+            (folder/'bad.json').write_text('{')
+            newer = raw.replace(b'Original', b'Updated')
+            names, strings = menu.load_languages(folder, {'xx':newer, 'yy':newer})
+            self.assertNotIn('bad', names)
+            self.assertEqual(strings['xx']['Retour'], 'Edited')
+            self.assertEqual(strings['yy']['Retour'], 'Updated')
+            self.assertEqual(strings['nl']['Retour'], 'Terug')
+            self.assertEqual(menu.resolve_locale('nl_NL', strings), 'nl')
+
+    def test_bundled_languages(self):
+        self.assertTrue(set('en fr es it de pt ar zh ja'.split()) <= set(menu.MESSAGES))
+        for code in 'en fr es it de pt ar zh ja'.split():
+            messages = menu.MESSAGES[code]
+            self.assertEqual(set(messages), set(menu.MESSAGES['en']), code)
+            self.assertTrue(all(v.strip() for v in messages.values()))
+        self.assertEqual(menu.translate('Lancer Minecraft  26.3', 'ja'), 'Minecraft を起動  26.3')
+        self.assertEqual(menu.translate('2 mises à jour compatibles · 2 conflits', 'es'),
+                         '2 actualizaciones compatibles · 2 conflictos')
+        self.assertEqual(menu.translate('Quitter', 'unknown'), 'Quit')
 
     def test_preference(self):
         with TemporaryDirectory() as d:
