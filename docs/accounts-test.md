@@ -1,6 +1,6 @@
 # Prism Launcher integration · TEST only
 
-This branch uses the unmodified upstream [Prism Launcher 12.0.0 Linux x86-64 AppImage](https://github.com/PrismLauncher/PrismLauncher/releases/tag/12.0.0). Bato Minecraft never opens the Prism account database, handles a Microsoft password or requests a copy of Prism's tokens. Prism handles sign-in, license checks and the online Java launch. No separate Microsoft application registration is used here.
+This branch uses the unmodified upstream [Prism Launcher 12.0.0 Linux x86-64 AppImage](https://github.com/PrismLauncher/PrismLauncher/releases/tag/12.0.0). Bato reads the device-local Prism registry to list Java profile names and IDs. It never prompts for Microsoft passwords. Prism handles sign-in, license checks and the online Java launch. No separate Microsoft application registration is used here.
 
 ## Test setup
 
@@ -8,9 +8,9 @@ On each device, install the official AppImage as `/userdata/system/configs/bato-
 
 From EmulationStation, start **Ports → Bato Minecraft TEST**.
 
-1. Choose **Microsoft account → Online · Prism Launcher**, then **Play Minecraft**.
-2. On first launch choose **Add Microsoft account** in Prism. Follow the Microsoft sign-in prompt on your own phone. Only approve a login you started. A licensed Java account is required.
-3. For account changes, use **Manage accounts**. Choose the active account in Prism and close its window to return to the menu. Prism's first-time dialogs may require a mouse and keyboard. D-pad, A/B and shoulder buttons send arrow keys, Enter/Escape and Tab navigation to a focused Prism window.
+1. Choose **Microsoft account → Add account**. Scan the QR code on your own device. Only confirm sign-ins you started. A licensed Java account is required.
+2. Press **B** in the QR dialog to cancel. A completed sign-in automatically selects the saved profile. Press **A** on any saved name to switch.
+3. Press **B** on a saved account to remove it from this device. The confirmation defaults to Cancel. Removing the active profile selects local play. This leaves Microsoft, worlds and other devices untouched.
 4. Choose **Local profile** to return to the original local launch path. Account selection is per device. A different UUID can change inventory, achievements and position. Use a disposable world.
 5. In Minecraft, use **Multiplayer → Add Server** for a compatible Java server. LAN discovery may fail across VM NAT. Two concurrent online clients require distinct accounts. Couchcraft guests still use the integrated server.
 
@@ -22,9 +22,11 @@ The instance uses the bundled Java, heap sizes and JVM options. Its wrapper pres
 
 ## Single-window account setup
 
-On the TEST TV and VM, a device-local `prism-runtime/` next to the AppImage provides Xvfb, bin/xauth, bin/openbox, its configuration under etc/xdg/openbox, themes and dependencies. These Linux binaries are not distributed in the launcher ZIP. Without the runtime the launcher retains direct Qt display. A VM affected by the vmwgfx bug needs the runtime before trying Prism.
+On the TEST TV and VM, a device-local `prism-runtime/` next to the AppImage provides Xvfb, bin/xauth, bin/openbox, its configuration under etc/xdg/openbox, themes and dependencies. These Linux binaries are not distributed in the launcher ZIP. Adding accounts requires this runtime, xdotool and Pillow with XCB support.
 
-Prism uses a private X display with a temporary cookie and TCP disabled. Bato displays one full-screen surface on black using the menu's Wayland/X11 selection. Frames stay in memory. The bridge restores the original display for Java. Only Prism manages account credentials. Multiple accounts may be stored per device. Choose the active account in Prism, as the Bato menu only selects local or online mode. The menu status is based on the last Prism log, not a live authentication check.
+Prism runs the wizard in a private display with TCP disabled and a temporary X cookie. Only the QR bitmap crosses an anonymous pipe into the menu. Never record the sign-in dialog. The wizard uses the pinned Prism 12 layout. If its layout changes, retest the dialog before upgrading.
+
+Each addition uses a temporary private directory on the device. After Prism saves a licensed profile, the launcher moves its account file into a private slot. Existing accounts remain in their original directory. Selecting a profile passes its Java name via Prism's --profile option. The green dot indicates the selected saved account. Prism verifies the session at launch. Removing a profile deletes its local registry entry after confirmation. The launcher never sends the registry to the NAS.
 
 ## Assets
 

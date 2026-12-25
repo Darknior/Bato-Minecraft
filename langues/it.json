@@ -201,6 +201,17 @@
     "Profil enregistré": "Profilo salvato",
     "Connexion requise": "Accesso richiesto",
     "Connexion à vérifier": "Verifica accesso",
-    "Chargement de Prism…": "Caricamento di Prism…"
+    "Chargement de Prism…": "Caricamento di Prism…",
+    "Solo et coop locale": "Solo e coop locale",
+    "Connecté": "Connesso",
+    "Enregistré": "Salvato",
+    "Ajouter un compte": "Aggiungi account",
+    "Retirer": "Rimuovi",
+    "Retirer ce compte ?": "Rimuovere questo account?",
+    "Uniquement sur cet appareil. Les mondes sont conservés.": "Solo su questo dispositivo. I mondi saranno conservati.",
+    "Scannez ce code avec votre téléphone.": "Scansiona il codice con il telefono.",
+    "Validez la connexion Microsoft sur votre téléphone.": "Conferma l'accesso a Microsoft sul telefono.",
+    "Connexion impossible": "Accesso non riuscito",
+    "Jeu en ligne": "Gioco online"
   }
 }

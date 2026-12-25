@@ -201,6 +201,17 @@
     "Profil enregistré": "Profil enregistré",
     "Connexion requise": "Connexion requise",
     "Connexion à vérifier": "Connexion à vérifier",
-    "Chargement de Prism…": "Chargement de Prism…"
+    "Chargement de Prism…": "Chargement de Prism…",
+    "Solo et coop locale": "Solo et coop locale",
+    "Connecté": "Connecté",
+    "Enregistré": "Enregistré",
+    "Ajouter un compte": "Ajouter un compte",
+    "Retirer": "Retirer",
+    "Retirer ce compte ?": "Retirer ce compte ?",
+    "Uniquement sur cet appareil. Les mondes sont conservés.": "Uniquement sur cet appareil. Les mondes sont conservés.",
+    "Scannez ce code avec votre téléphone.": "Scannez ce code avec votre téléphone.",
+    "Validez la connexion Microsoft sur votre téléphone.": "Validez la connexion Microsoft sur votre téléphone.",
+    "Connexion impossible": "Connexion impossible",
+    "Jeu en ligne": "Jeu en ligne"
   }
 }

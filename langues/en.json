@@ -201,6 +201,17 @@
     "Profil enregistré": "Profile saved",
     "Connexion requise": "Sign in required",
     "Connexion à vérifier": "Check sign-in",
-    "Chargement de Prism…": "Loading Prism…"
+    "Chargement de Prism…": "Loading Prism…",
+    "Solo et coop locale": "Solo and split-screen co-op",
+    "Connecté": "Connected",
+    "Enregistré": "Saved",
+    "Ajouter un compte": "Add account",
+    "Retirer": "Remove",
+    "Retirer ce compte ?": "Remove this account?",
+    "Uniquement sur cet appareil. Les mondes sont conservés.": "Only on this device. Your worlds will be kept.",
+    "Scannez ce code avec votre téléphone.": "Scan this code with your phone.",
+    "Validez la connexion Microsoft sur votre téléphone.": "Confirm Microsoft sign-in on your phone.",
+    "Connexion impossible": "Unable to sign in",
+    "Jeu en ligne": "Online play"
   }
 }

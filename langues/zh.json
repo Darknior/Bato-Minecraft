@@ -201,6 +201,17 @@
     "Profil enregistré": "已保存档案",
     "Connexion requise": "需要登录",
     "Connexion à vérifier": "请检查登录状态",
-    "Chargement de Prism…": "正在加载 Prism…"
+    "Chargement de Prism…": "正在加载 Prism…",
+    "Solo et coop locale": "单人和本地分屏合作",
+    "Connecté": "已连接",
+    "Enregistré": "已保存",
+    "Ajouter un compte": "添加账户",
+    "Retirer": "移除",
+    "Retirer ce compte ?": "移除此账户？",
+    "Uniquement sur cet appareil. Les mondes sont conservés.": "仅从此设备移除，保留所有世界。",
+    "Scannez ce code avec votre téléphone.": "请使用手机扫描此码。",
+    "Validez la connexion Microsoft sur votre téléphone.": "请在手机上确认 Microsoft 登录。",
+    "Connexion impossible": "登录失败",
+    "Jeu en ligne": "在线游戏"
   }
 }

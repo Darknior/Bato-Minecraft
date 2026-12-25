@@ -139,3 +139,51 @@ class PrismTest(unittest.TestCase):
             with a.shared_objects(self.home,src):
                 self.assertIn('lowerdir='+str(src), command.call_args.args[0][-2])
             self.assertEqual(command.call_args.args[0][0],'umount')
+
+class ProfileTests(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        home = Path(tmp.name)
+        for obj in [patch.object(a, 'HOME', home), patch.object(a, 'verify', return_value='app')]:
+            obj.start()
+            self.addCleanup(obj.stop)
+        self.file = home/'accounts.json'
+        self.file.write_text(json.dumps({'accounts':[
+            {'type':'MSA','active':i == 1,'profile':{'id':str(i)*32,'name':'Player'+str(i)}}
+            for i in (1,2)]}))
+
+    def test_select_and_remove(self):
+        first, second = a.profiles()
+        a.select(True)
+        self.assertEqual(a.active(a.profiles()),first)
+        a.activate(second)
+        self.assertEqual(a.active(a.profiles()),second)
+        a.forget(second)
+        self.assertEqual(a.profiles(),[first])
+        self.assertFalse(a.online())
+        a.activate(first)
+        a.forget(first)
+        self.assertEqual(a.profiles(),[])
+        self.assertFalse(a.online())
+
+    def test_stale_selection(self):
+        first = a.profiles()[0]
+        self.file.write_text('{"accounts":[]}')
+        with self.assertRaises(ValueError):
+            a.forget(first)
+        self.assertTrue(self.file.exists())
+
+    def test_slot_switch(self):
+        slot = a.HOME/'profiles/slot-01'
+        slot.mkdir(parents=True)
+        (slot/'accounts.json').write_text(json.dumps({'accounts':[
+            {'type':'MSA','profile':{'name':'Guest','id':'a'*32}}]}))
+        guest = a.profiles()[-1]
+        a.activate(guest)
+        with patch.object(a,'prepare'):
+            self.assertEqual(a.command(False,'fr'),['app','--dir',str(slot),'--launch',a.INSTANCE,'--profile','Guest'])
+        a.activate(None)
+        self.assertEqual(len(a.profiles()),3)
+        a.forget(guest)
+        self.assertEqual(len(a.profiles()),2)

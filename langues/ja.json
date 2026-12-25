@@ -201,6 +201,17 @@
     "Profil enregistré": "プロフィール保存済み",
     "Connexion requise": "ログインが必要です",
     "Connexion à vérifier": "ログインを確認",
-    "Chargement de Prism…": "Prism を読み込み中…"
+    "Chargement de Prism…": "Prism を読み込み中…",
+    "Solo et coop locale": "ソロ・画面分割協力",
+    "Connecté": "接続中",
+    "Enregistré": "保存済み",
+    "Ajouter un compte": "アカウントを追加",
+    "Retirer": "削除",
+    "Retirer ce compte ?": "このアカウントを削除しますか？",
+    "Uniquement sur cet appareil. Les mondes sont conservés.": "この端末からのみ削除します。ワールドは残ります。",
+    "Scannez ce code avec votre téléphone.": "スマートフォンでコードを読み取ってください。",
+    "Validez la connexion Microsoft sur votre téléphone.": "スマートフォンで Microsoft へのサインインを承認してください。",
+    "Connexion impossible": "サインインできません",
+    "Jeu en ligne": "オンラインプレイ"
   }
 }

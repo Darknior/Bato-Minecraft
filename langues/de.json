@@ -201,6 +201,17 @@
     "Profil enregistré": "Profil gespeichert",
     "Connexion requise": "Anmeldung erforderlich",
     "Connexion à vérifier": "Anmeldung prüfen",
-    "Chargement de Prism…": "Prism wird geladen…"
+    "Chargement de Prism…": "Prism wird geladen…",
+    "Solo et coop locale": "Solo und lokaler Koop",
+    "Connecté": "Verbunden",
+    "Enregistré": "Gespeichert",
+    "Ajouter un compte": "Konto hinzufügen",
+    "Retirer": "Entfernen",
+    "Retirer ce compte ?": "Dieses Konto entfernen?",
+    "Uniquement sur cet appareil. Les mondes sont conservés.": "Nur auf diesem Gerät. Die Welten bleiben erhalten.",
+    "Scannez ce code avec votre téléphone.": "Scanne den Code mit deinem Handy.",
+    "Validez la connexion Microsoft sur votre téléphone.": "Bestätige die Microsoft-Anmeldung auf deinem Handy.",
+    "Connexion impossible": "Anmeldung fehlgeschlagen",
+    "Jeu en ligne": "Online spielen"
   }
 }

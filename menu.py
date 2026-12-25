@@ -449,8 +449,10 @@ def show(restart, ready):
     previews = {}
     feedback = ''
     page = 'main'
-    online = accounts.online()
-    profile = accounts.profile_status()[0]
+    entries = accounts.profiles()
+    chosen = accounts.active(entries)
+    online = chosen is not None
+    removing = login = qr = None
     row = 0
     busy = notice = ''
     catalog = {k: [] for k in up.COMP}
@@ -532,10 +534,9 @@ def show(restart, ready):
 
     def rows():
         if page == 'accounts':
-            return [('Profil local', 'Actif' if not online else ''),
-                    ('En ligne · Prism Launcher', 'Actif' if online else 'Licence Java requise'),
-                    ('Gérer les comptes', 'Prism Launcher'),
-                    ('Retour', '')]
+            return [('Profil local', 'Solo et coop locale')] + [
+                (entry.name, 'Connecté' if entry == chosen else 'Enregistré') for entry in entries
+            ] + [('Ajouter un compte', ''), ('Retour', '')]
         if page == 'language':
             return [(LANGUAGE_NAMES[key], '') for key in LANGUAGES] + [('Retour', '')]
         if busy == 'install':
@@ -551,12 +552,12 @@ def show(restart, ready):
             return [(title, hint), language_row(),
                     ('Quitter', 'Retour à EmulationStation')]
         if page == 'main':
-            hint = 'En ligne · Prism Launcher' if online else 'Solo et multijoueur local  ·  1 à 4 joueurs'
+            hint = 'Jeu en ligne' if online else 'Solo et multijoueur local  ·  1 à 4 joueurs'
             return [('Lancer Minecraft  ' + current['minecraft'], hint),
                     ('Profils graphiques', 'Comparer cinq rendus et choisir la qualité'),
                     ('Mises à jour', notice or 'Versions, compatibilité et restauration'),
                     language_row(),
-                    ('Compte Microsoft', profile if online else 'Profil local'),
+                    ('Compte Microsoft', chosen.name if chosen else 'Profil local'),
                     ('Quitter', 'Retour à EmulationStation')]
         if page == 'graphics':
             return [(v[0], v[-1]) for v in up.PRESETS] + [('Retour', '')]
@@ -605,16 +606,22 @@ def show(restart, ready):
         elif page == 'accounts':
             panel(74, 44, 1132, 575)
             txt(110, 75, 'Compte Microsoft', 31, bold=True, width=900)
-            for i, (label, note) in enumerate(data):
-                y = 146 + i*65
+            first = min(max(0, row-4), max(0,len(data)-7))
+            for i in range(first, min(first+7,len(data))):
+                label, note = data[i]
+                y = 133 + (i-first)*55
                 sel = i == row
-                if sel: p.draw.rect(canvas, '#a5f2d4', (103,y,1068,54), border_radius=6)
+                if sel: p.draw.rect(canvas, '#a5f2d4', (103,y,1068,48), border_radius=6)
                 color = '#0e2931' if sel else '#ffffff'
-                txt(120, y+13, label, 22, color, sel, width=580)
-                txt(738, y+13, note, 19, color, width=410)
-            txt(110, 440, profile if profile != 'Connexion requise' else 'Connexion Prism', 20, '#a5f2d4', width=1050)
-            txt(110, 486, feedback or 'Changer de profil peut changer votre inventaire.', 20, '#ffd7a3', width=1050)
-            txt(110, 543, 'Héberger LAN · Rejoindre LAN · Serveurs Internet', 19, '#a5f2d4', width=1050)
+                if i == len(entries)+1:
+                    p.draw.line(canvas,color,(125,y+24),(141,y+24),3)
+                    p.draw.line(canvas,color,(133,y+16),(133,y+32),3)
+                elif i <= len(entries):
+                    active = (i == 0 and not chosen) or (i > 0 and entries[i-1] == chosen)
+                    p.draw.circle(canvas,('#117646' if sel else '#51e991') if active else color,(133,y+24),8,0 if active else 1)
+                txt(161,y+10,label,22,color,sel,width=530)
+                if note: txt(738,y+12,note,19,color,width=410)
+            txt(110, 538, feedback or 'Changer de profil peut changer votre inventaire.', 20, '#ffd7a3', width=1050)
         elif page == 'language':
             p.draw.rect(canvas, '#102036', (48, 36, 1184, 578), border_radius=18)
             txt(84, 58, 'Langue du menu', 34, bold=True, width=1100)
@@ -684,10 +691,29 @@ def show(restart, ready):
             txt(
                 100, 567, msg[:100] or ('Choisir un composant pour voir ses versions.' if page == 'updates' else
                                         'Choisir une version pour vérifier sa compatibilité.'), 17, '#ffd7a3')
-        if not prepared and not offers:
+        if not prepared and not offers and not removing and not login:
             legend(80, 658, "updown", "/", "key_up", "key_down", "Choisir")
             legend(324, 658, "a", "/", "key_enter", "Valider")
-            legend(571, 658, "b", "/", "key_escape", "Annuler et quitter" if busy == "install" else "Retour")
+            legend(571, 658, "b", "/", "key_escape", "Annuler et quitter" if busy == "install" else
+                   "Retirer" if page == 'accounts' and 1 <= row <= len(entries) else "Retour")
+        if removing:
+            panel(170,208,940,296)
+            txt(205,244,'Retirer ce compte ?',30,bold=True,width=870,center=True)
+            txt(205,298,removing.name,25,'#a5f2d4',True,width=870,center=True)
+            txt(205,347,'Uniquement sur cet appareil. Les mondes sont conservés.',18,width=870,center=True)
+            for n,label in enumerate(('ANNULER','Retirer')):
+                x = 205 + n*445
+                p.draw.rect(canvas,'#a5f2d4' if n == button else '#354e68',(x,407,425,57),border_radius=6)
+                txt(x+22,423,label,19,'#0e2931' if n == button else '#ffffff',True,width=381,center=True)
+        if login:
+            panel(240,75,800,570)
+            txt(280,114,'Ajouter un compte',30,bold=True,width=720,center=True)
+            if qr is not None:
+                canvas.blit(qr,(490,193))
+                txt(280,527,'Scannez ce code avec votre téléphone.',22,'#a5f2d4',width=720,center=True)
+                txt(280,578,'Validez la connexion Microsoft sur votre téléphone.',17,width=720,center=True)
+            else:
+                txt(280,338,'Préparation…',24,width=720,center=True)
         if prepared:
             item, _, issues = prepared
             panel(150, 157, 980, 405)
@@ -729,6 +755,23 @@ def show(restart, ready):
     p.event.clear([p.KEYDOWN, p.JOYBUTTONDOWN, p.JOYHATMOTION, p.JOYAXISMOTION])
     while True:
         clock.tick(35)
+        if login:
+            result = login.poll()
+            if result is not None:
+                login.cancel()
+                login = qr = None
+                entries = accounts.profiles()
+                chosen = accounts.active(entries)
+                online = chosen is not None
+                row = entries.index(chosen)+1 if chosen else 0
+                feedback = '' if result in (0,2) else 'Connexion impossible'
+                draw()
+            elif len(login.image) == 2850 and qr is None:
+                from PIL import Image
+                tile = Image.frombytes('1',(150,150),bytes(login.image)).convert('RGB')
+                qr = p.transform.scale(p.image.frombytes(tile.tobytes(),tile.size,'RGB'),(300,300))
+                login.image.clear()
+                draw()
         if busy == 'install' and not up.stop_install.is_set() and not progress.empty():
             while not progress.empty():
                 notice = 'Installation · ' + progress.get()
@@ -742,7 +785,9 @@ def show(restart, ready):
             move = 0
             ok = back = False
             if busy == 'apply' or up.stop_install.is_set(): continue
-            if e.type == p.QUIT and busy != 'install': return False
+            if e.type == p.QUIT and busy != 'install':
+                if login: login.cancel()
+                return False
             if page == 'language' and not prepared and not offers:
                 step = 0
                 if e.type == p.KEYDOWN:
@@ -761,7 +806,7 @@ def show(restart, ready):
                     feedback = ''
                     draw()
                     continue
-            if prepared or offers:
+            if prepared or offers or removing:
                 if e.type == p.KEYDOWN and e.key in (p.K_LEFT, p.K_RIGHT): move = 1
                 elif e.type == p.JOYAXISMOTION and e.axis == 0:
                     horizontal = abs(e.value) > .65
@@ -795,6 +840,30 @@ def show(restart, ready):
                 ok = e.button in (0, 7)
                 back = e.button == 1
                 move = int(e.button == 12) - int(e.button == 11)
+            if login:
+                if back:
+                    login.cancel()
+                    Thread(target=login.proc.wait,daemon=True).start()
+                    login = qr = None
+                    draw()
+                continue
+            if removing:
+                if move:
+                    button = 1-button
+                elif back or ok:
+                    if ok and button:
+                        try:
+                            accounts.forget(removing)
+                            entries = accounts.profiles()
+                            chosen = accounts.active(entries)
+                            online = chosen is not None
+                            row = min(row,len(entries))
+                            feedback = ''
+                        except (OSError,ValueError):
+                            feedback = 'Enregistrement impossible'
+                    removing = None
+                draw()
+                continue
             if busy == 'install':
                 if back or e.type == p.QUIT or (row == 1 and ok):
                     up.stop_install.set()
@@ -823,17 +892,19 @@ def show(restart, ready):
                 row = (row + move) % len(rows())
             elif page == 'accounts':
                 try:
-                    if back or row == 3:
+                    if back and 1 <= row <= len(entries):
+                        removing, button = entries[row-1], 0
+                    elif back or row == len(entries)+2:
                         page, row = 'main', 4
-                    elif row == 2:
-                        accounts.verify(accounts.HOME)
-                        return ('prism', True, detected if choice == 'auto' else choice)
-                    else:
-                        accounts.select(row == 1)
-                        online = accounts.online()
+                    elif row == len(entries)+1:
+                        login = accounts.Login()
+                    elif ok:
+                        target = entries[row-1] if row else None
+                        accounts.activate(target)
+                        chosen, online = target, bool(target)
                         page, row = 'main', 0
                 except (OSError, ValueError):
-                    feedback = 'Prism indisponible'
+                    feedback = 'Connexion impossible'
             elif page == 'language':
                 if back or row == len(LANGUAGES):
                     page, row = 'main', 3 if current else 1
@@ -856,7 +927,7 @@ def show(restart, ready):
             elif page == 'main':
                 if back or row == 5: return False
                 if row == 4:
-                    page, row, feedback = 'accounts', int(online), ''
+                    page, row, feedback = 'accounts', entries.index(chosen)+1 if chosen else 0, ''
                     draw()
                     continue
                 if row == 0:

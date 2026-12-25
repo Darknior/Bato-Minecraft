@@ -29,9 +29,10 @@ def restore_display(env):
 
 
 @contextmanager
-def session(home, language=''):
+def session(home, language='', *, private=False):
     runtime = home / 'prism-runtime'
     if not runtime.is_dir():
+        if private: raise OSError("Private display required")
         yield None
         return
     original = dict(os.environ)
@@ -65,6 +66,9 @@ def session(home, language=''):
             wm = sp.Popen([runtime/'bin/openbox', '--sm-disable', '--config-file',
                             runtime/'etc/xdg/openbox/rc.xml'], env=nested)
             children.append(wm)
+            if private:
+                yield dict(original, DISPLAY=display, XAUTHORITY=str(auth))
+                return
             hidden = Path(tmp) / 'loading'
             if language:
                 hidden.touch()
@@ -79,8 +83,9 @@ def session(home, language=''):
                               BATO_REAL_XAUTHORITY=original.get('XAUTHORITY', ''))
             yield view
         finally:
-            os.environ.clear()
-            os.environ.update(original)
+            if not private:
+                os.environ.clear()
+                os.environ.update(original)
             for child in reversed(children):
                 if child.poll() is None:
                     child.terminate()

@@ -1,5 +1,6 @@
-"""Prism manages Microsoft accounts. Never read or copy its account database."""
+"""Prism manages Microsoft accounts. Keep account data on the local device."""
 from contextlib import contextmanager
+from dataclasses import dataclass
 import hashlib
 import prism_display
 import json
@@ -114,10 +115,235 @@ QuitAfterGameStop=true
     return instance
 
 
+
+
+
+@dataclass(frozen=True)
+class Profile:
+    folder: Path
+    name: str
+    identifier: str
+    default: bool
+
+
+def _registry(folder):
+    file = folder/'accounts.json'
+    if folder.is_symlink() or file.is_symlink() or folder.parent.is_symlink():
+        raise ValueError('Unsafe profile')
+    if not file.is_file():
+        return {'accounts': []}
+    if file.stat().st_uid != os.getuid() or file.stat().st_size > 16_000_000:
+        raise ValueError('Unsafe profile')
+    return json.loads(file.read_text())
+
+
+def _profiles(folder):
+    for entry in _registry(folder)['accounts']:
+        if entry.get('type') != 'MSA':
+            continue
+        data = entry.get('profile') or {}
+        name, uid = data.get('name', ''), data.get('id', '')
+        if re.fullmatch('[a-zA-Z0-9_]{1,16}', name) and re.fullmatch('[a-fA-F0-9-]{32,36}', uid):
+            yield Profile(folder, name, uid, bool(entry.get('active')))
+
+
+def profiles():
+    result = []
+    for folder in [HOME, *sorted((HOME/'profiles').glob('slot-*'))]:
+        try:
+            result.extend(_profiles(folder))
+        except (OSError, ValueError, KeyError, TypeError, AttributeError):
+            continue
+    return result
+
+
+def active(entries):
+    try:
+        key = (HOME/'use-prism').read_text().strip()
+    except OSError:
+        return None
+    if key == '1':
+        return next((p for p in entries if p.default), entries[0] if entries else None)
+    return next((p for p in entries if key == p.identifier), None)
+
+
+def activate(profile):
+    if profile is None:
+        select(False)
+    else:
+        verify(HOME)
+        if profile not in profiles():
+            raise ValueError('Profile changed')
+        atomic(HOME/'use-prism', profile.identifier+'\n')
+
+
+def forget(profile):
+    verify(HOME)
+    entries = profiles()
+    if profile not in entries or (HOME/'bridge.pid').exists():
+        raise ValueError('Profile unavailable')
+    path = profile.folder/'accounts.json'
+    stamp = path.stat()
+    store = _registry(profile.folder)
+    records = store['accounts']
+    matches = [r for r in records if r.get('type') == 'MSA' and
+               (r.get('profile') or {}).get('id') == profile.identifier]
+    if len(matches) != 1 or path.stat().st_mtime_ns != stamp.st_mtime_ns:
+        raise ValueError('Profile changed')
+    if active(entries) == profile:
+        select(False)
+    records.remove(matches[0])
+    if not records:
+        path.unlink()
+    else:
+        if profile.default:
+            records[0]['active'] = True
+        atomic(path, json.dumps(store))
+
+
+def private_add(output):
+    """Run only in the menu's private child. Its pipe carries display pixels."""
+    from PIL import ImageGrab
+    import select as signals
+    def cancelled():
+        return bool(signals.select([sys.stdin], [], [], .2)[0])
+
+    app = verify(HOME)
+    slots = HOME/'profiles'
+    slots.mkdir(mode=0o700, exist_ok=True)
+    if slots.is_symlink():
+        raise ValueError()
+    with tempfile.TemporaryDirectory(dir=slots, prefix='.pending-') as tmp, prism_display.session(HOME, private=True) as env:
+        folder = Path(tmp)
+        java = ROOT/'runtime/java/current/bin/java'
+        atomic(folder/'prismlauncher.cfg', f'[General]\nLanguage=en_US\nIgnoreJavaWizard=true\nJavaPath={java}\n')
+        env.update(HOME=tmp, XDG_CONFIG_HOME=tmp+'/config', XDG_CACHE_HOME=tmp+'/cache',
+                   XDG_DATA_HOME=tmp+'/data', QT_QPA_PLATFORM='xcb', LANG='en_US.UTF-8',
+                   QT_SCALE_FACTOR='1', QT_QUICK_BACKEND='software', LIBGL_ALWAYS_SOFTWARE='1')
+        os.environ['XAUTHORITY'] = env['XAUTHORITY']
+        def x(*args):
+            return subprocess.check_output(['xdotool',*args], env=env, timeout=2,
+                                           stderr=subprocess.DEVNULL).decode().strip()
+        proc = subprocess.Popen([app,'--dir',tmp], cwd=tmp, env=env, stdin=subprocess.DEVNULL,
+                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        deadline = time.monotonic()+300
+        steps = 0
+        sent = False
+        next_step = 0
+        try:
+            while time.monotonic() < deadline and proc.poll() is None:
+                if cancelled():
+                    return 2
+                found = list(_profiles(folder))
+                if found:
+                    break
+                if sent:
+                    continue
+                try:
+                    win = x('getactivewindow')
+                    if int(x('getwindowpid',win)) != proc.pid:
+                        continue
+                    title = x('getwindowname',win)
+                    if title.startswith('Prism Launcher Quick Setup') and steps < 3 and time.monotonic() >= next_step:
+                        x('key','Return')
+                        steps += 1
+                        next_step = time.monotonic()+.8
+                    if not title.startswith('Add Microsoft Account'):
+                        continue
+                    geom = dict(v.split('=',1) for v in x('getwindowgeometry','--shell',win).splitlines())
+                    left,top,w,h = [int(geom[k]) for k in ('X','Y','WIDTH','HEIGHT')]
+                    if w < 300 or h < 360:
+                        continue
+                    left += (w-150)//2
+                    img = ImageGrab.grab((left,top,left+150,top+h),xdisplay=env['DISPLAY']).convert('L')
+                    for y in range(90,h-150):
+                        if img.getpixel((0,y)) != 255 or img.getpixel((149,y)) != 255:
+                            continue
+                        tile = img.crop((0,y,150,y+150))
+                        if tile.crop((0,0,10,150)).getextrema() != (255,255):
+                            continue
+                        if tile.crop((0,0,150,10)).getextrema() != (255,255):
+                            continue
+                        if tile.histogram()[0] < 2000:
+                            continue
+                        os.write(output, tile.convert('1').tobytes())
+                        sent = True
+                        break
+                except (ValueError, subprocess.SubprocessError):
+                    continue
+            else:
+                return 1
+            if cancelled():
+                return 2
+            try:
+                if x('getactivewindow','getwindowname').startswith('Prism Launcher Quick Setup'):
+                    x('key','Return')
+                    time.sleep(.6)
+            except subprocess.SubprocessError:
+                pass
+        finally:
+            if proc.poll() is None:
+                proc.terminate()
+                try:
+                    proc.wait(3)
+                except subprocess.TimeoutExpired:
+                    proc.kill()
+                    proc.wait()
+        if cancelled():
+            return 2
+        profile, = _profiles(folder)
+        duplicate = next((p for p in profiles() if p.identifier == profile.identifier), None)
+        if duplicate:
+            activate(duplicate)
+        else:
+            target = slots/('slot-'+os.urandom(8).hex())
+            target.mkdir(mode=0o700)
+            (folder/'accounts.json').replace(target/'accounts.json')
+            (target/'accounts.json').chmod(0o600)
+            activate(next(_profiles(target)))
+        return 0
+
+
+class Login:
+    def __init__(self):
+        read, write = os.pipe()
+        self.pipe = os.fdopen(read, 'rb', buffering=0)
+        try:
+            self.proc = subprocess.Popen([sys.executable,'-B','-E','-s',__file__,'--private-add',str(write)],
+                                         pass_fds=(write,), stdin=subprocess.PIPE, stdout=subprocess.DEVNULL)
+        finally:
+            os.close(write)
+        os.set_blocking(self.pipe.fileno(), False)
+        self.image = bytearray()
+
+    def poll(self):
+        self.image.extend(self.pipe.read() or b'')
+        return self.proc.poll()
+
+    def cancel(self):
+        self.proc.stdin.close()
+        self.pipe.close()
+        self.image.clear()
+
+
 def command(manage, language):
     app = verify(HOME)
-    prepare(ROOT, HOME, language)
-    return [str(app), '--dir', str(HOME)] + ([] if manage else ['--launch', INSTANCE])
+    profile = active(profiles()) if not manage else None
+    if not manage and online() and not profile and (HOME/'use-prism').read_text().strip() != '1':
+        raise ValueError('Selected profile unavailable')
+    folder = profile.folder if profile else HOME
+    if folder != HOME:
+        for name in ('assets','libraries','meta'):
+            target = HOME/name
+            target.mkdir(exist_ok=True)
+            link = folder/name
+            if not link.is_symlink():
+                link.symlink_to(target)
+            if link.readlink() != target:
+                raise ValueError('Unexpected shared directory')
+    prepare(ROOT, folder, language)
+    return [str(app), '--dir', str(folder)] + ([] if manage else ['--launch', INSTANCE]) + (
+        ['--profile',profile.name] if profile else [])
 
 
 def pointer(action):
@@ -292,7 +518,7 @@ def run_prism(args, manage, viewer):
                 if viewer is not None and viewer.poll() is not None:
                     return True
                 now = time.monotonic()
-                if not closed and now >= next_check:
+                if manage and not closed and now >= next_check:
                     next_check = now + 0.6
                     current = log_stamp()
                     if current and current != previous:
@@ -344,4 +570,6 @@ def bridge(java, *args):
 
 
 if __name__ == '__main__':
+    if len(sys.argv) == 3 and sys.argv[1] == '--private-add':
+        sys.exit(private_add(int(sys.argv[2])))
     bridge(*sys.argv[1:])
