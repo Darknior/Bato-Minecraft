@@ -614,7 +614,7 @@ def show(restart, ready):
                 txt(738, y+13, note, 19, color, width=410)
             txt(110, 440, profile if profile != 'Connexion requise' else 'Connexion Prism', 20, '#a5f2d4', width=1050)
             txt(110, 486, feedback or 'Changer de profil peut changer votre inventaire.', 20, '#ffd7a3', width=1050)
-            txt(110, 543, 'Multijoueur → Ajouter un serveur', 19, '#a5f2d4', width=1050)
+            txt(110, 543, 'Héberger LAN · Rejoindre LAN · Serveurs Internet', 19, '#a5f2d4', width=1050)
         elif page == 'language':
             p.draw.rect(canvas, '#102036', (48, 36, 1184, 578), border_radius=18)
             txt(84, 58, 'Langue du menu', 34, bold=True, width=1100)
