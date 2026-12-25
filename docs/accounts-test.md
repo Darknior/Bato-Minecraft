@@ -16,14 +16,24 @@ From EmulationStation, start **Ports → Bato Minecraft TEST**.
 
 ## How it works
 
-The dedicated Bato-TEST instance uses the installed Minecraft and Fabric Loader versions. Prism resolves its own metadata and may download libraries, assets and the client again. Its minecraft directory is a link to the existing TEST game directory. **Do not remove the instance or edit its files through Prism.** Mods, shaders, packs, graphics settings and test worlds are shared with the local TEST mode. The normal launcher stays separate.
+The dedicated Bato-TEST instance uses the installed Minecraft and Fabric Loader versions. Prism resolves its own metadata, libraries and client. It can reuse content-addressed asset objects as described below. Its minecraft directory is a link to the existing TEST game directory. **Do not remove the instance or edit its files through Prism.** Mods, shaders, packs, graphics settings and test worlds are shared with the local TEST mode. The normal launcher stays separate.
 
 The instance uses the bundled Java, heap sizes and JVM options. Its wrapper preserves Prism's Java input stream and delegates controller shortcuts, session reporting and GPU selection to the local launcher. Use the Bato menu for module updates. This is a private prototype, not a drop-in stable update. The public installer remains pinned to 0.3.5.
 
+## Single-window account setup
+
+On the TEST TV and VM, a device-local `prism-runtime/` next to the AppImage provides Xvfb, bin/xauth, bin/openbox, its configuration under etc/xdg/openbox, themes and dependencies. These Linux binaries are not distributed in the launcher ZIP. Without the runtime the launcher retains direct Qt display. A VM affected by the vmwgfx bug needs the runtime before trying Prism.
+
+Prism uses a private X display with a temporary cookie and TCP disabled. Bato displays one full-screen surface on black using the menu's Wayland/X11 selection. Frames stay in memory. The bridge restores the original display for Java. Only Prism manages account credentials. Multiple accounts may be stored per device. Choose the active account in Prism, as the Bato menu only selects local or online mode. The menu status is based on the last Prism log, not a live authentication check.
+
+## Assets
+
+On Batocera, overlayfs exposes the installed shared/assets/objects directory as a read-only lower layer. Unique downloads are kept under the device's prism/asset-cache/extra. The mount only lasts for the Prism session. On a mount failure, the launcher falls back to Prism's own files. A pre-existing cache is retained as the upper layer. The TEST installations were separately deduplicated after byte-count and hash checks. Never remove shared assets when clearing a Prism cache.
+
 ## Verification
 
-- All 47 automated tests passed. Both devices reached the Microsoft QR prompt through EmulationStation. The TV test used French and simulated controller events.
-- On the TV, switching back to local mode opened the Minecraft 26.3 title screen with CouchcraftOmegaIris, Sodium and Iris. Closing the game returned to EmulationStation.
-- A separate Java 25 smoke test verified wrapper input and access to the TEST files. SDL3 and OpenAL loaded outside the AppImage.
-- The VM graphics driver stalled after the sign-in prompt. Disabling VirtualBox 3D prevented normal EmulationStation startup. Restoring 3D brought it back. The software Qt workaround still needs a full VM retest.
-- Account approval, authenticated launch, physical controller input and multiplayer remain unverified.
+- 52 automated tests passed, including display restoration, scaling and mount fallback.
+- The VM reproduced a vmwgfx kernel fault while waiting for device authorization, including with software Qt and XCB shared memory disabled. Disabling VirtualBox 3D previously prevented normal ES startup.
+- With the private display, account setup returned to the menu automatically. Prism refreshed the selected account. Minecraft 26.3 reached Couchcraft initialization with the controller detected. The second launch using the shared layer reached Java in roughly five seconds. This is not a full startup benchmark.
+- VM asset index 34 matched all 5,149 objects. On the TV, 5,130 objects matched and 19 stayed local. Both merged views passed the index size checks.
+- The TV viewer ran on an isolated 1920×1080 display. Live TV sign-in with the new viewer, multiple-account switching, and server admission remain unverified. Keep QR codes and account screens out of issue reports.

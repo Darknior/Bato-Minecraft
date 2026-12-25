@@ -6,7 +6,7 @@ import sys
 import tempfile
 
 ROOT = Path(__file__).resolve().parent
-FILES = ('menu.py', 'accounts.py', 'launch.py', 'updates.py', 'first_run.py', 'hotkey.py',
+FILES = ('menu.py', 'accounts.py', 'prism_display.py', 'launch.py', 'updates.py', 'first_run.py', 'hotkey.py',
          'install-lock.json', 'background.png', 'README.md', 'VERSION')
 SHELL = 'Bato Minecraft.sh'
 
@@ -32,7 +32,11 @@ def recover(root):
     if not saved.startswith('before-') or Path(saved).name != saved:
         raise ValueError('Invalid launcher backup')
     for name in FILES:
-        replace(root / name, (pending.parent / saved / name).read_bytes())
+        source = pending.parent / saved / name
+        if name == 'prism_display.py' and not source.exists():
+            (root / name).unlink(missing_ok=True)
+        else:
+            replace(root / name, source.read_bytes())
     pending.unlink()
     return True
 
@@ -42,7 +46,8 @@ def install(root, payload):
     store.mkdir(parents=True, exist_ok=True)
     backup = Path(tempfile.mkdtemp(prefix='before-', dir=store))
     for name in FILES:
-        replace(backup / name, (root / name).read_bytes())
+        if name != 'prism_display.py' or (root / name).exists():
+            replace(backup / name, (root / name).read_bytes())
     replace(store / 'pending', backup.name.encode())
     try:
         for name in FILES:

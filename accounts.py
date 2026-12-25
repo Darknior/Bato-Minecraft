@@ -1,5 +1,7 @@
 """Prism manages Microsoft accounts. Never read or copy its account database."""
+from contextlib import contextmanager
 import hashlib
+import prism_display
 import json
 import os
 from pathlib import Path
@@ -191,7 +193,11 @@ def close_main(pid):
         window = query('getwindowfocus')
         if int(query('getwindowpid', window)) != pid:
             return False
-        if not re.fullmatch(r'Prism Launcher 12\.0\.0.*', query('getwindowname', window)):
+        title = query('getwindowname', window)
+        if title.startswith(('Configuration Rapide de Prism Launcher', 'Prism Launcher Quick Setup')):
+            query('key', '--window', window, 'Return')
+            return False
+        if not re.fullmatch(r'Prism Launcher 12\.0\.0.*', title):
             return False
         query('key', '--window', window, 'ctrl+q')
         return True
@@ -199,9 +205,53 @@ def close_main(pid):
         return False
 
 
+@contextmanager
+def shared_objects(home, source):
+    """Expose the installed content-addressed assets as a read-only lower layer."""
+    base = home / 'assets'
+    target = base / 'objects'
+    cache = home / 'asset-cache'
+    upper = cache / 'extra'
+    work = cache / 'work'
+    if os.geteuid() or not source.is_dir() or any(c in str(source) for c in ',:\\'):
+        yield
+        return
+    if target.is_symlink() or base.is_symlink() or cache.is_symlink() or os.path.ismount(target):
+        raise OSError('Unsafe or busy asset directory')
+    base.mkdir(exist_ok=True)
+    cache.mkdir(exist_ok=True, mode=0o700)
+    work.mkdir(exist_ok=True)
+    if not upper.exists() and target.exists():
+        target.rename(upper)
+    upper.mkdir(exist_ok=True)
+    target.mkdir(exist_ok=True)
+    if upper.is_symlink() or work.is_symlink() or any(target.iterdir()):
+        raise OSError('Unexpected Prism cache layout')
+    options = f'lowerdir={source},upperdir={upper},workdir={work},nodev,nosuid,noexec'
+    try:
+        subprocess.run(['mount', '-t', 'overlay', 'overlay', '-o', options, target], check=True)
+    except (OSError, subprocess.SubprocessError):
+        target.rmdir()
+        upper.rename(target)
+        yield
+        return
+    try:
+        yield
+    finally:
+        subprocess.run(['umount', target], check=True)
+
+
 def run(manage, language):
-    import hotkey
     args = command(manage, language)
+    try:
+        with shared_objects(HOME, ROOT/'shared/assets/objects'), prism_display.session(HOME) as viewer:
+            return run_prism(args, manage, viewer)
+    except subprocess.SubprocessError as error:
+        raise OSError("Prism display failed") from error
+
+
+def run_prism(args, manage, viewer):
+    import hotkey
     env = os.environ.copy()
     env.update(HOME=str(HOME), XDG_CONFIG_HOME=str(HOME/'config'), XDG_CACHE_HOME=str(HOME/'cache'),
                XDG_DATA_HOME=str(HOME/'data'), QT_QPA_PLATFORM='xcb', LANG='en_US.UTF-8')
@@ -234,6 +284,10 @@ def run(manage, language):
             def check():
                 nonlocal previous, next_check, closed
                 if marker.exists():
+                    if viewer is not None:
+                        viewer.terminate()
+                    return True
+                if viewer is not None and viewer.poll() is not None:
                     return True
                 now = time.monotonic()
                 if not closed and now >= next_check:
@@ -263,6 +317,8 @@ def bridge(java, *args):
     if not expected.samefile(java) or not Path.cwd().samefile(ROOT/'game'):
         raise ValueError('Unexpected Prism game or Java path')
     env = os.environ.copy()
+    prism_display.restore_display(os.environ)
+    prism_display.restore_display(env)
     env.update(SDL_VIDEO_DRIVER=launch.video_driver(ROOT/'game',env),
                HOME=str(ROOT/'home'), XDG_CONFIG_HOME=str(ROOT/'home/.config'),
                XDG_CACHE_HOME=str(ROOT/'home/.cache'), XDG_DATA_HOME=str(ROOT/'home/.local/share'))

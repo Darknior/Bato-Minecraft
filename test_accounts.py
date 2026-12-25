@@ -109,3 +109,33 @@ class PrismTest(unittest.TestCase):
             with patch.object(a.subprocess,'check_output',side_effect=[b'11',pid,title,b'']) as run:
                 self.assertEqual(a.close_main(44),expected)
                 self.assertEqual(any('ctrl+q' in c.args[0] for c in run.call_args_list),expected)
+
+    def test_isolated_display(self):
+        import prism_display as screen
+        self.assertEqual(screen.viewport(1280,720), (0,0,1280,720))
+        self.assertEqual(screen.viewport(1920,1080), (0,0,1920,1080))
+        self.assertEqual(screen.viewport(1280,800), (0,40,1280,720))
+        with screen.session(self.home) as view:
+            self.assertIsNone(view)
+        env = dict(DISPLAY=':86', XAUTHORITY='nested', BATO_REAL_DISPLAY=':0',
+                   BATO_REAL_XAUTHORITY='original', WAYLAND_DISPLAY='wayland-0')
+        screen.restore_display(env)
+        self.assertEqual(env,dict(DISPLAY=':0',XAUTHORITY='original',WAYLAND_DISPLAY='wayland-0'))
+
+    def test_asset_layer_fallback_preserves_local_cache(self):
+        src = self.root/'shared/assets/objects'
+        src.mkdir(parents=True)
+        cache = self.home/'assets/objects'
+        cache.mkdir(parents=True)
+        (cache/'local').write_text('kept')
+        with patch.object(a.os,'geteuid',return_value=0), patch.object(a.subprocess,'run',side_effect=OSError):
+            with a.shared_objects(self.home,src):
+                self.assertEqual((cache/'local').read_text(),'kept')
+
+    def test_asset_layer_lifetime(self):
+        src = self.root/'shared/assets/objects'
+        src.mkdir(parents=True)
+        with patch.object(a.os,'geteuid',return_value=0), patch.object(a.subprocess,'run') as command:
+            with a.shared_objects(self.home,src):
+                self.assertIn('lowerdir='+str(src), command.call_args.args[0][-2])
+            self.assertEqual(command.call_args.args[0][0],'umount')
