@@ -19,7 +19,7 @@ PREVIEWS = ()
 ES = Path("/usr/share/emulationstation/resources/help")
 SETTINGS = Path("/userdata/system/configs/emulationstation/es_settings.cfg")
 ROOTS = (Path("/userdata/themes"), Path("/usr/share/emulationstation/themes"))
-KEYS = {"a":"A", "b":"B", "updown":"UpDown",
+KEYS = {"a":"A", "b":"B", "x":"X", "key_delete":"KeyDelete", "updown":"UpDown",
         "select":"Select", "start":"Start", "button_hotkey":"Hotkey",
         "key_enter":"KeyEnter", "key_escape":"KeyEscape", "key_f3":"KeyF3",
         "key_up":"KeyUp", "key_down":"KeyDown"}
@@ -358,8 +358,8 @@ def show(restart, ready):
 
     def icon(key, label):
         path = theme.get(key)
-        if path and path.parent.name == "xboxlegacy" and key in ("a", "b") and path.stem == key:
-            path = path.with_stem("b" if key == "a" else "a")
+        if path and path.parent.name == "xboxlegacy" and key in ("a", "b", "x") and path.stem == key:
+            path = path.with_stem({"a": "b", "b": "a", "x": "y"}[key])
         for src in (path, ES / (key + ".svg"), ES / ("dpad_" + key + ".svg")):
             if src and src.is_file():
                 try:
@@ -375,7 +375,7 @@ def show(restart, ready):
         cap.blit(glyph, glyph.get_rect(center=(cap.get_width()//2, 10)))
         return cap
 
-    labels = dict(a="A", b="B", button_hotkey="HK", select="Select", start="Start",
+    labels = dict(a="A", b="B", x="X", key_delete="Suppr", button_hotkey="HK", select="Select", start="Start",
                   updown="↕", key_up="↑", key_down="↓", key_enter="Entrée", key_escape="Échap", key_f3="F3")
     def load_icons():
         return {key: icon(key, tr(label)) for key, label in labels.items()}
@@ -694,8 +694,9 @@ def show(restart, ready):
         if not prepared and not offers and not removing and not login:
             legend(80, 658, "updown", "/", "key_up", "key_down", "Choisir")
             legend(324, 658, "a", "/", "key_enter", "Valider")
-            legend(571, 658, "b", "/", "key_escape", "Annuler et quitter" if busy == "install" else
-                   "Retirer" if page == 'accounts' and 1 <= row <= len(entries) else "Retour")
+            legend(571, 658, "b", "/", "key_escape", "Annuler et quitter" if busy == "install" else "Retour")
+            if page == 'accounts':
+                legend(815, 658, "x", "/", "key_delete", "Retirer ce compte")
         if removing:
             panel(170,208,940,296)
             txt(205,244,'Retirer ce compte ?',30,bold=True,width=870,center=True)
@@ -873,6 +874,12 @@ def show(restart, ready):
                     row = (row + move) % 2
                     draw()
                 continue
+            if (page == 'accounts' and not (prepared or offers) and 1 <= row <= len(entries)
+                    and ((e.type == p.JOYBUTTONDOWN and e.button == 2)
+                         or (e.type == p.KEYDOWN and e.key == p.K_DELETE))):
+                removing, button = entries[row-1], 0
+                draw()
+                continue
             if not (move or ok or back): continue
             if busy == 'inspect': continue
             if offers:
@@ -892,9 +899,7 @@ def show(restart, ready):
                 row = (row + move) % len(rows())
             elif page == 'accounts':
                 try:
-                    if back and 1 <= row <= len(entries):
-                        removing, button = entries[row-1], 0
-                    elif back or row == len(entries)+2:
+                    if back or row == len(entries)+2:
                         page, row = 'main', 4
                     elif row == len(entries)+1:
                         login = accounts.Login()

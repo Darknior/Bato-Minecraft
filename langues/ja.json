@@ -212,6 +212,7 @@
     "Scannez ce code avec votre téléphone.": "スマートフォンでコードを読み取ってください。",
     "Validez la connexion Microsoft sur votre téléphone.": "スマートフォンで Microsoft へのサインインを承認してください。",
     "Connexion impossible": "サインインできません",
-    "Jeu en ligne": "オンラインプレイ"
+    "Jeu en ligne": "オンラインプレイ",
+    "Suppr": "Del"
   }
 }

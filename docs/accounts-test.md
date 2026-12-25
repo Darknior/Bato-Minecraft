@@ -10,7 +10,7 @@ From EmulationStation, start **Ports → Bato Minecraft TEST**.
 
 1. Choose **Microsoft account → Add account**. Scan the QR code on your own device. Only confirm sign-ins you started. A licensed Java account is required.
 2. Press **B** in the QR dialog to cancel. A completed sign-in automatically selects the saved profile. Press **A** on any saved name to switch.
-3. Press **B** on a saved account to remove it from this device. The confirmation defaults to Cancel. Removing the active profile selects local play. This leaves Microsoft, worlds and other devices untouched.
+3. Press **B** to go back. Press **X** or **Delete** on a saved account to remove it from this device. The confirmation defaults to Cancel. Removing the active profile selects local play. This leaves Microsoft, worlds and other devices untouched.
 4. Choose **Local profile** to return to the original local launch path. Account selection is per device. A different UUID can change inventory, achievements and position. Use a disposable world.
 5. In Minecraft, use **Multiplayer → Add Server** for a compatible Java server. LAN discovery may fail across VM NAT. Two concurrent online clients require distinct accounts. Couchcraft guests still use the integrated server.
 
