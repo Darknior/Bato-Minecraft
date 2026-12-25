@@ -37,3 +37,9 @@ On Batocera, overlayfs exposes the installed shared/assets/objects directory as 
 - With the private display, account setup returned to the menu automatically. Prism refreshed the selected account. Minecraft 26.3 reached Couchcraft initialization with the controller detected. The second launch using the shared layer reached Java in roughly five seconds. This is not a full startup benchmark.
 - VM asset index 34 matched all 5,149 objects. On the TV, 5,130 objects matched and 19 stayed local. Both merged views passed the index size checks.
 - The TV viewer ran on an isolated 1920×1080 display. Live TV sign-in with the new viewer, multiple-account switching, and server admission remain unverified. Keep QR codes and account screens out of issue reports.
+
+### Playing with a saved account
+
+During startup the private Prism display stays hidden behind a black screen with a localized loading label. F1 reveals Prism if a prompt needs attention. Account management and recognized sign-in or error dialogs remain visible. The viewer closes when the Java bridge starts.
+
+The launcher passes the EmulationStation language to the in-game server browser independently of menu overrides. Existing Minecraft language selections are preserved.

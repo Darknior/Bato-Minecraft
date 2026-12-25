@@ -74,3 +74,19 @@ class Language(unittest.TestCase):
         ]:
             self.assertEqual(menu.translate(fr, 'fr'), fr)
             self.assertEqual(menu.translate(fr, 'en'), en)
+
+class GameLanguage(unittest.TestCase):
+    def test_game_language(self):
+        from unittest.mock import patch
+        import os
+        with TemporaryDirectory() as tmp, patch.dict(os.environ), patch.object(menu, 'es_language', return_value='fr'):
+            folder = Path(tmp)
+            (folder/'game').mkdir()
+            options = folder/'game/options.txt'
+            options.write_text('fullscreen:true')
+            menu.game_locale(folder)
+            self.assertEqual('fr', os.environ['BATO_ES_LANGUAGE'])
+            self.assertEqual('fullscreen:true\nlang:fr_fr\n', options.read_text())
+            options.write_text('lang:ja_jp\n')
+            menu.game_locale(folder)
+            self.assertEqual('lang:ja_jp\n', options.read_text())

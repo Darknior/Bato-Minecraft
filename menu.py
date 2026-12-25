@@ -896,6 +896,21 @@ def show(restart, ready):
             draw()
 
 
+def game_locale(folder):
+    detected = es_language()
+    os.environ['BATO_ES_LANGUAGE'] = detected
+    selected = preference(folder)
+    lang = detected if selected == 'auto' else selected
+    code = dict(fr='fr_fr', en='en_us', es='es_es', de='de_de', it='it_it', pt='pt_pt',
+                zh='zh_cn', ar='ar_sa', ja='ja_jp').get(lang)
+    path = folder / 'game/options.txt'
+    if not code or not path.is_file():
+        return
+    options = path.read_text()
+    if not re.search(r'(?m)^lang:', options):
+        up.atomic(path, (options.rstrip('\n') + '\nlang:' + code + '\n').encode())
+
+
 def main(restart, ready):
     try:
         Path('/proc/self/comm').write_text('Bato Minecraft')
@@ -910,6 +925,8 @@ def main(restart, ready):
             if 'pygame' in sys.modules: sys.modules['pygame'].quit()
             os.environ.clear()
             os.environ.update(environment)
+        if mode and not callable(mode) and not (isinstance(mode, tuple) and mode[1]):
+            game_locale(root)
         if not isinstance(mode, tuple):
             if callable(mode): mode()
             elif mode: run()

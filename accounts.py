@@ -244,7 +244,8 @@ def shared_objects(home, source):
 def run(manage, language):
     args = command(manage, language)
     try:
-        with shared_objects(HOME, ROOT/'shared/assets/objects'), prism_display.session(HOME) as viewer:
+        quiet = not manage
+        with shared_objects(HOME, ROOT/'shared/assets/objects'), prism_display.session(HOME, language if quiet else '') as viewer:
             return run_prism(args, manage, viewer)
     except subprocess.SubprocessError as error:
         raise OSError("Prism display failed") from error
@@ -263,7 +264,8 @@ def run_prism(args, manage, viewer):
         env.update(QT_XCB_GL_INTEGRATION='none', QT_QUICK_BACKEND='software', LIBGL_ALWAYS_SOFTWARE='1')
     marker.unlink(missing_ok=True)
     previous = log_stamp()
-    pointer('show')
+    hidden = getattr(viewer, 'hidden', None)
+    pointer('hide' if hidden else 'show')
     with (HOME/'session.log').open('w') as log:
         proc = subprocess.Popen(args, cwd=HOME, env=env, stdout=log, stderr=log)
         def stop(*_):
@@ -301,7 +303,11 @@ def run_prism(args, manage, viewer):
                             previous = current
                 return False
 
-            if hotkey.wait_chord(proc, check, navigate) and not marker.exists():
+            def forward(process, event):
+                if not hidden or not hidden.exists():
+                    navigate(process, event)
+
+            if hotkey.wait_chord(proc, check, forward) and not marker.exists():
                 stop()
             result = proc.wait()
             return 1 if closed and not manage else result

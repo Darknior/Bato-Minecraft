@@ -29,7 +29,7 @@ def restore_display(env):
 
 
 @contextmanager
-def session(home):
+def session(home, language=''):
     runtime = home / 'prism-runtime'
     if not runtime.is_dir():
         yield None
@@ -65,7 +65,11 @@ def session(home):
             wm = sp.Popen([runtime/'bin/openbox', '--sm-disable', '--config-file',
                             runtime/'etc/xdg/openbox/rc.xml'], env=nested)
             children.append(wm)
-            view = sp.Popen([sys.executable, '-B', '-E', '-s', __file__, display, auth], env=original)
+            hidden = Path(tmp) / 'loading'
+            if language:
+                hidden.touch()
+            view = sp.Popen([sys.executable, '-B', '-E', '-s', __file__, display, auth, language], env=original)
+            view.hidden = hidden if language else None
             children.append(view)
             time.sleep(.6)
             if view.poll() is not None or wm.poll() is not None:
@@ -91,11 +95,55 @@ class Image(c.Structure):
     _fields_ = [('size', c.c_int * 4), ('data', c.c_void_p)]
 
 
-def viewer(display, auth):
+def loading_frame(pg, screen, language):
+    from menu import translate, visual, asian_font
+    pg.font.init()
+    path = asian_font('JP' if language == 'ja' else 'SC') if language in ('ja','zh') else None
+    path = path or pg.font.match_font('dejavusans')
+    size = max(15, round(screen.get_height() / 42))
+    font = pg.font.Font(path, size)
+    msg = visual(translate('Chargement de Prism…', language))
+    label = font.render(msg, True, (170, 179, 190))
+    screen.fill('black')
+    screen.blit(label, label.get_rect(midbottom=(screen.get_width()//2, screen.get_height()-2*size)))
+    pg.display.flip()
+
+
+def wait_for_launch(pg, screen, display, auth, language):
+    env = dict(os.environ, DISPLAY=display, XAUTHORITY=auth)
+    pg.mouse.set_visible(False)
+    loading_frame(pg, screen, language)
+    while True:
+        for event in pg.event.get():
+            if event.type == pg.QUIT:
+                raise SystemExit()
+            if event.type == pg.KEYDOWN and event.key == pg.K_F1:
+                return
+            if event.type == pg.WINDOWEXPOSED:
+                loading_frame(pg, screen, language)
+        try:
+            title = sp.check_output(['xdotool','getactivewindow','getwindowname'], env=env,
+                                    stderr=sp.DEVNULL, timeout=1).decode(errors='replace').strip()
+        except (OSError, sp.SubprocessError):
+            title = ''
+        if any(word in title.casefold() for word in (
+            'microsoft', 'quick setup', 'configuration rapide', 'select account', 'choisir un compte',
+            'error', 'erreur', 'fehler', 'errore', 'erro ', 'エラー', '错误', 'خطأ',
+            'failed', 'échec', 'offline', 'hors ligne', 'authentication', 'authentification'
+        )):
+            return
+        time.sleep(.2)
+
+
+def viewer(display, auth, language=''):
     import pygame as pg
     from menu import open_menu_display
     screen = open_menu_display(pg)
     pg.display.set_caption('Bato Minecraft · Prism')
+    if language:
+        wait_for_launch(pg, screen, display, auth, language)
+        (Path(auth).parent/'loading').unlink(missing_ok=True)
+        sp.run(['/usr/bin/batocera-mouse','show'], check=False, timeout=4)
     pg.mouse.set_visible(True)
     left, top, width, height = viewport(*screen.get_size())
     os.environ['XAUTHORITY'] = auth
