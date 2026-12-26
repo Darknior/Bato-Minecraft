@@ -588,11 +588,11 @@ def show(restart, ready):
             txt(80, 38, 'JAVA EDITION    /    BATOCERA    ·    ' + launcher, 19, '#9de6cb', True)
             txt(75, 61, 'Bato Minecraft', 61, bold=True)
             for i, (label, note) in enumerate(data):
-                y = 142 + 74 * i if current else 151 + 86 * i
+                y = 150 + 72 * i
                 sel = row == i
-                p.draw.rect(canvas, '#a5f2d4' if sel else '#1a293f', (78, y, 678, 68 if current else 78), border_radius=9)
-                txt(102, y + 4, label, 25, '#0e2931' if sel else '#ffffff', True, width=630)
-                txt(103, y + 37, (msg if current and i == 2 and msg else note), 17, '#21404a' if sel else '#b5c5d6', width=630)
+                p.draw.rect(canvas, '#a5f2d4' if sel else '#1a293f', (78, y, 678, 58), border_radius=9)
+                txt(102, y + 3, label, 24, '#0e2931' if sel else '#ffffff', True, width=630)
+                txt(103, y + 31, (msg if current and i == 2 and msg else note), 17, '#21404a' if sel else '#b5c5d6', width=630)
             canvas.blit(badge, badge.get_rect(bottomright=(1248, 690)))
             if current is None:
                 txt(80, 450, 'Téléchargement depuis Mojang et les dépôts des composants.', 18, width=690)
