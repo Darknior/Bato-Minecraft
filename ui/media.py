@@ -41,7 +41,7 @@ def play(pg,root):
             if not pg.mixer.get_init():
                 pg.mixer.init(buffer=2048)
             pg.mixer.music.load(io.BytesIO(data),'ogg')
-            pg.mixer.music.set_volume(.32)
+            pg.mixer.music.set_volume(.352)
             pg.mixer.music.play(-1,fade_ms=1200)
         except (pg.error,OSError,ValueError,TypeError,KeyError,AttributeError,NotImplementedError):
             continue

@@ -83,19 +83,44 @@ class Scenery:
         sy = np.linspace(-.765,.765,270,dtype='f')[None,:]
         self.u = (np.arctan(sx)*(1024/math.pi)).astype('i')
         self.v = (255.5+(sy+.06)/np.sqrt(1+sx*sx)*227).astype('i')
-        self.faces = strip
+        # Pack RGB once. Adjacent panorama samples are shared between frames.
+        self.faces = pg.surfarray.map_array(self.background,strip).reshape(-1)
+        self.indices = (self.u.astype(np.intp)*512+self.v) % self.faces.size
+        self.lookup = np.empty_like(self.indices)
+        self.pixels = np.empty(self.indices.shape,dtype=self.faces.dtype)
+        self.source = pg.Surface(self.indices.shape)
+        self.samples = [pg.Surface((320,180)) for _ in range(2)]
+        self.positions = [None,None]
+        self.mix = pg.Surface((320,180))
+
+    def sample(self, offset):
+        import numpy as np
+        slot = offset % 2
+        image = self.samples[slot]
+        if self.positions[slot] != offset:
+            np.add(self.indices, (offset % 2048)*512, out=self.lookup)
+            np.take(self.faces,self.lookup,out=self.pixels,mode='wrap')
+            self.pg.surfarray.blit_array(self.source,self.pixels)
+            self.pg.transform.smoothscale(self.source,image.get_size(),image)
+            self.positions[slot] = offset
+        return image
 
     def paint(self, canvas, dark=False):
         pg = self.pg
+        tone = 128 if dark else 216
         if self.faces is None:
             canvas.blit(self.background,(0,0))
-        else:
-            offset = int(time.monotonic()*14)
-            frame = pg.surfarray.make_surface(self.faces[(self.u+offset)%2048,self.v])
-            small = pg.transform.smoothscale(frame,(320,180))
-            pg.transform.smoothscale(small,canvas.get_size(),canvas)
-        tone = 128 if dark else 216
-        canvas.fill((tone,)*3,special_flags=pg.BLEND_RGB_MULT)
+            canvas.fill((tone,)*3,special_flags=pg.BLEND_RGB_MULT)
+            return
+        phase = time.monotonic()*14
+        offset = int(phase)
+        first,second = self.sample(offset),self.sample(offset+1)
+        first.set_alpha(None)
+        self.mix.blit(first,(0,0))
+        second.set_alpha(round(255*(phase-offset)))
+        self.mix.blit(second,(0,0))
+        self.mix.fill((tone,)*3,special_flags=pg.BLEND_RGB_MULT)
+        pg.transform.smoothscale(self.mix,canvas.get_size(),canvas)
 
     def button(self, canvas, rect, selected):
         pg = self.pg

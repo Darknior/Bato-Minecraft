@@ -341,9 +341,14 @@ def show(restart, ready):
             x += img.get_width()
         return size
 
-    codes = controls.pad_codes()
+    codes = None
     icons = controls.icons(p, codes)
-    next_pad_check = 0
+    pad_results = Queue()
+    pad_worker = None
+    scan_pads = True
+
+    def read_pads():
+        pad_results.put(controls.pad_codes())
 
     def legend(x, y, *parts, color="#e1e9ee"):
         for part in parts:
@@ -361,7 +366,12 @@ def show(restart, ready):
         scenery.panel(p, canvas, (x,y,w,h))
 
     def present():
-        screen.blit(p.transform.scale(canvas, screen.get_size()), (0, 0))
+        if screen.get_size() == canvas.get_size():
+            screen.blit(canvas,(0,0))
+        elif screen.get_masks() == canvas.get_masks():
+            p.transform.scale(canvas,screen.get_size(),screen)
+        else:
+            screen.blit(p.transform.scale(canvas,screen.get_size()),(0,0))
         p.display.flip()
 
     launcher = (root / 'VERSION').read_text().strip()
@@ -403,6 +413,7 @@ def show(restart, ready):
     current = up.installed() if profile and up.client_ready(profile[0]) else None
     progress = Queue()
     auto_file = root / 'updates-disabled'
+    auto_disabled = auto_file.exists()
     results = Queue()
     clock = p.time.Clock()
     axes = {}
@@ -578,7 +589,7 @@ def show(restart, ready):
             return [(v[0], v[-1]) for v in up.PRESETS] + [('Retour', '')]
         if page == 'updates':
             return [('Vérifier maintenant', 'Mojang + GitHub + Modrinth'),
-                    ('Vérifier les modules au démarrage', 'Non' if auto_file.exists() else 'Oui')
+                    ('Vérifier les modules au démarrage', 'Non' if auto_disabled else 'Oui')
                     ] + [(titles[k], status(k)) for k in keys] + [('Retour', '')]
         if selected in runtimes.NAMES:
             return [(x['version'], 'Copie locale' if x.get('local') else 'GitHub') for x in options] + [('Retour','')]
@@ -621,11 +632,10 @@ def show(restart, ready):
                              (322+(i%2)*324,423+76*((i-2)//2),312))
                     stone(x,y,w,61,label,i==row,32 if i<2 else 26)
                 if chosen:
-                    txt(282,565,chosen.name,23,width=310,center=True)
-                    p.draw.rect(canvas,'#53e43c',(620,571,15,15))
-                    txt(651,565,'Profil en ligne activé',22,width=470)
+                    label = chosen.name + '  ·  ' + tr('Profil en ligne activé')
+                    center(684,label,16,'#92ff92',720)
                 else:
-                    center(565,'Profil local',22)
+                    center(684,'Profil local',16)
                 if msg and (busy or failed or 'Erreur' in msg):
                     center(235,msg,17,'#ffffaa',940)
             elif busy=='install':
@@ -734,15 +744,16 @@ def show(restart, ready):
             pad = bool(pads or codes)
             if page=='main' and current:
                 fps,quit_keys = controls.game_keys(codes)
-                txt(148,603,'En jeu',18,'#ffffaa',width=160,center=True)
-                legend(355,614,*fps,'FPS')
-                legend(690,614,*quit_keys,'Quitter')
-                txt(148,645,'Menu',18,'#ffffaa',width=160,center=True)
+                txt(148,585,'En jeu',18,'#ffffaa',width=160,center=True)
+                legend(355,596,*fps,'FPS')
+                legend(690,596,*quit_keys,'Quitter')
+                txt(148,636,'Menu',18,'#ffffaa',width=160,center=True)
             left = 64 if page=='accounts' else 355 if page=='main' and current else 245
+            line_y = 647 if page=='main' and current else 656
             direction = ('updown',) if pad else ('key_up','key_down')
-            legend(left,656,*direction,'Choisir')
-            legend(left+224,656,'a' if pad else 'key_enter','Valider')
-            legend(left+448,656,'b' if pad else 'key_escape','Retour')
+            legend(left,line_y,*direction,'Choisir')
+            legend(left+224,line_y,'a' if pad else 'key_enter','Valider')
+            legend(left+448,line_y,'b' if pad else 'key_escape','Retour')
             if page=='accounts':
                 legend(775,656,'x' if pad else 'key_delete','Retirer ce compte')
         if removing:
@@ -803,22 +814,19 @@ def show(restart, ready):
     ready()
     p.time.wait(250)
     p.event.clear([p.KEYDOWN, p.JOYBUTTONDOWN, p.JOYHATMOTION, p.JOYAXISMOTION])
-    last_paint = 0
     while True:
-        clock.tick(35)
-        if p.time.get_ticks() >= next_pad_check:
-            next_pad_check = p.time.get_ticks()+2000
-            new_codes = controls.pad_codes()
-            if codes != new_codes:
-                codes = new_codes
-                icons = controls.icons(p,codes)
+        clock.tick(60)
+        if scan_pads and (pad_worker is None or not pad_worker.is_alive()):
+            scan_pads = False
+            pad_worker = Thread(target=read_pads,daemon=True)
+            pad_worker.start()
+        while not pad_results.empty():
+            codes = pad_results.get()
+            icons = controls.icons(p,codes)
         while not tool_results.empty():
             k, versions = tool_results.get()
             tools[k] = versions
             pending.discard(k)
-        if p.time.get_ticks() - last_paint >= 66:
-            draw()
-            last_paint = p.time.get_ticks()
         if login:
             result = login.poll()
             if result is not None:
@@ -830,22 +838,18 @@ def show(restart, ready):
                 row = entries.index(chosen)+1 if chosen else 0
                 current['prism'] = runtimes.prism_version(accounts.HOME)
                 feedback = '' if result in (0,2) else 'Connexion impossible'
-                draw()
             elif len(login.image) == 2850 and qr is None:
                 from PIL import Image
                 tile = Image.frombytes('1',(150,150),bytes(login.image)).convert('RGB')
                 qr = p.transform.scale(p.image.frombytes(tile.tobytes(),tile.size,'RGB'),(300,300))
                 login.image.clear()
-                draw()
         if busy in ('install', 'batch') and not up.stop_install.is_set() and not progress.empty():
             while not progress.empty():
                 notice = ('Installation · ' if busy == 'install' else '') + progress.get()
-            draw()
         if not results.empty():
             if up.stop_install.is_set():
                 return False
             finish()
-            draw()
         for e in p.event.get():
             move = 0
             ok = back = False
@@ -873,7 +877,6 @@ def show(restart, ready):
                         next_row = row+1 if row%2 else row-1
                         if next_row<len(LANGUAGES): row = next_row
                     feedback = ''
-                    draw()
                     continue
             if prepared or offers or removing:
                 if e.type == p.KEYDOWN and e.key in (p.K_LEFT, p.K_RIGHT): move = 1
@@ -887,11 +890,11 @@ def show(restart, ready):
                     move = 1
                 if move:
                     button = 1 - button
-                    draw()
                     continue
             if e.type in (p.WINDOWEXPOSED, p.WINDOWSHOWN, p.WINDOWFOCUSGAINED, p.VIDEOEXPOSE):
-                draw()
                 continue
+            if e.type in (p.JOYDEVICEADDED,p.JOYDEVICEREMOVED):
+                scan_pads = True
             if e.type == p.JOYDEVICEADDED:
                 pad = p.joystick.Joystick(e.device_index)
                 pads[pad.get_instance_id()] = pad
@@ -914,7 +917,6 @@ def show(restart, ready):
                     login.cancel()
                     Thread(target=login.proc.wait,daemon=True).start()
                     login = qr = None
-                    draw()
                 continue
             if removing:
                 if move:
@@ -931,19 +933,16 @@ def show(restart, ready):
                         except (OSError,ValueError):
                             feedback = 'Enregistrement impossible'
                     removing = None
-                draw()
                 continue
             if busy == 'install':
                 if back or e.type == p.QUIT or ok:
                     up.stop_install.set()
                     notice = 'Arrêt en cours… Les fichiers vérifiés sont conservés.'
-                    draw()
                 continue
             if (page == 'accounts' and not (prepared or offers) and 1 <= row <= len(entries)
                     and ((e.type == p.JOYBUTTONDOWN and e.button == 2)
                          or (e.type == p.KEYDOWN and e.key == p.K_DELETE))):
                 removing, button = entries[row-1], 0
-                draw()
                 continue
             if not (move or ok or back): continue
             if busy == 'inspect': continue
@@ -1006,7 +1005,6 @@ def show(restart, ready):
                 if back or row == 5: return False
                 if row == 2:
                     page, row, feedback = 'accounts', entries.index(chosen)+1 if chosen else 0, ''
-                    draw()
                     continue
                 if row == 0:
                     if not online: return True
@@ -1030,16 +1028,15 @@ def show(restart, ready):
                 elif row == 1:
                     if auto_file.exists(): auto_file.unlink()
                     else: auto_file.touch()
+                    auto_disabled = auto_file.exists()
                 elif not busy:
                     selected = keys[row - 2]
                     if selected == 'prism' and current[selected] == '0':
                         notice = runtimes.MISSING
-                        draw()
                         continue
                     if selected in runtimes.NAMES:
                         previous_row = row
                         start('choices', selected)
-                        draw()
                         continue
                     options = catalog[selected] + up.history(selected)
                     if options:
@@ -1051,7 +1048,7 @@ def show(restart, ready):
                         notice = status(selected) + ' · aucune copie locale'
             else:
                 start('inspect', options[row])
-            draw()
+        draw()
 
 
 def game_locale(folder):
