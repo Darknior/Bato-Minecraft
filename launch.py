@@ -1,5 +1,5 @@
 from pathlib import Path
-import os, sys, shlex, json, hashlib
+import os, sys, json, hashlib
 import shutil
 import updates
 
@@ -41,14 +41,18 @@ def check_worlds(root):
 
 
 def video_driver(game, env):
-    # OpenGL and legacy Batocera installations keep the X11 path.
+    # Derivative needs native Wayland on hosts where XWayland rejects OpenGL.
     options = game / 'options.txt'
     if not options.is_file():
         return 'x11'
     values = dict(line.split(':', 1) for line in options.read_text(errors='replace').splitlines()
                   if ':' in line)
     backend = values.get('preferredGraphicsBackend', '').strip().strip('"')
-    if backend != 'vulkan' or env.get('BATO_MINECRAFT_X11') == '1':
+    iris = game / 'config/iris.properties'
+    shader = set(iris.read_text().splitlines()) if iris.is_file() else set()
+    derivative = (backend == 'opengl' and 'enableShaders=true' in shader
+                  and shader.intersection({'shaderPack=Derivative.zip', 'shaderPack=Derivative-Pro.zip'}))
+    if (backend != 'vulkan' and not derivative) or env.get('BATO_MINECRAFT_X11') == '1':
         return 'x11'
     session = env.get('XDG_SESSION_TYPE', '').lower()
     if session == 'x11' or (session != 'wayland' and not env.get('WAYLAND_DISPLAY')):
@@ -79,8 +83,9 @@ def run(extra=()):
     metadata, classpath = updates.classpath(mc, loader)
     check_worlds(root)
     shared = root / 'shared'
-    java = root / 'runtime/java/current/bin/java'
-    args = shlex.split((root / 'java.template').read_text())
+    import runtimes
+    java = runtimes.java(root) / 'bin/java'
+    args = updates.java_options(root)
     native = shared / 'versions' / mc / 'natives'
     native.mkdir(exist_ok=True)
     args += ['-Djava.library.path=' + str(native), '-cp', os.pathsep.join(map(str, classpath))]

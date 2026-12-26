@@ -2,6 +2,7 @@
 from pathlib import Path
 from threading import Event
 import concurrent.futures as futures
+import shlex
 import hashlib, io, json, os, re, shutil, tempfile, time, urllib.request, zipfile
 from packaging.version import Version
 from packaging.specifiers import SpecifierSet
@@ -95,15 +96,20 @@ def classpath(mc, loader):
     return meta, paths
 
 
+def fabric_metadata(jar):
+    # ETF ships literal newlines inside the description accepted by Fabric.
+    return json.loads(jar.read('fabric.mod.json'), strict=False)
+
+
 def modmeta(data):
-    with zipfile.ZipFile(io.BytesIO(data)) as z:
-        return json.loads(z.read('fabric.mod.json'))
+    with zipfile.ZipFile(data if isinstance(data, Path) else io.BytesIO(data)) as z:
+        return fabric_metadata(z)
 
 
 def paths():
     found = {}
     for p in (ROOT / 'game/mods').glob('*.jar'):
-        k = modmeta(p.read_bytes())['id']
+        k = modmeta(p)['id']
         require(k not in found, 'Mod en double : ' + k)
         found[k] = p
     return found
@@ -175,13 +181,14 @@ def texture_catalog():
 
 
 def installed():
+    import runtimes
     mc, loader = base()
     result = {'minecraft': mc, 'fabricloader': loader}
     for k, p in paths().items():
-        result[k] = modmeta(p.read_bytes())['version']
+        result[k] = modmeta(p)['version']
     result['texture'] = texture_version()
     result['shader'] = shader().stem.split('_r')[-1]
-    result['java'] = re.search(r'JAVA_VERSION="([^"]+)', (ROOT / 'runtime/java/current/release').read_text())[1]
+    result['java'] = runtimes.java_version(runtimes.java(ROOT))
     return result
 
 
@@ -315,25 +322,35 @@ def matches(v, rule):
     return True
 
 
+def nested_versions(archive, ids):
+    for entry in fabric_metadata(archive).get('jars', []):
+        with zipfile.ZipFile(io.BytesIO(archive.read(entry['file']))) as nested:
+            if 'fabric.mod.json' in nested.namelist():
+                meta = fabric_metadata(nested)
+                ids.setdefault(meta['id'], meta['version'])
+
+
 def compatibility(k, v, raw=None):
     ids = installed()
     ids[k] = v
     metas = []
     issues = []
     for key, p in paths().items():
-        data = raw if key == k and raw is not None else p.read_bytes()
+        data = raw if key == k and raw is not None else p
         m = modmeta(data)
         if key == k and raw is not None:
             require(m['id'] == k and m['version'] == v, 'Identité ou version du mod incorrecte')
         metas.append(m)
         for alias in m.get('provides', []):
             ids[alias] = ids[key]
-        with zipfile.ZipFile(io.BytesIO(data)) as z:
-            for entry in m.get('jars', []):
-                with zipfile.ZipFile(io.BytesIO(z.read(entry['file']))) as nested:
-                    if 'fabric.mod.json' in nested.namelist():
-                        d = json.loads(nested.read('fabric.mod.json'))
-                        ids.setdefault(d['id'], d['version'])
+        with zipfile.ZipFile(data if isinstance(data, Path) else io.BytesIO(data)) as z:
+            nested_versions(z, ids)
+    loader = version_id(ids['fabricloader'])
+    folder = ROOT / 'shared/loaders' / loader / 'libraries/net/fabricmc/fabric-loader' / loader
+    loader_jar = folder / f'fabric-loader-{loader}.jar'
+    if loader_jar.is_file():
+        with zipfile.ZipFile(loader_jar) as z:
+            nested_versions(z, ids)
     for m in metas:
         for field in ('depends', 'breaks', 'conflicts'):
             for dep, rule in m.get(field, {}).items():
@@ -402,7 +419,7 @@ def atomic(p, data, *, durable=True):
 def safe(rel):
     p = Path(rel)
     require(
-        str(p) in ('base.json', 'game/config/iris.properties', 'game/options.txt')
+        str(p) in REALISM or str(p) in (PHYSICS_CONFIG, 'game/shaderpacks/Derivative.zip.txt', 'game/shaderpacks/Derivative-Pro.zip.txt', 'base.json', 'game/config/iris.properties', 'game/options.txt')
         or (p.parent == Path('game/resourcepacks') and re.fullmatch(r'Default HD 512x Demo [0-9.]+\.zip', p.name))
         or (p.parent == Path('game/mods') and p.suffix == '.jar')
         or (p.parent == Path('game/shaderpacks') and p.suffix == '.zip'), 'Fichier non géré')
@@ -418,8 +435,21 @@ def snapshot(paths):
         state[rel] = None
         if p.exists():
             data = p.read_bytes()
-            atomic(folder / rel, data)
-            state[rel] = sha(data)
+            digest = sha(data)
+            linked = False
+            pro = rel == PHYSICS and digest == PRO_SHA256
+            if pro or (rel in REALISM and rel.endswith('.jar') and digest == REALISM[rel][2]):
+                cache = under(ROOT, 'visuals/' + (PRO_FILE if pro else p.name))
+                if cache.exists() and sha(cache.read_bytes()) == digest:
+                    (folder / rel).parent.mkdir(parents=True, exist_ok=True)
+                    try:
+                        os.link(cache, folder / rel)
+                        linked = True
+                    except OSError:
+                        pass
+            if not linked:
+                atomic(folder / rel, data)
+            state[rel] = digest
     atomic(folder / 'manifest.json', json.dumps(state, indent=2).encode())
     return folder.name
 
@@ -459,7 +489,98 @@ PRESETS = (
     ('Détails HD', 20, 12, True, False, 'Des blocs plus fins, sans le coût des shaders.'),
     ('Lumière', 24, 16, False, True, 'Reflets et ombres avec les textures d’origine.'),
     ('Ultra', 32, 32, True, True, 'Longue distance, textures HD et éclairage avancé.'),
+    ('Ultra réaliste', 32, 12, False, True, 'Matériaux en relief, eau et lumières réalistes.'),
 )
+
+VISUAL_VERSIONS = (('Patrix 32×', '26.3'), ('Derivative', '26.5'),
+                   ('Continuity', '3.0.1'), ('Lithium', '0.26.6'), ('Physics Mod', '3.2.8'),
+                   ('Entity Texture Features', '7.2.11'), ('Entity Model Features', '3.3.17'))
+
+PHYSICS = 'game/mods/bato-physics.jar'
+PHYSICS_CONFIG = 'game/config/physicsmod/physics_client_config.json'
+PRO_FILE = 'physics-mod-pro-v190b-fabric-mc-26.3.jar'
+PRO_SIZE = 96086933
+PRO_SHA256 = '0f2b922bf5d1d281cb6179367241b26f1f4f541b51a5ac6fe8831665c1c51992'
+PATRIX = 'game/resourcepacks/Patrix_26.3_32x_basic.zip'
+
+REALISM = {
+    PATRIX: ('https://edge.forgecdn.net/files/9400/829/Patrix_26.3_32x_basic.zip', 76017425, 'da9e9e17ec3a2808dd1440d45d37f85a65191a3d921a47bcb15050fd501df9bc'),
+    'game/shaderpacks/Derivative.zip': ('https://edge.forgecdn.net/files/10283/166/4lDerivative_26.5.zip', 18401718, '9e6f7f632a804fc2464dec7c9afe29275d720fc6d9791415dc3dca96c9a9cd8e'),
+    'game/mods/bato-continuity.jar': ('https://cdn.modrinth.com/data/1IjD5062/versions/Jt2sCWTQ/continuity-3.0.1%2B26.3.jar', 1002033, '429fb0946118e86cce8ace8b57d07e1971088fb3f8115439bb0f2f12df14f511'),
+    'game/mods/bato-lithium.jar': ('https://cdn.modrinth.com/data/gvQqBUqZ/versions/W9og9eYF/lithium-fabric-0.26.6%2Bmc26.3.jar', 924614, '1105ac94bed633f32e5d79de00139dd2425dca322ba6da74550aceaa889695af'),
+    PHYSICS: ('https://cdn.modrinth.com/data/Xy8aRQKS/versions/jTBmURC6/physics-mod-3.2.8-mc-26.3-fabric.jar', 96041215, 'f4bdcdb66dc49bc31b8ffa69ea9732fcfa909bfdbe961e67dc20e87bc949bbf6'),
+    'game/mods/bato-etf.jar': ('https://cdn.modrinth.com/data/BVzZfTc1/versions/Zr5HBjAL/entity_texture_features-7.2.11-26.3-fabric.jar', 830537, 'ed840e36d6135f2d62dfbe19c3c68bd02287aef6805d19ed370bfd7636e54233'),
+    'game/mods/bato-emf.jar': ('https://cdn.modrinth.com/data/4I1XuqiY/versions/UUP6jAsn/entity_model_features-3.3.17-26.3-fabric.jar', 689581, 'd4e78270aedaf20fe8756f43533f6c768f08de4b41b9be8d5855a75a3c191bbd'),
+}
+
+
+def visual_status():
+    for (name, version), (rel, (_, size, _)) in zip(VISUAL_VERSIONS, REALISM.items(), strict=True):
+        target = safe(rel)
+        cache = under(ROOT, 'visuals/' + target.name)
+        if rel == PHYSICS:
+            local = under(ROOT, 'visuals/' + PRO_FILE)
+            if (target.is_file() and target.stat().st_size == PRO_SIZE) or (not target.exists() and local.is_file()):
+                name, version, size, cache = 'Physics Mod Pro', 'v190b', PRO_SIZE, local
+        if target.is_file():
+            state = 'Installé' if target.stat().st_size == size else 'à vérifier'
+        elif cache.is_file() and cache.stat().st_size == size:
+            state = 'Copie locale'
+        else:
+            state = 'Non installé'
+        yield name, version + ' · ' + state
+
+
+def java_options(root):
+    return shlex.split((root / 'java.template').read_text())
+
+
+def realism_changes(enabled):
+    changes = {}
+    if enabled:
+        require(base()[0] == '26.3', 'Minecraft 26.3 requis')
+        for path in (ROOT / 'game/mods').glob('*.jar'):
+            if 'game/mods/' + path.name not in REALISM:
+                with zipfile.ZipFile(path) as jar:
+                    if 'fabric.mod.json' in jar.namelist():
+                        mod = fabric_metadata(jar).get('id')
+                        require(mod not in ('continuity', 'lithium', 'physicsmod', 'entity_texture_features', 'entity_model_features'), f'{mod} · doublon')
+    for rel, (url, size, digest) in REALISM.items():
+        jar = rel.endswith('.jar')
+        use = enabled
+        if not (use or jar):
+            continue
+        path = safe(rel)
+        cache = under(ROOT, 'visuals/' + path.name)
+        if path.exists():
+            current = sha(path.read_bytes())
+            require(current == digest or (rel == PHYSICS and current == PRO_SHA256),
+                    'Fichier modifié · ' + path.name)
+        else:
+            current = None
+        if not use:
+            if current is not None:
+                changes[rel] = None
+            continue
+        if rel == PHYSICS:
+            local = under(ROOT, 'visuals/' + PRO_FILE)
+            if local.is_file():
+                cache, size, digest = local, PRO_SIZE, PRO_SHA256
+                url = None
+                config = safe(PHYSICS_CONFIG)
+                settings = read(config) if config.exists() else {}
+                if not settings.get('oceanPhysics') or not settings.get('oceanRainDropParticles'):
+                    settings.update(oceanPhysics=True, oceanRainDropParticles=True)
+                    changes[PHYSICS_CONFIG] = json.dumps(settings, indent=2).encode()
+        if current == digest:
+            continue
+        require(url or cache.is_file(), 'Fichier absent · ' + cache.name)
+        data = fetch(url, size+1, 60) if url and not cache.is_file() else cache.read_bytes()
+        require(len(data) == size and sha(data) == digest, 'Fichier invalide · ' + cache.name)
+        if jar and not cache.exists():
+            atomic(cache, data)
+        changes[rel] = data
+    return changes
 
 
 def edited(path, sep, values):
@@ -474,9 +595,63 @@ def edited(path, sep, values):
     return ('\n'.join(lines) + '\n').encode()
 
 
+def derivative_ocean(source):
+    """Build the private shader variant from the verified Derivative 26.5 archive."""
+    rules = {
+        'shaders/program/Gbuffers/Water.vert': (
+            b'viewPos = gl_ModelViewMatrix * gl_Vertex;',
+            b"""
+#ifdef PHYSICS_OCEAN_V3
+    viewPos = gl_ModelViewMatrix * physics_oceanVertex(gl_Vertex);
+#else
+    viewPos = gl_ModelViewMatrix * gl_Vertex;
+#endif"""),
+        'shaders/program/Gbuffers/Water.frag': (
+            b'if (materialIDs == 17u) normalData = FixWaterNormal',
+            b"""
+#ifdef PHYSICS_OCEAN_V3
+    PhysicsOceanData ocean = physics_oceanFragment();
+    normalData = normalize(mat3(gbufferModelView) * ocean.normal);
+    albedo.rgb = mix(albedo.rgb, vec3(1.0), clamp(ocean.foam, 0.0, 1.0));
+#endif
+    if (materialIDs == 17u) normalData = FixWaterNormal"""),
+    }
+    out = io.BytesIO()
+    with zipfile.ZipFile(io.BytesIO(source)) as src, zipfile.ZipFile(out, 'w') as dst:
+        for entry in src.infolist():
+            data = src.read(entry)
+            if entry.filename in rules:
+                old, new = rules.pop(entry.filename)
+                require(data.count(old) == 1, 'Derivative · ' + entry.filename)
+                data = data.replace(old, new)
+            dst.writestr(entry, data)
+        require(not rules, 'Derivative 26.5 requis')
+        dst.comment = b'Bato Minecraft Physics Ocean V3'
+    return out.getvalue()
+
+
+def pro_shader(changes):
+    original = 'game/shaderpacks/Derivative.zip'
+    name = 'Derivative-Pro.zip'
+    rel = 'game/shaderpacks/' + name
+    path = safe(rel)
+    source = changes.get(original) or safe(original).read_bytes()
+    data = derivative_ocean(source)
+    if path.exists():
+        if path.read_bytes() == data:
+            return name
+        with zipfile.ZipFile(path) as old:
+            require(old.comment == b'Bato Minecraft Physics Ocean V3', 'Fichier modifié · ' + name)
+    changes[rel] = data
+    return name
+
+
 def graphics_changes(index):
     _, view, sim, hd, light, _ = PRESETS[index]
     packs = ['vanilla']
+    changes = realism_changes(index == 5)
+    if index == 5:
+        packs.extend(['file/' + Path(PATRIX).name, 'continuity:glass_pane_culling_fix'])
     if hd:
         version = texture_version()
         require(version != '0', 'Installez Default HD depuis Mises à jour.')
@@ -488,7 +663,16 @@ def graphics_changes(index):
                     textureFiltering='2' if index == 4 else '0', maxAnisotropyBit='2',
                     particles='0', renderClouds='"true"')
     iris = dict(enableShaders='true' if light else 'false')
-    if light:
+    if index == 5:
+        pro = under(ROOT, 'visuals/' + PRO_FILE).is_file()
+        iris['shaderPack'] = pro_shader(changes) if pro else 'Derivative.zip'
+        config = 'game/shaderpacks/' + iris['shaderPack'] + '.txt'
+        source = safe(config) if safe(config).exists() else safe('game/shaderpacks/Derivative.zip.txt')
+        changes[config] = edited(source, '=', dict(
+            NORMAL_MAP='true', SPECULAR_MAP='false', PARALLAX='false',
+            VOLUMETRIC_FOG_DENSITY='1.0',
+            BLOOM_AMOUNT='0.3', AUTO_EXPOSURE_BIAS='-0.5', SPECULAR_HIGHLIGHT_BRIGHTNESS='0.25'))
+    elif light:
         cave = ROOT / 'game/shaderpacks/Cave-TEST.zip'
         if index == 4 and cave.is_file() and (ROOT / 'game/mods/cave-preview.jar').is_file():
             iris['shaderPack'] = cave.name
@@ -496,7 +680,7 @@ def graphics_changes(index):
             pack = next((ROOT / 'game/shaderpacks').glob('ComplementaryUnbound_r*.zip'), None)
             require(pack is not None, 'Installez Complementary Unbound.')
             iris['shaderPack'] = pack.name
-    return {path: edited(safe(path), sep, values) for path, sep, values in (
+    return changes | {path: edited(safe(path), sep, values) for path, sep, values in (
         ('game/options.txt', ':', settings), ('game/config/iris.properties', '=', iris))}
 
 
@@ -507,7 +691,7 @@ def apply_graphics(index):
     atomic(JOURNAL, json.dumps(dict(before=before, prior=read(LAST) if LAST.exists() else None)).encode())
     try:
         write_changes(changes)
-        require(all(safe(k).read_bytes() == v for k, v in changes.items()), 'Échec de vérification')
+        require(all((not safe(k).exists() if v is None else safe(k).read_bytes() == v) for k, v in changes.items()), 'Échec de vérification')
         JOURNAL.unlink()
     except Exception:
         recover()
@@ -799,6 +983,7 @@ def latest(items, installed_version):
 def compatible_updates(catalog, current):
     offers = []
     for key, items in catalog.items():
+        if key not in COMP: continue
         candidate = latest(items, current[key])
         if not candidate:
             continue

@@ -121,6 +121,10 @@ class Updates(unittest.TestCase):
         iris = self.root / 'game/config/iris.properties'
         opts.write_text('fov:0.7\npreferredGraphicsBackend:"opengl"\nrenderDistance:9\n')
         u.atomic(self.root / 'game/resourcepacks' / u.texture_name('1.5.2.7'), b'pack')
+        for rel, (_, _, digest) in u.REALISM.items():
+            raw = b'fixture'
+            self.enterContext(patch.dict(u.REALISM, {rel: ('https://example.invalid', len(raw), u.sha(raw))}))
+            u.atomic(self.root / 'visuals' / Path(rel).name, raw)
         for index, (_, view, sim, hd, light, _) in enumerate(u.PRESETS):
             u.apply_graphics(index)
             text = opts.read_text()
@@ -132,6 +136,84 @@ class Updates(unittest.TestCase):
             self.assertIn('fov:0.7\npreferredGraphicsBackend:"opengl"', text)
             self.assertFalse(u.JOURNAL.exists())
         self.assertEqual((self.root / 'worlds/original/level.dat').read_bytes(), b'original')
+
+        self.assertIn('renderDistance:32\n', opts.read_text())
+        self.assertIn('file/Patrix_26.3_32x_basic.zip', opts.read_text())
+        self.assertTrue((self.root / 'game/mods/bato-emf.jar').exists())
+        self.assertIn('NORMAL_MAP=true', (self.root/'game/shaderpacks/Derivative.zip.txt').read_text())
+        self.assertIn('simulationDistance:12\n', opts.read_text())
+        self.assertIn('Derivative.zip', iris.read_text())
+        managed = [self.root / p for p in u.REALISM if p.endswith('.jar')]
+        self.assertTrue(all(p.exists() for p in managed))
+        u.apply_graphics(1)
+        self.assertFalse(any(p.exists() for p in managed))
+        self.assertNotIn('Patrix', opts.read_text())
+        self.assertTrue((self.root / 'game/mods/iris.jar').exists())
+
+    def test_loader_supplies_mixinextras(self):
+        u.atomic(self.root / 'game/mods/lithium.jar', archive({'fabric.mod.json': {
+            'id': 'lithium', 'version': '1.0', 'depends': {'mixinextras': '>=0.5.5'}}}))
+        self.assertTrue(any('mixinextras' in m for m in u.compatibility('texture', '1.0')))
+        nested = 'META-INF/jars/mixinextras.jar'
+        v = u.base()[1]
+        loader = self.root / f'shared/loaders/{v}/libraries/net/fabricmc/fabric-loader/{v}/fabric-loader-{v}.jar'
+        u.atomic(loader, archive({'fabric.mod.json': {'jars': [{'file': nested}]}, nested: mod('mixinextras','0.5.5')}))
+        self.assertFalse(any('mixinextras' in m for m in u.compatibility('texture', '1.0')))
+
+    def test_etf_multiline_description(self):
+        file = archive({'fabric.mod.json': b'{"id":"entity_texture_features","description":"one\ntwo"}'})
+        self.assertEqual(u.modmeta(file)['id'], 'entity_texture_features')
+
+    def test_unknown_derivative_layout(self):
+        with self.assertRaises(ValueError):
+            u.derivative_ocean(archive({'shaders/program/Gbuffers/Water.vert': b'unexpected'}))
+
+    def test_local_physics_pro(self):
+        for rel in u.REALISM:
+            self.enterContext(patch.dict(u.REALISM, {rel: ('unused', 4, u.sha(b'lite'))}))
+            u.atomic(self.root / 'visuals' / Path(rel).name, b'lite')
+        shader = 'game/shaderpacks/Derivative.zip'
+        raw = archive({'shaders/program/Gbuffers/Water.vert': b'viewPos = gl_ModelViewMatrix * gl_Vertex;',
+                       'shaders/program/Gbuffers/Water.frag': b'if (materialIDs == 17u) normalData = FixWaterNormal'})
+        self.enterContext(patch.dict(u.REALISM, {shader: ('unused', len(raw), u.sha(raw))}))
+        u.atomic(self.root / 'visuals/Derivative.zip', raw)
+        active = self.root / u.PHYSICS
+        local = self.root / 'visuals' / u.PRO_FILE
+        with patch.object(u, 'PRO_SIZE', 3), patch.object(u, 'PRO_SHA256', u.sha(b'pro')), \
+                patch.object(u, 'fetch', side_effect=AssertionError):
+            u.apply_graphics(5)
+            u.atomic(local, b'bad')
+            with self.assertRaises(ValueError):
+                u.apply_graphics(5)
+            self.assertEqual(active.read_bytes(), b'lite')
+            config = self.root / u.PHYSICS_CONFIG
+            u.atomic(config, b'{"oceanPhysics":true,"other":2}')
+            u.atomic(local, b'pro')
+            u.apply_graphics(5)
+            self.assertEqual(u.read(config), {'oceanPhysics': True, 'oceanRainDropParticles': True, 'other': 2})
+            self.assertEqual((self.root / shader).read_bytes(), raw)
+            self.assertIn('Derivative-Pro.zip', (self.root/'game/config/iris.properties').read_text())
+            with zipfile.ZipFile(self.root/'game/shaderpacks/Derivative-Pro.zip') as z:
+                self.assertIn(b'physics_oceanVertex', z.read('shaders/program/Gbuffers/Water.vert'))
+                self.assertIn(b'physics_oceanFragment', z.read('shaders/program/Gbuffers/Water.frag'))
+            self.assertIn('Physics Mod Pro', dict(u.visual_status()))
+            u.apply_graphics(1)
+            self.assertFalse(active.exists())
+            u.apply_graphics(5)
+            self.assertEqual(active.read_bytes(), b'pro')
+            local.unlink()
+            u.apply_graphics(5)
+            self.assertEqual(active.read_bytes(), b'lite')
+
+    def test_realism_integrity(self):
+        with patch.object(u, 'fetch', return_value=b'bad'), self.assertRaises(ValueError):
+            u.apply_graphics(5)
+        self.assertFalse(any((self.root / p).exists() for p in u.REALISM))
+        path = self.root / 'game/mods/bato-lithium.jar'
+        u.atomic(path, b'custom')
+        with self.assertRaises(ValueError):
+            u.apply_graphics(0)
+        self.assertEqual(path.read_bytes(), b'custom')
 
     def test_graphics_missing_pack_and_rollback(self):
         opts = self.root / 'game/options.txt'

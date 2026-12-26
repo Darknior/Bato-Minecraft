@@ -72,7 +72,7 @@ class Ports(unittest.TestCase):
                     self.assertFalse(h.wait_chord(game))
                     self.assertEqual(send.call_count, int(enabled))
 
-    def test_driver_for_vulkan_only(self):
+    def test_driver_for_vulkan_and_derivative(self):
         import socket
         game = self.root / 'game'
         options = game / 'options.txt'
@@ -90,6 +90,15 @@ class Ports(unittest.TestCase):
                 self.assertEqual(launch.video_driver(game, env), 'x11')
             options.write_text('preferredGraphicsBackend:"opengl"\n')
             self.assertEqual(launch.video_driver(game, env), 'x11')
+
+            (game / 'config').mkdir()
+            (game / 'config/iris.properties').write_text('shaderPack=Derivative.zip\nenableShaders=true\n')
+            self.assertEqual(launch.video_driver(game, env), 'wayland,x11')
+            self.assertEqual(launch.video_driver(game, dict(env, XDG_SESSION_TYPE='x11')), 'x11')
+
+            (game / 'config/iris.properties').write_text('shaderPack=Derivative-Pro.zip\nenableShaders=true\n')
+            self.assertEqual(launch.video_driver(game, env), 'wayland,x11')
+            self.assertEqual(launch.video_driver(game, dict(env, XDG_SESSION_TYPE='x11')), 'x11')
 
     def test_wayland_shortcuts(self):
         from unittest.mock import Mock

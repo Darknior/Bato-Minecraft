@@ -11,7 +11,7 @@
   <strong><a href="#the-new-menu">Menu</a> · <a href="https://github.com/Darknior/Bato-Minecraft/releases/latest">Download</a> ·
   <a href="#install-from-ports">Install</a> ·
   <a href="#release-history">Releases</a> ·
-  <a href="#compare-five-graphics-profiles">Graphics</a> ·
+  <a href="#compare-six-graphics-profiles">Graphics</a> ·
   <a href="#four-player-performance">Benchmarks</a> ·
   <a href="#menu-language">Languages</a> ·
   <a href="#contribute">Contribute</a></strong>
@@ -35,7 +35,7 @@ Bato Minecraft starts one native Java installation for one to four local players
 
 **Bato Minecraft 0.5.0** puts the active profile in the footer and separates menu controls from in-game shortcuts. Connect a controller to see the configured Batocera buttons. Disconnect it to see [keyboard controls](docs/interface/keyboard.png). The launcher draws its own pixel icons, including the Hotkey, Select and Start symbols.
 
-| [Local and Microsoft profiles](docs/accounts.md) | [Graphics presets](#compare-five-graphics-profiles) |
+| [Local and Microsoft profiles](docs/accounts.md) | [Graphics presets](#compare-six-graphics-profiles) |
 | --- | --- |
 | [![Profile picker](docs/interface/microsoft-accounts.png)](docs/interface/microsoft-accounts.png) | [![Lighting preset](docs/interface/graphics.png)](docs/interface/graphics.png) |
 
@@ -50,6 +50,7 @@ Bato Minecraft starts one native Java installation for one to four local players
 
 | Launcher | Highlights | Explore |
 | --- | --- | --- |
+| [0.5.1](docs/ultra-realism.md) | Ultra Realistic, native 32-chunk terrain, animal models and water fixes | [Six views](#compare-six-graphics-profiles) |
 | [0.5.0](docs/menu-0.5.0.md) | Animated menu, local music, adaptive controls and manual runtime updates | [Gallery](docs/interface/README.md) · [Runtime safety](#prism-and-java) · [Translations](langues/README.md) |
 | [0.4.1](https://github.com/Darknior/Bato-Minecraft/releases/tag/v0.4.1) | One-click compatible updates and server resource pack preferences | [Updates](#updates) · [Pack settings](https://github.com/Darknior/CouchcraftOmegaIris/blob/lab-v0.4.1/docs/network/README.md#server-resource-packs) |
 | [0.4.0](https://github.com/Darknior/Bato-Minecraft/releases/tag/v0.4.0) | Switch profiles, pair by QR code and play online with Couchcraft lab.4 | [Accounts and screenshots](docs/accounts.md) · [Network guide](https://github.com/Darknior/CouchcraftOmegaIris/blob/lab-v0.4.0/docs/network/README.md) |
@@ -116,7 +117,7 @@ A fresh installation starts in full screen with Minecraft’s built-in textures 
 
 Both optional packs are downloaded and verified during installation. On a small PC or a virtual machine, try the default look first. Enable one pack at a time so you can check its effect on performance.
 
-### Compare five graphics profiles
+### Compare six graphics profiles
 
 Open **Graphics presets** before launching Minecraft. Moving through the list previews the same solo landscape on the TV. Press **A** or **Enter** to save a profile for the next launch. **B** or **Escape** goes back. Browsing alone changes nothing.
 
@@ -128,11 +129,15 @@ Open **Graphics presets** before launching Minecraft. Moving through the list pr
 | Lighting | 24 / 16 | Minecraft | Complementary Unbound |
 | Ultra | 32 / 32 | Default HD 512× | Complementary Unbound |
 
-| [Essential](docs/interface/preset-1.png) | [Ultra](docs/interface/preset-5.png) |
-| --- | --- |
-| ![Essential settings](docs/interface/preset-1.png) | ![Ultra settings](docs/interface/preset-5.png) |
+| [Ultra Realistic](docs/ultra-realism.md) | 32 / 12 | Patrix 32× | Derivative 26.5 |
 
-[Compare the full-size landscape captures](docs/interface/README.md#five-graphics-presets)
+| Essential | Horizon | HD detail |
+| --- | --- | --- |
+| [![Essential](ui/previews/1.jpg)](ui/previews/1.jpg) | [![Horizon](ui/previews/2.jpg)](ui/previews/2.jpg) | [![HD detail](ui/previews/3.jpg)](ui/previews/3.jpg) |
+| **Lighting** | **Ultra** | **Ultra Realistic** |
+| [![Lighting](ui/previews/4.jpg)](ui/previews/4.jpg) | [![Ultra](ui/previews/5.jpg)](ui/previews/5.jpg) | [![Ultra Realistic](ui/previews/6.jpg)](ui/previews/6.jpg) |
+
+[Ultra Realistic setup and camera coordinates](docs/ultra-realism.md) · [Compare the full-size landscape captures](docs/interface/README.md#six-graphics-presets)
 
 Essential reproduces the distances observed in our VM. Try Horizon for longer views, HD detail for sharper blocks, or Lighting for shadows and reflections. Ultra uses our TV distances and increases entity distance to 125%. On the test TV it uses the local cave shader variant when the companion mod is present. A standard installation uses the installed Complementary Unbound pack.
 

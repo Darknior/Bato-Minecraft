@@ -1,6 +1,6 @@
 # Bato Minecraft 0.5.0 gallery
 
-[Launcher guide](../../README.md) · [Accounts](../accounts.md) · [Contribute a translation](../../langues/README.md) · [Five graphics presets](#five-graphics-presets)
+[Launcher guide](../../README.md) · [Accounts](../accounts.md) · [Contribute a translation](../../langues/README.md) · [Six graphics presets](#six-graphics-presets)
 
 ![Launcher home screen](launcher.png)
 
@@ -23,7 +23,7 @@ Open any link to see the full screen.
 | 简体中文 | [Home](launcher-zh.png) | [Languages](languages-zh.png) | [Graphics](graphics-zh.png) | [Updates](updates-zh.png) |
 
 
-## Five graphics presets
+## Six graphics presets
 
 The same saved landscape appears in each new menu capture. Open the landscape link for the original game view.
 
@@ -56,6 +56,12 @@ The same saved landscape appears in each new menu capture. Open the landscape li
 [![Ultra preview](preset-5.png)](preset-5.png)
 
 [Full landscape](../../ui/previews/5.jpg)
+
+### Ultra Realistic
+
+[![Ultra Realistic preview](preset-6.png)](preset-6.png)
+
+[Full landscape](../../ui/previews/6.jpg) · [Capture settings](../ultra-realism.md)
 
 ## More screens
 
