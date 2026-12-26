@@ -217,3 +217,7 @@ The `ui/` package contains the panorama renderer, pixel controls and graphics pr
 Prism is optional for online sign-in. The game ships with a pinned Java 25 runtime through its installer. Neither runtime participates in automatic updates. Open **Updates** and select a runtime to query stable Linux x86-64 releases. The tested combination is Minecraft 26.3, Prism 12.0.0 and Temurin 25.0.5.1. Other combinations require explicit confirmation. This check compares versions and cannot guarantee successful sign-in. Keep the tested versions unless you need to troubleshoot compatibility.
 
 Downloads are checked against release SHA-256 digests. The bundled versions are preserved. Select the original local version to switch back without a download. This changes the executable and does not roll back account data or worlds.
+
+The menu plays **Minecraft** from the installed game at 32% volume. After successful playback it keeps a private fallback in `home/menu/music.ogg`. The installer and release archive contain no music. Before first installation, or when neither copy is playable, the launcher remains usable in silence. Create `mute-menu` alongside `menu.py` to disable playback.
+
+The home screen separates in-game shortcuts from menu controls. It reads the same ES button assignments as the game and shows keyboard hints when no controller is available. The update list highlights newer Prism and Temurin 25 releases in yellow. These entries require manual selection and confirmation.

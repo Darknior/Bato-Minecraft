@@ -151,3 +151,12 @@ def activate(item, root, home, fetch, atomic, default_digest):
         (base/'selected').unlink(missing_ok=True)
     else:
         atomic(base/'selected',v.encode())
+
+
+def status(versions, installed):
+    def number(v):
+        return tuple(map(int,v.split('.')))
+    latest = max((item['version'] for item in versions),key=number)
+    if number(latest)>number(installed):
+        return '→ '+latest+' · à vérifier'
+    return 'À jour · Manuel uniquement'

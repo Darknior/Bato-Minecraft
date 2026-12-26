@@ -3,7 +3,7 @@ from functools import lru_cache
 import io
 import json
 import math
-import re
+from . import media
 import time
 import zipfile
 
@@ -17,10 +17,14 @@ class Scenery:
         self.logo = pg.transform.smoothscale(title.subsurface((34,193,2046,334)), (960,157))
         self.texture = None
         self.glyphs = {}
-        self.background = pg.transform.smoothscale(pg.image.load(str(root/'background.png')), (1280,720)).convert()
+        try:
+            self.background = pg.transform.smoothscale(pg.image.load(str(root/'background.png')), (1280,720)).convert()
+        except (OSError,pg.error):
+            self.background = pg.Surface((1280,720))
+            self.background.fill('#344655')
         try:
             v = json.loads((root/'base.json').read_text())['minecraft']
-            if not v or '/' in v or '..' in v:
+            if not isinstance(v,str) or not v or '/' in v or '..' in v:
                 return
             with zipfile.ZipFile(root/'shared/versions'/v/(v+'.jar')) as jar:
                 def image(name):
@@ -47,18 +51,12 @@ class Scenery:
                             return tile
                         # Recent clients keep 1x1 placeholders in the JAR.
                         if not hasattr(self, 'index'):
-                            meta = json.loads((root/'shared/versions'/v/(v+'.json')).read_text())
-                            index = str(meta['assets'])
-                            if not index.isdecimal():
-                                raise ValueError('Asset index')
-                            self.index = json.loads((root/'shared/assets/indexes'/(index+'.json')).read_text())['objects']
-                        digest = self.index['minecraft/textures/'+name+'.png']['hash']
-                        if not re.fullmatch('[a-f0-9]{40}',digest):
-                            raise ValueError('Asset hash')
-                        return pg.image.load(str(root/'shared/assets/objects'/digest[:2]/digest))
+                            self.index = media.asset_index(root,v)
+                        item = self.index['minecraft/textures/'+name+'.png']
+                        return pg.image.load(str(media.asset_path(root,item)))
                     self.panorama(face)
                     self.index = None
-        except (OSError, KeyError, ValueError, ImportError, zipfile.BadZipFile, pg.error, IndexError, TypeError) as exc:
+        except (OSError, KeyError, ValueError, ImportError, zipfile.BadZipFile, pg.error, IndexError, TypeError, AttributeError, RuntimeError, OverflowError) as exc:
             print('Title assets unavailable:', exc)
 
     def title(self, canvas):

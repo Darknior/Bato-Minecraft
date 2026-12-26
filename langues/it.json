@@ -81,13 +81,7 @@
     "Compatible selon les dépendances déclarées": "Compatibile secondo le dipendenze dichiarate",
     "Copie des mondes avant le changement. Un retour de version ne convertit pas les mondes.": "Viene creata una copia dei mondi. Il ripristino non converte i mondi.",
     "Sauvegarde locale de la version actuelle avant remplacement.": "La versione attuale verrà salvata in locale prima della sostituzione.",
-    "ANNULER": "ANNULLA",
-    "FORCER": "FORZA",
-    "RESTAURER": "RIPRISTINA",
-    "INSTALLER": "INSTALLA",
     "Mises à jour compatibles": "Aggiornamenti compatibili",
-    "PLUS TARD": "PIÙ TARDI",
-    "METTRE À JOUR": "AGGIORNA",
     "Non mis à jour": "Non aggiornati",
     "Arrêt en cours… Les fichiers vérifiés sont conservés.": "Arresto… I file verificati saranno conservati.",
     "Préparation…": "Preparazione…",
@@ -223,6 +217,15 @@
     "Ajoutez un compte pour installer Prism": "Aggiungi un account per installare Prism",
     "Version non testée avec cette configuration": "Versione non testata con questa configurazione",
     "La connexion Microsoft pourrait ne plus fonctionner.": "L’accesso Microsoft potrebbe non funzionare più.",
-    "Profil en ligne": "Profilo online"
+    "Profil en ligne": "Profilo online",
+    "Annuler": "Annulla",
+    "Forcer": "Forza",
+    "Restaurer": "Ripristina",
+    "Plus tard": "Più tardi",
+    "Mettre à jour": "Aggiorna",
+    "Profil en ligne activé": "Profilo online attivato",
+    "En jeu": "In gioco",
+    "Menu": "Menu",
+    "Risque de blocage du jeu ou de la connexion en ligne.": "Il gioco potrebbe non avviarsi o l’accesso online potrebbe non funzionare."
   }
 }

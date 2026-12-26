@@ -81,13 +81,7 @@
     "Compatible selon les dépendances déclarées": "Compatible according to declared dependencies",
     "Copie des mondes avant le changement. Un retour de version ne convertit pas les mondes.": "Worlds are backed up first. Rolling back does not convert worlds.",
     "Sauvegarde locale de la version actuelle avant remplacement.": "The current version will be backed up locally before replacement.",
-    "ANNULER": "CANCEL",
-    "FORCER": "FORCE",
-    "RESTAURER": "RESTORE",
-    "INSTALLER": "INSTALL",
     "Mises à jour compatibles": "Compatible updates",
-    "PLUS TARD": "LATER",
-    "METTRE À JOUR": "UPDATE",
     "Non mis à jour": "Not updated",
     "Arrêt en cours… Les fichiers vérifiés sont conservés.": "Stopping… Verified files will be kept.",
     "Préparation…": "Preparing…",
@@ -223,6 +217,15 @@
     "Ajoutez un compte pour installer Prism": "Add an account to install Prism",
     "Version non testée avec cette configuration": "Untested with this setup",
     "La connexion Microsoft pourrait ne plus fonctionner.": "Microsoft sign-in may stop working.",
-    "Profil en ligne": "Online profile"
+    "Profil en ligne": "Online profile",
+    "Annuler": "Cancel",
+    "Forcer": "Force",
+    "Restaurer": "Restore",
+    "Plus tard": "Later",
+    "Mettre à jour": "Update",
+    "Profil en ligne activé": "Online profile enabled",
+    "En jeu": "In game",
+    "Menu": "Menu",
+    "Risque de blocage du jeu ou de la connexion en ligne.": "The game may fail to start or online sign-in may stop working."
   }
 }

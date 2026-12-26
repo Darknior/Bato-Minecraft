@@ -69,3 +69,15 @@ class ManualRuntimeTests(unittest.TestCase):
                 archive.addfile(info,io.BytesIO(raw))
         self.switch('java','25.0.6',buf.getvalue(),None)
         self.assertEqual(rt.java(self.root),java)
+
+    def test_new_runtime_is_flagged_even_if_releases_are_unordered(self):
+        items = [{'version':v} for v in ('12.0.0','12.0.10','12.0.9')]
+        self.assertIn('12.0.10 · à vérifier',rt.status(items,'12.0.9'))
+        self.assertIn('Manuel uniquement',rt.status(items,'12.0.10'))
+
+    def test_game_legends(self):
+        from ui.controls import game_keys
+        self.assertEqual(game_keys(None),(('key_f3',),('key_alt','+','key_f4')))
+        self.assertEqual(game_keys((316,315,314)),(('button_hotkey','+','select'),('button_hotkey','+','start')))
+        self.assertEqual(game_keys((310,311,317)),(('L1','+','L3'),('L1','+','R1')))
+        self.assertEqual(game_keys((314,315,314))[0],('key_f3',))

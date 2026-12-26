@@ -26,7 +26,7 @@ def package(destination):
                 languages = {f.stem: f.read_bytes() for f in sorted((ROOT / 'langues').glob('*.json'))
                              if re.fullmatch(r'[a-z]{2,3}(?:_[A-Za-z0-9]{2,4})*', f.stem)}
                 helpers = {n: (ROOT / n).read_bytes() for n in ('accounts.py', 'prism_display.py', 'prism_setup.py', 'runtimes.py',
-                    'ui/__init__.py', 'ui/controls.py', 'ui/scenery.py')}
+                    'ui/__init__.py', 'ui/controls.py', 'ui/scenery.py', 'ui/media.py')}
                 data = data.replace(b'BUNDLED_HELPERS = {}', b'BUNDLED_HELPERS = ' + repr(helpers).encode(), 1)
                 data = data.replace(b'BUNDLED_LANGUAGES = {}',
                                     b'BUNDLED_LANGUAGES = ' + repr(languages).encode(), 1)

@@ -18,7 +18,7 @@ for filename, content in BUNDLED_HELPERS.items():
 
 import accounts
 import math
-from ui import scenery, controls
+from ui import scenery, controls, media
 import runtimes
 from threading import Thread
 from queue import Queue
@@ -341,7 +341,9 @@ def show(restart, ready):
             x += img.get_width()
         return size
 
-    icons = controls.icons(p)
+    codes = controls.pad_codes()
+    icons = controls.icons(p, codes)
+    next_pad_check = 0
 
     def legend(x, y, *parts, color="#e1e9ee"):
         for part in parts:
@@ -393,6 +395,7 @@ def show(restart, ready):
             p.event.pump()
             p.time.wait(30)
 
+    media.play(p,root)
     offers = []
     profile = up.base() if (root / 'base.json').exists() else None
     current = up.installed() if profile and up.client_ready(profile[0]) else None
@@ -427,10 +430,24 @@ def show(restart, ready):
     keys = list(titles)
     if current: current['prism'] = runtimes.prism_version(accounts.HOME)
 
+    tools, pending, tool_results = {}, set(), Queue()
+
+    def check_tool(key):
+        try:
+            versions = runtimes.releases(key,up.fetch)
+        except Exception:
+            versions = None
+        tool_results.put((key,versions))
+
     def start(task, arg=None):
         nonlocal busy, notice
         if busy: return
         busy = task
+        if task == 'check':
+            for key in runtimes.NAMES:
+                if key not in pending and current[key]!='0':
+                    pending.add(key)
+                    Thread(target=check_tool,args=(key,),daemon=True).start()
         notice = ''
 
         def worker():
@@ -465,7 +482,12 @@ def show(restart, ready):
         Thread(target=worker, daemon=(task == 'check')).start()
 
     def status(k):
-        if k in runtimes.NAMES: return 'Manuel uniquement'
+        if k in runtimes.NAMES:
+            if current[k]=='0': return 'Ajoutez un compte pour installer Prism'
+            if k in pending: return 'Vérification GitHub…'
+            if k not in tools: return 'Manuel uniquement'
+            if not tools[k]: return 'GitHub inaccessible'
+            return runtimes.status(tools[k],current[k])
         if k == 'texture' and k in failed: return 'Modrinth inaccessible'
         if k in failed: return 'Mojang inaccessible' if k == 'minecraft' else 'GitHub inaccessible'
         if not checked: return 'Non vérifié'
@@ -480,6 +502,7 @@ def show(restart, ready):
             notice = 'Erreur · ' + error
         elif task == 'install':
             scene = scenery.Scenery(p, root, not (root/'static-menu').exists())
+            media.play(p,root)
             current, notice, row = data, 'Installation terminée', 0
             if not auto_file.exists(): start('check')
         elif task == 'check':
@@ -491,6 +514,8 @@ def show(restart, ready):
             notice = update_summary(catalog, current, compatible, failed)
         elif task == 'choices':
             options, offline = data
+            if not offline:
+                tools[selected] = options
             page, row = 'versions', 0
             notice = 'GitHub inaccessible' if offline else 'Manuel uniquement'
         elif task == 'batch':
@@ -594,13 +619,13 @@ def show(restart, ready):
                              (322+(i%2)*324,423+76*((i-2)//2),312))
                     stone(x,y,w,61,label,i==row,32 if i<2 else 26)
                 if chosen:
-                    txt(282,579,chosen.name,23,width=310,center=True)
-                    p.draw.rect(canvas,'#53e43c',(620,585,15,15))
-                    txt(651,579,'Profil en ligne',23,width=349)
+                    txt(282,565,chosen.name,23,width=310,center=True)
+                    p.draw.rect(canvas,'#53e43c',(620,571,15,15))
+                    txt(651,565,'Profil en ligne activé',22,width=470)
                 else:
-                    center(579,'Profil local',23)
+                    center(565,'Profil local',22)
                 if msg and (busy or failed or 'Erreur' in msg):
-                    center(610,msg,17,'#ffffaa',940)
+                    center(235,msg,17,'#ffffaa',940)
             elif busy=='install':
                 panel(184,210,912,350)
                 center(245,'Installation en cours',30)
@@ -689,7 +714,7 @@ def show(restart, ready):
                 if mainlist:
                     txt(500,y+2,display_version(current[keys[i-2]]),19,color,width=235)
                 txt(762 if mainlist else 510,y+2,note,18,
-                    color if sel else '#ffba6b' if ' · conflit' in note or ' · à vérifier' in note else '#b3fca7',
+                    '#ffdf48' if ' · conflit' in note or ' · à vérifier' in note else color if sel else '#b3fca7',
                     width=374 if mainlist else 620)
             center(529,msg or ('Choisir un composant pour voir ses versions.' if mainlist else
                               'Choisir une version pour vérifier sa compatibilité.'),17,'#ffffaa')
@@ -703,36 +728,40 @@ def show(restart, ready):
             txt(250, 305, 'Sauvegarde et installation en cours…', 25, bold=True, width=780, center=True)
             scenery.meter(p,canvas,411)
             txt(250, 366, notice, 20, '#a5f2d4', width=780, center=True)
-        elif page=='main' and current and not prepared and not offers:
-            for x,key,label in ((353,'updown','Choisir'),(514,'a','Valider'),(671,'b','Retour'),(830,'key_f3','FPS')):
-                img = icons[key]
-                canvas.blit(img,img.get_rect(midleft=(x,655)))
-                txt(x+img.get_width()+10,643,label,22,width=115)
-        elif not prepared and not offers and not removing and not login and busy!='install':
-            legend(80 if page=='accounts' else 227, 658, "updown", "/", "key_up", "key_down", "Choisir")
-            legend(324 if page=='accounts' else 529, 658, "a", "/", "key_enter", "Valider")
-            legend(571 if page=="accounts" else 836, 658, "b", "/", "key_escape", "Annuler et quitter" if busy == "install" else "Retour")
-            if page == 'accounts':
-                legend(815, 658, "x", "/", "key_delete", "Retirer ce compte")
+        elif not (prepared or offers or removing or login or busy=='install'):
+            pad = bool(pads or codes)
+            if page=='main' and current:
+                fps,quit_keys = controls.game_keys(codes)
+                txt(148,603,'En jeu',18,'#ffffaa',width=160,center=True)
+                legend(355,614,*fps,'FPS')
+                legend(690,614,*quit_keys,'Quitter')
+                txt(148,645,'Menu',18,'#ffffaa',width=160,center=True)
+            left = 64 if page=='accounts' else 355 if page=='main' and current else 245
+            direction = ('updown',) if pad else ('key_up','key_down')
+            legend(left,656,*direction,'Choisir')
+            legend(left+224,656,'a' if pad else 'key_enter','Valider')
+            legend(left+448,656,'b' if pad else 'key_escape','Retour')
+            if page=='accounts':
+                legend(775,656,'x' if pad else 'key_delete','Retirer ce compte')
         if removing:
             panel(170,208,940,296)
             txt(205,244,'Retirer ce compte ?',30,bold=True,width=870,center=True)
             txt(205,298,removing.name,25,'#a5f2d4',True,width=870,center=True)
             txt(205,347,'Uniquement sur cet appareil. Les mondes sont conservés.',18,width=870,center=True)
-            for n,label in enumerate(('ANNULER','Retirer')):
+            for n,label in enumerate(('Annuler','Retirer')):
                 x = 205 + n*445
                 stone(x,407,425,57,label,n==button,20)
         if login:
-            panel(240,54,800,612)
+            panel(240,45,800,641)
             txt(280,114,'Ajouter un compte',30,bold=True,width=720,center=True)
             if qr is not None:
                 canvas.blit(qr,(490,193))
-                txt(280,527,'Scannez ce code avec votre téléphone.',22,'#a5f2d4',width=720,center=True)
-                txt(280,578,'Validez la connexion Microsoft sur votre téléphone.',17,width=720,center=True)
+                txt(280,513,'Scannez ce code avec votre téléphone.',22,'#a5f2d4',width=720,center=True)
+                txt(280,557,'Validez la connexion Microsoft sur votre téléphone.',17,width=720,center=True)
             else:
                 txt(280,315,'Préparation…',24,width=720,center=True)
                 scenery.meter(p,canvas,387)
-            stone(456,598,368,48,'Retour',True,20)
+            stone(456,614,368,48,'Retour',True,20)
         if prepared:
             item, _, issues = prepared
             panel(150, 157, 980, 405)
@@ -742,14 +771,16 @@ def show(restart, ready):
                 22, '#ffd7a3' if issues else '#a5f2d4', True)
             if issues:
                 txt(195, 348, f'{issue+1}/{len(issues)}   ' + tr(issues[issue]), 17, width=880)
+            if issues:
+                center(386,'Risque de blocage du jeu ou de la connexion en ligne.',19,'#ffdf48',885)
             txt(
-                195, 394, 'Copie des mondes avant le changement. Un retour de version ne convertit pas les mondes.'
+                195, 418, 'Copie des mondes avant le changement. Un retour de version ne convertit pas les mondes.'
                 if selected == 'minecraft' else 'La connexion Microsoft pourrait ne plus fonctionner.' if selected=='prism' and issues else 'Manuel uniquement' if selected in runtimes.NAMES else 'Sauvegarde locale de la version actuelle avant remplacement.', 17,
                 '#c4d6e8', width=880)
             for n, label in enumerate(
-                ('ANNULER', 'FORCER' if issues else 'RESTAURER' if 'local' in item else 'INSTALLER')):
+                ('Annuler', 'Forcer' if issues else 'Restaurer' if 'local' in item else 'Installer')):
                 x = 195 + n * 448
-                stone(x,458,419,58,label,n==button,20)
+                stone(x,477,419,58,label,n==button,20)
         if offers:
             h = 185 + len(offers) * 44
             top = (720 - h) // 2
@@ -760,7 +791,7 @@ def show(restart, ready):
                 y = top + 90 + 44 * i
                 txt(180, y, up.COMP[k][0], 19, bold=True)
                 txt(485, y, display_version(current[k]) + '   →   ' + item['version'], 18, '#a5f2d4')
-            for n, label in enumerate(('PLUS TARD', 'METTRE À JOUR')):
+            for n, label in enumerate(('Plus tard', 'Mettre à jour')):
                 x, y = 180 + n * 470, top + h - 81
                 stone(x,y,440,52,label,n==button,20)
         present()
@@ -773,6 +804,16 @@ def show(restart, ready):
     last_paint = 0
     while True:
         clock.tick(35)
+        if p.time.get_ticks() >= next_pad_check:
+            next_pad_check = p.time.get_ticks()+2000
+            new_codes = controls.pad_codes()
+            if codes != new_codes:
+                codes = new_codes
+                icons = controls.icons(p,codes)
+        while not tool_results.empty():
+            k, versions = tool_results.get()
+            tools[k] = versions
+            pending.discard(k)
         if p.time.get_ticks() - last_paint >= 66:
             draw()
             last_paint = p.time.get_ticks()
