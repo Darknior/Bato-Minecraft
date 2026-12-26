@@ -162,6 +162,36 @@ class Updates(unittest.TestCase):
         self.assertEqual(u.apply(ready)['iris'], '2.0')
         self.assertEqual(u.apply(u.prepare(u.history('iris')[0]))['iris'], '1.0')
 
+    def test_batch_rechecks_conflicts_and_continues(self):
+        offers = [dict(key=k, version='2.0') for k in
+                  ('iris', 'sodium', 'shader', 'texture', 'fabric-api')]
+        calls = []
+
+        def payload(item):
+            key = item['key']
+            if key == 'texture':
+                raise OSError('Interrupted download')
+            if key == 'shader':
+                return archive({'shaders/test.fsh': b''})
+            if key == 'sodium':
+                self.assertEqual(u.installed()['iris'], '2.0')
+            return mod(key, '2.0')
+
+        with patch.object(u, 'download', side_effect=payload):
+            result, skipped = u.apply_compatible(offers, calls.append)
+        self.assertEqual(len(calls), 5)
+        self.assertEqual(skipped, [u.COMP[k][0] for k in ('sodium', 'shader', 'texture')])
+        self.assertEqual(result['iris'], '2.0')
+        self.assertEqual(result['fabric-api'], '2.0')
+        self.assertEqual(result['sodium'], '1.0')
+        self.assertEqual(len(u.history('iris')), 1)
+
+    def test_single_offer(self):
+        with patch.object(u, 'download', return_value=mod('iris', '2.0')):
+            current, skipped = u.apply_compatible([dict(key='iris', version='2.0')], lambda _: None)
+        self.assertEqual(current['iris'], '2.0')
+        self.assertFalse(skipped)
+
     def test_force(self):
         ready = self.prepare('iris', mod('iris', '2.0', '>=27'), 'iris-2.0.jar')
         self.assertTrue(ready[2])

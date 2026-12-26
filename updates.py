@@ -816,3 +816,29 @@ def compatible_updates(catalog, current):
             candidate['unverified'] = True
             log(f'{key} {error!r}')
     return offers
+
+
+def apply_compatible(offers, report):
+    current = installed()
+    skipped = []
+    for index, item in enumerate(offers, 1):
+        key = item['key']
+        report(f'{index}/{len(offers)}  ·  {COMP[key][0]}  {item["version"]}')
+        if not newer(item['version'], current[key]):
+            continue
+        try:
+            require(not (item.get('preview') or item.get('conflicts') or item.get('unverified')),
+                    'Version non validée')
+            # Earlier installs may have changed the dependencies of this candidate.
+            prepared = prepare(item)
+            if prepared[2]:
+                item['conflicts'] = True
+                raise ValueError(', '.join(prepared[2]))
+            current = apply(prepared)
+        except Exception as error:
+            log(f'{key} {error!r}')
+            if JOURNAL.exists():
+                raise
+            skipped.append(COMP[key][0])
+            current = installed()
+    return current, skipped

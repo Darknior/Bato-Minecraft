@@ -33,6 +33,7 @@ Bato Minecraft starts one native Java installation for one to four local players
 
 | Launcher | Highlights | Explore |
 | --- | --- | --- |
+| [0.4.1](https://github.com/Darknior/Bato-Minecraft/releases/tag/v0.4.1) | One-click compatible updates and server resource pack preferences | [Updates](#updates) · [Pack settings](https://github.com/Darknior/CouchcraftOmegaIris/blob/lab-v0.4.1/docs/network/README.md#server-resource-packs) |
 | [0.4.0](https://github.com/Darknior/Bato-Minecraft/releases/tag/v0.4.0) | Switch profiles, pair by QR code and play online with Couchcraft lab.4 | [Accounts and screenshots](docs/accounts.md) · [Network guide](https://github.com/Darknior/CouchcraftOmegaIris/blob/lab-v0.4.0/docs/network/README.md) |
 | [0.3.5](https://github.com/Darknior/Bato-Minecraft/releases/tag/v0.3.5) | Nine languages, five graphics presets, resumable downloads and automatic launcher updates | [Menu gallery](docs/interface/README.md) · [Translate](langues/README.md) · [Update guide](#updates) |
 | [0.3.0](https://github.com/Darknior/Bato-Minecraft/releases/tag/v0.3.0) | Default HD textures and Batocera stop requests | [Four-player results](#four-player-performance) · [Menu and cave tests](https://github.com/Darknior/CouchcraftOmegaIris/blob/HEAD/docs/uncapped/targeted.md) |
@@ -55,7 +56,7 @@ curl -fsSL https://raw.githubusercontent.com/Darknior/Bato-Minecraft/codex/share
 
 ### Manual installation
 
-1. Download [Bato Minecraft 0.4.0](https://github.com/Darknior/Bato-Minecraft/releases/download/v0.4.0/Bato-Minecraft-0.4.0.zip). Extract it into `/userdata/roms/ports/`, including the hidden directory. The two entries are `Bato Minecraft.sh` and `.bato-minecraft/`. Keep both together. Use a writable Linux filesystem with executable files, symbolic links and at least 2 GiB free, plus space for worlds.
+1. Download [Bato Minecraft 0.4.1](https://github.com/Darknior/Bato-Minecraft/releases/download/v0.4.1/Bato-Minecraft-0.4.1.zip). Extract it into `/userdata/roms/ports/`, including the hidden directory. The two entries are `Bato Minecraft.sh` and `.bato-minecraft/`. Keep both together. Use a writable Linux filesystem with executable files, symbolic links and at least 2 GiB free, plus space for worlds.
 2. Make `Bato Minecraft.sh` executable if needed.
 
 ### First launch with either method
@@ -83,11 +84,11 @@ The launcher includes Arabic, English, French, German, Italian, Japanese, Portug
 | Fabric Loader 0.20.1 | [Fabric](https://fabricmc.net/) |
 | Fabric API 0.170.0 | [Fabric API](https://modrinth.com/mod/fabric-api) on Modrinth |
 | Sodium 0.9.4 with the shared terrain patch | [Bato build](https://github.com/Darknior/Bato-Minecraft/releases/tag/v0.2.0) based on [Sodium](https://modrinth.com/mod/sodium) |
-| CouchcraftOmegaIris and Iris | [Couchcraft build](https://github.com/Darknior/CouchcraftOmegaIris/releases/tag/lab-v0.4.0) and [Iris build](https://github.com/Darknior/Iris/releases/tag/lab-v0.2.0) |
+| CouchcraftOmegaIris and Iris | [Couchcraft build](https://github.com/Darknior/CouchcraftOmegaIris/releases/tag/lab-v0.4.1) and [Iris build](https://github.com/Darknior/Iris/releases/tag/lab-v0.2.0) |
 | Default HD 512× Demo 1.5.2.7 | [Modrinth](https://modrinth.com/resourcepack/default-hd-512x) |
 | Complementary Unbound r5.10.1 | [Modrinth](https://modrinth.com/shader/complementary-unbound) |
 
-**Upgrading from 0.3.5** Open the normal Ports entry and let the launcher restart. Accept CouchcraftOmegaIris **0.2.0+lab.4** in Updates to enable Host LAN, Join LAN and Play online. Keep Minecraft 26.3, Iris lab.2 and Sodium lab.2. If startup checks are off, choose **Updates → Check now**. TEST accounts stay separate. Pair once on each device to play online.
+**Upgrading from 0.3.5 or 0.4.0** Open the normal Ports entry and let the launcher restart. Select **Update** to install CouchcraftOmegaIris **0.2.0+lab.5** to enable Host LAN, Join LAN and Play online. Keep Minecraft 26.3, Iris lab.2 and Sodium lab.2. If startup checks are off, choose **Updates → Check now**. TEST accounts stay separate. Pair once on each device to play online.
 
 ## Graphics on first launch
 
@@ -167,7 +168,7 @@ For a minimal Ports package, run `python3 package_ports.py` from the source dire
 
 **Launcher first.** Starting with 0.3.2, the Ports entry checks the latest stable [Bato Minecraft release](https://github.com/Darknior/Bato-Minecraft/releases/latest) on every launch. A slow check or download shows a progress dialog. The launcher checks GitHub’s SHA-256, the archive contents and the version before replacing its own files. It restarts once and keeps the previous files in `backups/launcher`. If startup fails before the new menu appears, the entry point restores the previous files. The shell entry, bootstrap, JVM settings, game files, profiles and worlds stay in place. Offline checks leave the current version usable. For installations older than 0.3.2, back up your launcher first and manually upgrade to the latest release.
 
-**Modules second.** The startup dialog offers stable updates that pass checks against the current installation. Select **Later** to dismiss it or **View versions** to review them individually. Conflicting and unverified releases remain available for manual review. Toggle automatic module checks under **Updates** or use **Check now**. This setting only affects modules.
+**Modules second.** Choose **Update** once to install all compatible stable releases listed at startup. The launcher checks each download and its dependencies again before installing, saves a backup per component and returns to the main menu. If an update fails or becomes incompatible, the launcher lists the skipped modules and continues when safe. **Later** dismisses the prompt. Open **Updates** for manual selection, rollback or conflict review.
 
 **Default HD 512× Demo.** The launcher filters Modrinth releases by the installed Minecraft version. We validated 1.5.2.7 with Minecraft 26.3. Switching to another Minecraft version with the pack installed raises a compatibility warning.
 

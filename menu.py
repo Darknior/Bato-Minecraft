@@ -486,6 +486,7 @@ def show(restart, ready):
                 elif task == 'install':
                     first_run.install(progress.put)
                     result = up.installed()
+                elif task == 'batch': result = up.apply_compatible(arg, progress.put)
                 elif task == 'inspect': result = up.prepare(arg)
                 else: result = up.apply(arg, force=bool(arg[2]))
                 results.put((result, None))
@@ -520,6 +521,11 @@ def show(restart, ready):
                 button = 0
             checked = True
             notice = update_summary(catalog, current, compatible, failed)
+        elif task == 'batch':
+            current, skipped = data
+            page, row = 'main', 0
+            notice = (tr('Non mis à jour') + ' · ' + ', '.join(skipped)
+                      if skipped else 'Installation terminée')
         elif task == 'inspect':
             prepared = data
             button = issue = 0
@@ -700,7 +706,11 @@ def show(restart, ready):
             txt(
                 100, 567, msg[:100] or ('Choisir un composant pour voir ses versions.' if page == 'updates' else
                                         'Choisir une version pour vérifier sa compatibilité.'), 17, '#ffd7a3')
-        if not prepared and not offers and not removing and not login:
+        if busy == 'batch':
+            panel(220, 265, 840, 190)
+            txt(250, 305, 'Sauvegarde et installation en cours…', 25, bold=True, width=780, center=True)
+            txt(250, 372, notice, 20, '#a5f2d4', width=780, center=True)
+        elif not prepared and not offers and not removing and not login:
             legend(80, 658, "updown", "/", "key_up", "key_down", "Choisir")
             legend(324, 658, "a", "/", "key_enter", "Valider")
             legend(571, 658, "b", "/", "key_escape", "Annuler et quitter" if busy == "install" else "Retour")
@@ -752,7 +762,7 @@ def show(restart, ready):
                 y = top + 90 + 44 * i
                 txt(180, y, up.COMP[k][0], 19, bold=True)
                 txt(485, y, display_version(current[k]) + '   →   ' + item['version'], 18, '#a5f2d4')
-            for n, label in enumerate(('PLUS TARD', 'VOIR LES VERSIONS')):
+            for n, label in enumerate(('PLUS TARD', 'METTRE À JOUR')):
                 x, y = 180 + n * 470, top + h - 81
                 p.draw.rect(canvas, '#a5f2d4' if n == button else '#354e68', (x, y, 440, 52), border_radius=6)
                 txt(x + 75, y + 14, label, 18, '#0e2931' if n == button else '#ffffff', True, width=290, center=True)
@@ -782,9 +792,9 @@ def show(restart, ready):
                 qr = p.transform.scale(p.image.frombytes(tile.tobytes(),tile.size,'RGB'),(300,300))
                 login.image.clear()
                 draw()
-        if busy == 'install' and not up.stop_install.is_set() and not progress.empty():
+        if busy in ('install', 'batch') and not up.stop_install.is_set() and not progress.empty():
             while not progress.empty():
-                notice = 'Installation · ' + progress.get()
+                notice = ('Installation · ' if busy == 'install' else '') + progress.get()
             draw()
         if not results.empty():
             if up.stop_install.is_set():
@@ -794,7 +804,7 @@ def show(restart, ready):
         for e in p.event.get():
             move = 0
             ok = back = False
-            if busy == 'apply' or up.stop_install.is_set(): continue
+            if busy in ('apply', 'batch') or up.stop_install.is_set(): continue
             if e.type == p.QUIT and busy != 'install':
                 if login: login.cancel()
                 return False
@@ -896,7 +906,7 @@ def show(restart, ready):
                     button = 1 - button
                 elif back or ok:
                     if ok and button:
-                        page, row = 'updates', 2 + keys.index(offers[0]['key'])
+                        start('batch', offers)
                     offers = []
             elif prepared:
                 if move and prepared[2]: issue = (issue + move) % len(prepared[2])
