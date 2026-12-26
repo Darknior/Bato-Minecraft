@@ -3,6 +3,8 @@ import hashlib
 import io
 import json
 import re
+from pathlib import Path
+import xml.etree.ElementTree as ET
 
 
 def asset_index(root, version):
@@ -31,8 +33,38 @@ def local_track(root):
     return data
 
 
+def music_volume(settings=Path('/userdata/system/configs/emulationstation/es_settings.cfg'),
+                 config=Path('/userdata/system/batocera.conf')):
+    """Match ES AudioManager::getMaxMusicVolume. The sink applies master volume."""
+    volume = 100
+    enabled = '1'
+    try:
+        tree = ET.parse(settings)
+        item = tree.find(".//*[@name='audio.bgmusic']")
+        if item is not None:
+            enabled = item.get('value','1')
+        item = tree.find(".//*[@name='MusicVolume']")
+        if item is not None:
+            volume = int(item.get('value','100'))
+    except (OSError,ValueError,ET.ParseError):
+        pass
+    try:
+        for line in config.read_text(errors='replace').splitlines():
+            key,sep,value = line.partition('=')
+            if sep and key.strip() == 'audio.bgmusic':
+                enabled = value.strip()
+    except OSError:
+        pass
+    if volume <= 0 or enabled.lower() in ('0','false','no','off'):
+        return 0.0
+    return int(128 * 10 ** ((min(volume,100)-100)/40)) / 128
+
+
 def play(pg,root):
     if (root/'mute-menu').exists():
+        return
+    volume = music_volume()
+    if not volume:
         return
     cache = root/'home/menu/music.ogg'
     for source in ('game','fallback'):
@@ -41,7 +73,7 @@ def play(pg,root):
             if not pg.mixer.get_init():
                 pg.mixer.init(buffer=2048)
             pg.mixer.music.load(io.BytesIO(data),'ogg')
-            pg.mixer.music.set_volume(.352)
+            pg.mixer.music.set_volume(volume)
             pg.mixer.music.play(-1,fade_ms=1200)
         except (pg.error,OSError,ValueError,TypeError,KeyError,AttributeError,NotImplementedError):
             continue

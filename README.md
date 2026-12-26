@@ -218,6 +218,6 @@ Prism is optional for online sign-in. The game ships with a pinned Java 25 runti
 
 Downloads are checked against release SHA-256 digests. The bundled versions are preserved. Select the original local version to switch back without a download. This changes the executable and does not roll back account data or worlds.
 
-The menu plays **Minecraft** from the installed game at 35.2% volume. After successful playback it keeps a private fallback in `home/menu/music.ogg`. The installer and release archive contain no music. Before first installation, or when neither copy is playable, the launcher remains usable in silence. Create `mute-menu` alongside `menu.py` to disable playback.
+The menu plays **Minecraft** from the installed game using EmulationStation’s music volume at startup. Disabling frontend music also silences the launcher. Batocera controls the master volume separately. After successful playback it keeps a private fallback in `home/menu/music.ogg`. The installer and release archive contain no music. Before first installation, or when neither copy is playable, the launcher remains usable in silence. Create `mute-menu` alongside `menu.py` to disable playback.
 
 The home screen separates in-game shortcuts from menu controls. It reads the same ES button assignments as the game and shows keyboard hints when no controller is available. The update list highlights newer Prism and Temurin 25 releases in yellow. These entries require manual selection and confirmation.
