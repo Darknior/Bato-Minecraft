@@ -13,7 +13,7 @@ LETTERS = {
     '↵': (1,1,9,31,8,0,0), '◀': (1,3,7,15,7,3,1), '▶': (16,24,28,30,28,24,16)
 }
 BUTTONS = {'a':('#44aa25','#226016'),'b':('#ed342c','#932520'),'x':('#2675c2','#14376a')}
-KEYS = dict(button_hotkey='HK',select='SELECT',start='START',key_delete='DEL',
+KEYS = dict(key_delete='DEL',
             key_up='↑',key_down='↓',key_f3='F3',key_enter='↵',key_escape='ESC')
 
 
@@ -27,8 +27,38 @@ def glyph(surface, label, y, color):
         x += 6
 
 
+def system_buttons(pg):
+    """Pixel-grid counterparts of the ES Hotkey and Animatics-DX transport buttons."""
+    hotkey = pg.Surface((17,17),pg.SRCALPHA)
+    for y in range(17):
+        inset = 2 if y in (0,16) else 1 if y in (1,15) else 0
+        pg.draw.rect(hotkey,'#f8fafc' if y<16 else '#b5c1cc',(inset,y,17-2*inset,1))
+    letters = {'H':(5,5,7,5,5),'O':(7,5,5,5,7),'T':(7,2,2,2,2),
+               'K':(5,5,6,5,5),'E':(7,4,6,4,7),'Y':(5,5,2,2,2)}
+    for line,word in enumerate(('HOT','KEY')):
+        for i,ch in enumerate(word):
+            for j,row in enumerate(letters[ch]):
+                for col in range(3):
+                    if row & (4 >> col):
+                        hotkey.set_at((3+i*4+col,3+line*6+j),'#142133')
+
+    start = pg.Surface((18,12),pg.SRCALPHA)
+    shades = ('#ffffff','#f6faf8','#e7eeed','#e0e7e6','#d7dede','#ccd6d7',
+              '#bdcace','#afbec3','#a0b2b9','#95a9b0','#d3dedc','#687575')
+    for y,color in enumerate(shades):
+        inset = (3,1,1,0,0,0,0,0,0,1,1,3)[y]
+        pg.draw.rect(start,color,(inset,y,18-2*inset,1))
+        if 2<=y<=9:
+            start.set_at((inset,y),'#ffffff')
+            start.set_at((17-inset,y),'#85969a')
+    for y,width in enumerate((1,3,5,6,5,3,1),2):
+        pg.draw.rect(start,'#364145',(7,y,width,1))
+        start.set_at((7,y),'#172023')
+    return {'button_hotkey':hotkey,'start':start,'select':pg.transform.flip(start,True,False)}
+
+
 def icons(pg, codes=None):
-    art = {}
+    art = system_buttons(pg)
     for key,(face,edge) in BUTTONS.items():
         pad = pg.Surface((15,15),pg.SRCALPHA)
         for y,w in enumerate((7,11,13,13,15,15,15,15,15,15,15,13,13,11,7)):

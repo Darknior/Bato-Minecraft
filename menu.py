@@ -362,7 +362,7 @@ def show(restart, ready):
         screen.blit(p.transform.scale(canvas, screen.get_size()), (0, 0))
         p.display.flip()
 
-    launcher = (root / 'VERSION').read_text().strip() + (' TEST' if (root/'run-dev').exists() else '')
+    launcher = (root / 'VERSION').read_text().strip()
     if restart and not (root / "run-dev").exists():
         messages = Queue()
 
