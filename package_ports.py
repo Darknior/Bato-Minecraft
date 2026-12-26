@@ -25,11 +25,14 @@ def package(destination):
                 # Older launchers accept only the original file list.
                 languages = {f.stem: f.read_bytes() for f in sorted((ROOT / 'langues').glob('*.json'))
                              if re.fullmatch(r'[a-z]{2,3}(?:_[A-Za-z0-9]{2,4})*', f.stem)}
-                helpers = {n: (ROOT / n).read_bytes() for n in ('accounts.py', 'prism_display.py', 'prism_setup.py')}
+                helpers = {n: (ROOT / n).read_bytes() for n in ('accounts.py', 'prism_display.py', 'prism_setup.py', 'runtimes.py',
+                    'ui/__init__.py', 'ui/controls.py', 'ui/scenery.py', 'ui/media.py')}
                 data = data.replace(b'BUNDLED_HELPERS = {}', b'BUNDLED_HELPERS = ' + repr(helpers).encode(), 1)
                 data = data.replace(b'BUNDLED_LANGUAGES = {}',
                                     b'BUNDLED_LANGUAGES = ' + repr(languages).encode(), 1)
-                shots = tuple(base64.b64encode((ROOT / 'previews' / f'{i}.jpg').read_bytes())
+                title = base64.b64encode((ROOT / 'ui/assets/title.png').read_bytes())
+                data = data.replace(b"TITLE_PNG = b''", b"TITLE_PNG = " + repr(title).encode(), 1)
+                shots = tuple(base64.b64encode((ROOT / 'ui/previews' / f'{i}.jpg').read_bytes())
                               for i in range(1, 6))
                 data = data.replace(b'PREVIEWS = ()', b'PREVIEWS = ' + repr(shots).encode(), 1)
             archive.writestr(entry, data, zipfile.ZIP_DEFLATED)

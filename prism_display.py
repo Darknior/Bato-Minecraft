@@ -100,32 +100,44 @@ class Image(c.Structure):
     _fields_ = [('size', c.c_int * 4), ('data', c.c_void_p)]
 
 
-def loading_frame(pg, screen, language):
+def loading_frame(pg, screen, language, scene):
+    from ui import scenery
     from menu import translate, visual, asian_font
     pg.font.init()
     path = asian_font('JP' if language == 'ja' else 'SC') if language in ('ja','zh') else None
     path = path or pg.font.match_font('dejavusans')
-    size = max(15, round(screen.get_height() / 42))
-    font = pg.font.Font(path, size)
-    msg = visual(translate('Chargement de Prism…', language))
-    label = font.render(msg, True, (170, 179, 190))
-    screen.fill('black')
-    screen.blit(label, label.get_rect(midbottom=(screen.get_width()//2, screen.get_height()-2*size)))
+    canvas = pg.Surface((1280,720))
+    scene.paint(canvas,True)
+    scene.title(canvas)
+    scenery.panel(pg,canvas,(148,275,984,245))
+    for key,y,n,color in [('Chargement de Prism…',333,32,'white'),
+                          ('Authentification Microsoft pour le jeu en ligne',395,22,'#ffffaa')]:
+        msg = translate(key,language)
+        label = scene.pixel(msg,n,color,930)
+        if label is None:
+            font = pg.font.Font(path,n)
+            if language in ('ja','zh'):
+                font.set_bold(True)
+            label = font.render(visual(msg),True,color)
+        canvas.blit(label,label.get_rect(center=(640,y)))
+    scenery.meter(pg,canvas,451)
+    screen.blit(pg.transform.scale(canvas,screen.get_size()),(0,0))
     pg.display.flip()
 
 
 def wait_for_launch(pg, screen, display, auth, language):
     env = dict(os.environ, DISPLAY=display, XAUTHORITY=auth)
     pg.mouse.set_visible(False)
-    loading_frame(pg, screen, language)
+    from ui import scenery
+    root = Path(__file__).resolve().parent
+    scene = scenery.Scenery(pg,root,not (root/'static-menu').exists())
     while True:
+        loading_frame(pg,screen,language,scene)
         for event in pg.event.get():
             if event.type == pg.QUIT:
                 raise SystemExit()
             if event.type == pg.KEYDOWN and event.key == pg.K_F1:
                 return
-            if event.type == pg.WINDOWEXPOSED:
-                loading_frame(pg, screen, language)
         try:
             title = sp.check_output(['xdotool','getactivewindow','getwindowname'], env=env,
                                     stderr=sp.DEVNULL, timeout=1).decode(errors='replace').strip()

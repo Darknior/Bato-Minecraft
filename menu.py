@@ -1,7 +1,7 @@
 from pathlib import Path
 import xml.etree.ElementTree as ET
 import os, sys, traceback
-import base64, io, json, re
+import base64, json, re
 from functools import lru_cache
 
 from launch import root, run
@@ -17,20 +17,28 @@ for filename, content in BUNDLED_HELPERS.items():
         up.atomic(path, content)
 
 import accounts
+import math
+from ui import scenery, controls, media
+import runtimes
 from threading import Thread
 from queue import Queue
 
 
+TITLE_PNG = b''
+if TITLE_PNG:
+    title_path = root/'ui/assets/title.png'
+    title_data = base64.b64decode(TITLE_PNG)
+    if not title_path.is_file() or title_path.read_bytes() != title_data:
+        up.atomic(title_path, title_data)
+
 PREVIEWS = ()
-ES = Path("/usr/share/emulationstation/resources/help")
+for index, encoded in enumerate(PREVIEWS, 1):
+    path = root/'ui/previews'/f'{index}.jpg'
+    preview = base64.b64decode(encoded)
+    if not path.is_file() or path.read_bytes() != preview:
+        up.atomic(path, preview)
+
 SETTINGS = Path("/userdata/system/configs/emulationstation/es_settings.cfg")
-ROOTS = (Path("/userdata/themes"), Path("/usr/share/emulationstation/themes"))
-KEYS = {"a":"A", "b":"B", "x":"X", "key_delete":"KeyDelete", "updown":"UpDown",
-        "select":"Select", "start":"Start", "button_hotkey":"Hotkey",
-        "key_enter":"KeyEnter", "key_escape":"KeyEscape", "key_f3":"KeyF3",
-        "key_up":"KeyUp", "key_down":"KeyDown"}
-
-
 BUNDLED_LANGUAGES = {}
 CODE = re.compile(r'[a-z]{2,3}(?:_[A-Z][a-z]{3})?(?:_(?:[A-Z]{2}|[0-9]{3}))?')
 
@@ -203,40 +211,6 @@ def asian_font(lang):
         return None
 
 
-def artwork():
-    settings = {x.get("name"):x.get("value") for x in ET.parse(SETTINGS).iter("string")}
-    name = settings["ThemeSet"]
-    if name in (".","..") or Path(name).name != name:
-        return {}
-    root = next((p/name for p in ROOTS if (p/name).is_dir()), None)
-    if not root:
-        return {}
-    subset = next((v for k,v in settings.items() if k and k.lower().endswith(".helpsystem")), "")
-    main = root/"theme.xml"
-    files = [main]
-    if subset and Path(subset).name == subset:
-        files.insert(0,root/"config/help"/(subset+".xml"))
-    result = {}
-    for file in files:
-        if not file.is_file():
-            continue
-        xml = ET.parse(file)
-        for key, suffix in KEYS.items():
-            value = xml.findtext(".//helpsystem/icon"+suffix)
-            if value:
-                path = (ES/value[7:] if value.startswith(":/help/") else file.parent/value).resolve()
-                if (path.is_relative_to(root.resolve()) or path.is_relative_to(ES)) and path.is_file():
-                    result.setdefault(key,path)
-    # Animatics-DX's default colored style only sets a tint. Use its Xbox artwork.
-    for key in KEYS:
-        for folder in (root/"art/icons/keyboard",root/"art/icons/xboxlegacy",root/"art/icons",root/"icons"):
-            for ext in (".png",".svg"):
-                path = folder/(key+ext)
-                if path.is_file():
-                    result.setdefault(key,path)
-    return result
-
-
 def open_menu_display(p):
     runtime = Path(os.environ.setdefault("XDG_RUNTIME_DIR", "/var/run"))
     socket = runtime / os.environ.get("WAYLAND_DISPLAY", "wayland-0")
@@ -309,29 +283,36 @@ def show(restart, ready):
     p.joystick.init()
     p.mouse.set_visible(False)
     canvas = p.Surface((1280, 720))
-    image = p.image.load(str(root / 'background.png')).convert()
-    bg = p.transform.smoothscale(image, canvas.get_size())
-    dim = p.Surface((1280, 720), p.SRCALPHA)
-    for x in range(940):
-        p.draw.line(dim, (8, 15, 32, max(0, min(225, 390 - int(.42 * x)))), (x, 0), (x, 720))
-    bg.blit(dim, (0, 0))
+    scene = scenery.Scenery(p, root, not (root/'static-menu').exists())
     fonts = {}
     fontdir = next((Path('/usr/share/fonts') / d for d in ('dejavu', 'TTF', 'truetype/dejavu')
                     if (Path('/usr/share/fonts') / d / 'DejaVuSans.ttf').is_file()), Path('.'))
 
     def font_for(text, n, bold):
         lang = detected if choice == 'auto' else choice
-        if re.search(r'[\u3000-\u9fff\uff01-\uffef]', text):
+        cjk = bool(re.search(r'[\u3000-\u9fff\uff01-\uffef]', text))
+        if cjk:
             face = asian_font('JP' if (lang.startswith('ja') and '简体中文' not in text) or '日本語' in text else 'SC')
         else:
             f = fontdir / ('DejaVuSans-Bold.ttf' if bold else 'DejaVuSans.ttf')
             face = str(f) if f.exists() else None
-        if (face, n) not in fonts:
-            fonts[face, n] = p.font.Font(face, n)
-        return fonts[face, n]
+        key = face, n, cjk
+        if key not in fonts:
+            fonts[key] = p.font.Font(face, n)
+            if cjk:
+                fonts[key].set_bold(True)
+        return fonts[key]
 
     def txt(x, y, s, n, color='#f5f6f7', bold=False, width=None, center=False):
         translated = tr(s)
+        pixel = scene.pixel(translated,n,color,width)
+        if pixel is not None:
+            pos = x + ((width-pixel.get_width())//2 if center and width else 0)
+            shadow = pixel.copy()
+            shadow.fill('#393939',special_flags=p.BLEND_RGB_MULT)
+            canvas.blit(shadow,(pos+2,y+2))
+            canvas.blit(pixel,(pos,y))
+            return pixel.get_width()
         runs = re.findall(r'[\u3000-\u9fff\uff01-\uffef]+|[^\u3000-\u9fff\uff01-\uffef]+', visual(translated))
         if not runs:
             return 0
@@ -353,40 +334,21 @@ def show(restart, ready):
         elif width and re.search(r'[\u0590-\u08ff]', translated):
             x += width - size
         for img in images:
+            shadow = img.copy()
+            shadow.fill('#202020',special_flags=p.BLEND_RGB_MULT)
+            canvas.blit(shadow,(x+2,y+2+(height-img.get_height())//2))
             canvas.blit(img, (x, y + (height-img.get_height())//2))
             x += img.get_width()
         return size
 
-    try:
-        theme = artwork()
-    except (OSError, KeyError, ValueError, ET.ParseError, TypeError):
-        theme = {}
+    codes = None
+    icons = controls.icons(p, codes)
+    pad_results = Queue()
+    pad_worker = None
+    scan_pads = True
 
-    def icon(key, label):
-        path = theme.get(key)
-        if path and path.parent.name == "xboxlegacy" and key in ("a", "b", "x") and path.stem == key:
-            path = path.with_stem({"a": "b", "b": "a", "x": "y"}[key])
-        for src in (path, ES / (key + ".svg"), ES / ("dpad_" + key + ".svg")):
-            if src and src.is_file():
-                try:
-                    raw = p.image.load(str(src)).convert_alpha()
-                    box = raw.get_rect().fit((0, 0, 48, 25))
-                    return p.transform.smoothscale(raw, box.size)
-                except (p.error, OSError, ValueError):
-                    pass
-        glyph = font_for(label, 14, True).render(visual(label), True, "#102036")
-        cap = p.Surface((max(24, glyph.get_width()+12), 23), p.SRCALPHA)
-        p.draw.rect(cap, "#8298ad", cap.get_rect(), border_radius=5)
-        p.draw.rect(cap, "#eff6fc", (0, 0, cap.get_width(), 20), border_radius=5)
-        cap.blit(glyph, glyph.get_rect(center=(cap.get_width()//2, 10)))
-        return cap
-
-    labels = dict(a="A", b="B", x="X", key_delete="Suppr", button_hotkey="HK", select="Select", start="Start",
-                  updown="↕", key_up="↑", key_down="↓", key_enter="Entrée", key_escape="Échap", key_f3="F3")
-    def load_icons():
-        return {key: icon(key, tr(label)) for key, label in labels.items()}
-
-    icons = load_icons()
+    def read_pads():
+        pad_results.put(controls.pad_codes())
 
     def legend(x, y, *parts, color="#e1e9ee"):
         for part in parts:
@@ -394,17 +356,22 @@ def show(restart, ready):
                 img = icons[part]
                 canvas.blit(img, img.get_rect(midleft=(x, y)))
                 x += img.get_width() + 7
+                if part in ('select', 'start'):
+                    x += txt(x, y-11, f'({part.capitalize()})', 18, color) + 8
             else:
                 x += txt(x, y-11, part, 18, color) + 8
 
     def panel(x, y, w, h):
-        shade = p.Surface(canvas.get_size(), p.SRCALPHA)
-        shade.fill((4, 9, 24, 202))
-        canvas.blit(shade, (0, 0))
-        p.draw.rect(canvas, '#20324b', (x, y, w, h), border_radius=14)
+        scene.paint(canvas,True)
+        scenery.panel(p, canvas, (x,y,w,h))
 
     def present():
-        screen.blit(p.transform.scale(canvas, screen.get_size()), (0, 0))
+        if screen.get_size() == canvas.get_size():
+            screen.blit(canvas,(0,0))
+        elif screen.get_masks() == canvas.get_masks():
+            p.transform.scale(canvas,screen.get_size(),screen)
+        else:
+            screen.blit(p.transform.scale(canvas,screen.get_size()),(0,0))
         p.display.flip()
 
     launcher = (root / 'VERSION').read_text().strip()
@@ -432,19 +399,21 @@ def show(restart, ready):
                 message = result
                 since = -1000
             if p.time.get_ticks() - since > 350:
-                canvas.blit(bg, (0, 0))
                 panel(195, 260, 890, 190)
                 txt(244, 297, 'Bato Minecraft   ' + launcher, 28, bold=True)
                 txt(244, 366, message, 22, '#a5f2d4')
+                scenery.meter(p,canvas,402)
                 present()
             p.event.pump()
             p.time.wait(30)
 
+    media.play(p,root)
     offers = []
     profile = up.base() if (root / 'base.json').exists() else None
     current = up.installed() if profile and up.client_ready(profile[0]) else None
     progress = Queue()
     auto_file = root / 'updates-disabled'
+    auto_disabled = auto_file.exists()
     results = Queue()
     clock = p.time.Clock()
     axes = {}
@@ -470,12 +439,28 @@ def show(restart, ready):
     button = 0
     issue = 0
     previous_row = 0
-    keys = list(up.COMP)
+    titles = {k:v[0] for k,v in up.COMP.items()} | runtimes.NAMES
+    keys = list(titles)
+    if current: current['prism'] = runtimes.prism_version(accounts.HOME)
+
+    tools, pending, tool_results = {}, set(), Queue()
+
+    def check_tool(key):
+        try:
+            versions = runtimes.releases(key,up.fetch)
+        except Exception:
+            versions = None
+        tool_results.put((key,versions))
 
     def start(task, arg=None):
         nonlocal busy, notice
         if busy: return
         busy = task
+        if task == 'check':
+            for key in runtimes.NAMES:
+                if key not in pending and current[key]!='0':
+                    pending.add(key)
+                    Thread(target=check_tool,args=(key,),daemon=True).start()
         notice = ''
 
         def worker():
@@ -487,7 +472,18 @@ def show(restart, ready):
                     first_run.install(progress.put)
                     result = up.installed()
                 elif task == 'batch': result = up.apply_compatible(arg, progress.put)
-                elif task == 'inspect': result = up.prepare(arg)
+                elif task == 'choices':
+                    result = runtimes.choices(arg, root, accounts.HOME, up.fetch)
+                elif task == 'inspect':
+                    if arg['key'] in runtimes.NAMES:
+                        mc = current['minecraft']
+                        meta = up.read(root/'shared/versions'/mc/(mc+'.json'))
+                        result = runtimes.inspect(arg,mc,meta['javaVersion']['majorVersion'],current['java'])
+                    else:
+                        result = up.prepare(arg)
+                elif arg[0]['key'] in runtimes.NAMES:
+                    runtimes.activate(arg[0],root,accounts.HOME,up.fetch,up.atomic,accounts.APP_HASH)
+                    result = up.installed()
                 else: result = up.apply(arg, force=bool(arg[2]))
                 results.put((result, None))
             except up.futures.CancelledError:
@@ -499,6 +495,12 @@ def show(restart, ready):
         Thread(target=worker, daemon=(task == 'check')).start()
 
     def status(k):
+        if k in runtimes.NAMES:
+            if current[k]=='0': return 'Ajoutez un compte pour installer Prism'
+            if k in pending: return 'Vérification GitHub…'
+            if k not in tools: return 'Manuel uniquement'
+            if not tools[k]: return 'GitHub inaccessible'
+            return runtimes.status(tools[k],current[k])
         if k == 'texture' and k in failed: return 'Modrinth inaccessible'
         if k in failed: return 'Mojang inaccessible' if k == 'minecraft' else 'GitHub inaccessible'
         if not checked: return 'Non vérifié'
@@ -506,12 +508,14 @@ def show(restart, ready):
 
     def finish():
         nonlocal busy, notice, catalog, failed, checked, page, row, current, prepared, button, issue
-        nonlocal offers
+        nonlocal offers, options, scene
         data, error = results.get()
         task, busy = busy, ''
         if error:
             notice = 'Erreur · ' + error
         elif task == 'install':
+            scene = scenery.Scenery(p, root, not (root/'static-menu').exists())
+            media.play(p,root)
             current, notice, row = data, 'Installation terminée', 0
             if not auto_file.exists(): start('check')
         elif task == 'check':
@@ -521,6 +525,12 @@ def show(restart, ready):
                 button = 0
             checked = True
             notice = update_summary(catalog, current, compatible, failed)
+        elif task == 'choices':
+            options, offline = data
+            if not offline:
+                tools[selected] = options
+            page, row = 'versions', 0
+            notice = 'GitHub inaccessible' if offline else 'Manuel uniquement'
         elif task == 'batch':
             current, skipped = data
             page, row = 'main', 0
@@ -531,12 +541,16 @@ def show(restart, ready):
             button = issue = 0
         else:
             current = data
+            current['prism'] = runtimes.prism_version(accounts.HOME)
             page, row = 'updates', previous_row
             if selected == 'minecraft':
                 catalog['texture'] = []
-            if checked:
+            if checked and selected not in runtimes.NAMES:
                 start('check')
-            notice = 'Installation terminée · ' + up.COMP[selected][0] + ' ' + current[selected]
+            notice = 'Installation terminée · ' + titles[selected] + ' ' + current[selected]
+
+        if current and task in ('install','batch'):
+            current['prism'] = runtimes.prism_version(accounts.HOME)
 
     def language_row():
         name = LANGUAGE_NAMES[choice]
@@ -575,197 +589,224 @@ def show(restart, ready):
             return [(v[0], v[-1]) for v in up.PRESETS] + [('Retour', '')]
         if page == 'updates':
             return [('Vérifier maintenant', 'Mojang + GitHub + Modrinth'),
-                    ('Vérifier les modules au démarrage', 'Non' if auto_file.exists() else 'Oui')
-                    ] + [(up.COMP[k][0], status(k)) for k in keys] + [('Retour', '')]
+                    ('Vérifier les modules au démarrage', 'Non' if auto_disabled else 'Oui')
+                    ] + [(titles[k], status(k)) for k in keys] + [('Retour', '')]
+        if selected in runtimes.NAMES:
+            return [(x['version'], 'Copie locale' if x.get('local') else 'GitHub') for x in options] + [('Retour','')]
         return [(x['version'], ('Copie locale' if 'local' in x else 'Modrinth' if selected == 'texture' else 'Mojang' if x.get('mojang') else 'GitHub · ' +
                                 ('Préversion' if x['preview'] else 'Release')) + '   ' + x['tag'])
                 for x in options] + [('Retour', '')]
 
-    credit_path = fontdir / 'DejaVuSans.ttf'
-    credit = p.font.Font(str(credit_path) if credit_path.exists() else None, 16)
-    signature = credit.render('by Darknior & GPT', True, '#e1e9ee')
-    badge = p.Surface((signature.get_width()+24, 31), p.SRCALPHA)
-    p.draw.rect(badge, (8, 15, 32, 152), badge.get_rect(), border_radius=8)
-    badge.blit(signature, signature.get_rect(center=badge.get_rect().center))
+    def stone(x, y, w, h, label, active=False, size=23):
+        scene.button(canvas, (x,y,w,h), active)
+        txt(x+12,y+(h-round(size*1.15))//2,label,size,'#ffffff',width=w-24,center=True)
+
+    def center(y, label, size=24, color='white', width=1100):
+        txt((1280-width)//2,y,label,size,color,width=width,center=True)
 
     def draw():
-        canvas.blit(bg, (0, 0))
+        scene.paint(canvas, page!='main')
         data = rows()
         msg = {
             'check': 'Vérification GitHub…',
+            'choices': 'Vérification GitHub…',
             'inspect': 'Analyse du fichier et des dépendances…',
             'apply': 'Sauvegarde et installation en cours…'
         }.get(busy, notice)
         if page == 'main':
-            txt(80, 38, 'JAVA EDITION    /    BATOCERA    ·    ' + launcher, 19, '#9de6cb', True)
-            txt(75, 61, 'Bato Minecraft', 61, bold=True)
-            height, gap = 58, 6
-            block = len(data) * (height + gap) - gap
-            top = (120 + 596 - block) // 2 if current else 150
-            for i, (label, note) in enumerate(data):
-                y = top + (height + gap) * i
-                sel = row == i
-                p.draw.rect(canvas, '#a5f2d4' if sel else '#1a293f', (78, y, 678, height), border_radius=9)
-                txt(102, y + 3, label, 24, '#0e2931' if sel else '#ffffff', True, width=630)
-                txt(103, y + 31, (msg if current and i == 3 and msg else note), 17, '#21404a' if sel else '#b5c5d6', width=630)
-            canvas.blit(badge, badge.get_rect(bottomright=(1248, 690)))
-            if current is None:
-                txt(80, 450, 'Téléchargement depuis Mojang et les dépôts des composants.', 18, width=690)
-                txt(80, 482, 'Utilisez votre licence Minecraft Java · minecraft.net/eula', 18, width=690)
-                detail = tr(notice or 'Le menu installe aussi Java, Fabric, les mods et le shader.')
-                txt(80, 530, detail[:62], 18, '#ffd7a3')
-                if len(detail) > 62: txt(80, 557, detail[62:124], 17, '#ffd7a3')
-            else:
-                legend(80, 608, "button_hotkey", "+", "select", "/", "key_f3", "FPS", color="#9de6cb")
-                legend(324, 608, "button_hotkey", "+", "start", "Quitter", color="#9de6cb")
-        elif page == 'accounts':
-            panel(74, 44, 1132, 575)
-            txt(110, 75, 'Comptes (Microsoft)', 31, bold=True, width=900)
-            first = min(max(0, row-4), max(0,len(data)-7))
-            for i in range(first, min(first+7,len(data))):
-                label, note = data[i]
-                y = 133 + (i-first)*55
-                sel = i == row
-                if sel: p.draw.rect(canvas, '#a5f2d4', (103,y,1068,48), border_radius=6)
-                color = '#0e2931' if sel else '#ffffff'
-                if i == len(entries)+1:
-                    p.draw.line(canvas,color,(125,y+24),(141,y+24),3)
-                    p.draw.line(canvas,color,(133,y+16),(133,y+32),3)
-                elif i <= len(entries):
-                    active = (i == 0 and not chosen) or (i > 0 and entries[i-1] == chosen)
-                    p.draw.circle(canvas,('#117646' if sel else '#51e991') if active else color,(133,y+24),8,0 if active else 1)
-                txt(161,y+10,label,22,color,sel,width=530)
-                if note: txt(738,y+12,note,19,color,width=410)
-            txt(110, 538, feedback or 'Changer de profil peut changer votre inventaire.', 20, '#ffd7a3', width=1050)
-        elif page == 'language':
-            p.draw.rect(canvas, '#102036', (48, 36, 1184, 578), border_radius=18)
-            txt(84, 58, 'Langue du menu', 34, bold=True, width=1100)
-            txt(84, 111, 'Suivre la langue d’EmulationStation', 19, '#9de6cb', width=1100)
-            first = (row // 12) * 12
-            for i, (label, _) in enumerate(data[first:first+12], first):
-                x = 82 + ((i-first) // 6) * 570
-                y = 160 + ((i-first) % 6) * 65
-                sel = row == i
-                color = '#102036' if sel else '#ffffff'
-                p.draw.rect(canvas, '#a5f2d4' if sel else '#1c3049', (x, y, 545, 55), border_radius=9)
-                if i == 0:
-                    label = tr('Auto') + '  ·  ' + LANGUAGE_NAMES[detected]
-                txt(x+22, y+11, label, 23, color, True, width=465)
-                if i == LANGUAGES.index(choice):
-                    p.draw.circle(canvas, '#165845' if sel else '#a5f2d4', (x+510, y+28), 8)
-            txt(84, 560, feedback, 18, '#ffd7a3', width=900)
-            if len(data) > 12:
-                txt(1080, 560, f'{first//12+1} / {(len(data)+11)//12}', 18)
-        elif page == 'graphics':
-            p.draw.rect(canvas, '#102036', (34, 36, 1212, 585), border_radius=18)
-            txt(68, 61, 'Profils graphiques', 35, bold=True)
-            txt(543, 79, 'APERÇU EN JEU     /     SOLO', 15, '#9de6cb', True, width=672)
-            for i, (label, _) in enumerate(data):
-                y = 128 + i * 75
-                sel = row == i
-                p.draw.rect(canvas, '#a5f2d4' if sel else '#1c3049', (66, y, 440, 63), border_radius=9)
-                txt(88, y + 15, label, 23, '#102036' if sel else '#ffffff', True, width=258)
-                if i < len(up.PRESETS):
-                    txt(358, y + 20, str(up.PRESETS[i][1]) + ' chunks', 16, '#204438' if sel else '#adbed4', width=131)
-            if row < len(up.PRESETS):
-                _, view, sim, hd, light, desc = up.PRESETS[row]
-                if row not in previews:
-                    try:
-                        source = (io.BytesIO(base64.b64decode(PREVIEWS[row])) if PREVIEWS
-                                  else str(root / 'previews' / f'{row + 1}.jpg'))
-                        previews[row] = p.transform.smoothscale(p.image.load(source).convert(), (672, 378))
-                    except (OSError, p.error):
-                        previews[row] = None
-                if previews[row]:
-                    canvas.blit(previews[row], (542, 128))
+            scene.title(canvas)
+            splash = tr('À quatre sur le canapé !')
+            word = scene.pixel(splash,32,'#ffff00',392)
+            if word is None:
+                word = font_for(splash,23,True).render(visual(splash),True,'#ffff55')
+            word = p.transform.rotozoom(word,13,1+.035*math.sin(p.time.get_ticks()*.005))
+            pos = word.get_rect(center=(987,157))
+            shadow = word.copy()
+            shadow.fill('#141414',special_flags=p.BLEND_RGB_MULT)
+            for dx,dy in ((-2,0),(2,0),(0,-2),(0,2),(3,4)):
+                canvas.blit(shadow,pos.move(dx,dy))
+            canvas.blit(word,pos)
+            if current:
+                for i,(label,note) in enumerate(data):
+                    x,y,w = ((322,271+76*i,636) if i<2 else
+                             (322+(i%2)*324,423+76*((i-2)//2),312))
+                    stone(x,y,w,61,label,i==row,32 if i<2 else 26)
+                if chosen:
+                    label = chosen.name + '  ·  ' + tr('Profil en ligne activé')
+                    center(684,label,16,'#92ff92',720)
                 else:
-                    txt(756, 300, 'Aperçu indisponible', 22)
-                txt(543, 520, desc, 20, bold=True, width=672)
-                style = 'Default HD 512×' if hd else 'Textures d’origine'
-                light_label = 'Shaders activés' if light else 'Sans shaders'
-                txt(543, 558, f'{style}   ·   {light_label}   ·   Simulation {sim} chunks', 18, '#9de6cb', width=672)
-                txt(68, 583, feedback or 'Valider pour appliquer au prochain lancement.', 16, '#ffd7a3', width=440)
+                    center(684,'Profil local',16)
+                if msg and (busy or failed or 'Erreur' in msg):
+                    center(235,msg,17,'#ffffaa',940)
+            elif busy=='install':
+                panel(184,210,912,350)
+                center(245,'Installation en cours',30)
+                center(307,notice,20,width=840)
+                scenery.meter(p,canvas,367)
+                stone(345,432,590,56,data[1][0],True)
             else:
-                txt(545, 300, 'Revenir au menu principal', 24, bold=True)
+                for i,(label,note) in enumerate(data):
+                    stone(283,252+76*i,714,60,label,i==row)
+                center(505,notice or data[row][1],19,'#ffffaa')
+                center(552,'Téléchargement depuis Mojang et les dépôts des composants.',18)
+            txt(18,684,'Bato Minecraft '+launcher,16)
+            txt(1055,684,'by Darknior & GPT',16,width=210,center=True)
+        elif page == 'accounts':
+            center(48,'Comptes (Microsoft)',34)
+            first = min(max(0,row-4),max(0,len(data)-7))
+            for i in range(first,min(first+7,len(data))):
+                label,note = data[i]
+                y=121+(i-first)*62
+                if i>len(entries):
+                    stone(241,y,798,52,('+ ' if i==len(entries)+1 else '')+tr(label),row==i)
+                    continue
+                scene.button(canvas,(241,y,798,52),row==i)
+                active = (i==0 and not chosen) or (i>0 and entries[i-1]==chosen)
+                p.draw.rect(canvas,'#62fa68' if active else '#dddddd',(268,y+18,16,16),0 if active else 2)
+                txt(310,y+13,label,22,'#ffffaa' if row==i else 'white',width=340)
+                txt(670,y+13,note,19,width=340,center=True)
+            center(576,feedback or 'Changer de profil peut changer votre inventaire.',19,'#ffffaa')
+        elif page == 'language':
+            center(41,'Langues',34)
+            first=(max(0,row-1)//10)*10
+            if row==len(LANGUAGES): first=max(0,(len(LANGUAGES)-2)//10*10)
+            stone(200,111,880,53,tr('Auto')+'  -  '+LANGUAGE_NAMES[detected],row==0)
+            for i in range(first+1,min(first+11,len(LANGUAGES))):
+                j=i-first-1
+                last=i==len(LANGUAGES)-1 and j%2==0
+                x,y,w=(200+445*(j%2),176+64*(j//2),880 if last else 435)
+                stone(x,y,w,53,data[i][0],row==i)
+                if i==LANGUAGES.index(choice):
+                    p.draw.rect(canvas,'#62fa68',(x+22,y+20,14,14))
+            stone(410,522,460,54,'Retour',row==len(LANGUAGES))
+            center(593,feedback or 'Suivre la langue d’EmulationStation',18,'#ffffaa')
+        elif page == 'graphics':
+            center(39,'Profils graphiques',33)
+            for i,(label,_) in enumerate(data[:-1]):
+                y=116+i*76
+                scene.button(canvas,(58,y,425,61),row==i)
+                txt(78,y+17,label,23,'#ffffaa' if row==i else 'white',width=244)
+                txt(330,y+18,str(up.PRESETS[i][1])+' chunks',18,width=142)
+            idx=min(row,len(up.PRESETS)-1)
+            _,view,sim,hd,light,desc=up.PRESETS[idx]
+            if idx not in previews:
+                try:
+                    src = str(root/'ui/previews'/f'{idx+1}.jpg')
+                    previews[idx]=p.transform.smoothscale(p.image.load(src).convert(),(688,387))
+                except (OSError,p.error):
+                    previews[idx]=None
+            p.draw.rect(canvas,'#e1e1e1',(519,109,702,401),3)
+            if previews[idx]: canvas.blit(previews[idx],(526,116))
+            else: txt(705,300,'Aperçu indisponible',22)
+            txt(515,521,desc,20,width=710,center=True)
+            style='Default HD 512×' if hd else 'Textures d’origine'
+            light_label='Shaders activés' if light else 'Sans shaders'
+            txt(515,560,f'{style}   ·   {light_label}   ·   Simulation {sim} chunks',18,'#ffffaa',width=710,center=True)
+            stone(58,516,425,57,'Retour',row==len(up.PRESETS))
+            center(605,feedback or 'Valider pour appliquer au prochain lancement.',17)
         else:
-            p.draw.rect(canvas, '#152539', (64, 38, 1152, 582), border_radius=12)
-            title = 'Mises à jour' if page == 'updates' else up.COMP[selected][0]
-            txt(99, 60, title, 31, bold=True)
-            txt(752, 75, 'Java  ' + current['java'] if page == 'updates' else 'Installé   ' + display_version(current[selected]),
-                17, '#9de6cb')
-            first = max(0, min(row - 7, len(data) - 10))
-            for i, (label, note) in enumerate(data[first:first + 10], first):
-                y = 127 + (i - first) * 43
-                sel = row == i
-                if sel: p.draw.rect(canvas, '#a5f2d4', (87, y - 5, 1106, 39), border_radius=5)
-                color = '#0e2931' if sel else '#ffffff'
-                txt(102, y, label, 19, color, sel, width=383)
-                if page == 'updates' and 2 <= i < len(keys) + 2: txt(499, y, display_version(current[keys[i - 2]]), 18, color)
-                txt(795 if page == 'updates' else 539, y, note, 18,
-                    color if sel else '#ffd7a3' if ' · conflit' in note or ' · à vérifier' in note else '#a5f2d4', width=390 if page == 'updates' else 650)
-            txt(
-                100, 567, msg[:100] or ('Choisir un composant pour voir ses versions.' if page == 'updates' else
-                                        'Choisir une version pour vérifier sa compatibilité.'), 17, '#ffd7a3')
-        if busy == 'batch':
+            mainlist = page=='updates'
+            center(20,'Mises à jour' if mainlist else titles[selected],30)
+            if mainlist:
+                stone(120,76,510,46,data[0][0],row==0,20)
+                stone(650,76,510,46,tr(data[1][0])+' : '+tr(data[1][1]),row==1,20)
+            else:
+                center(82,'Installé   '+display_version(current[selected]),21,'#ffffaa')
+            scenery.panel(p,canvas,(115,135,1050,387))
+            first=2 if mainlist else max(0,min(row-6,len(data)-11))
+            for i in range(first,min(first+10,len(data)-1)):
+                label,note=data[i]
+                y=147+(i-first)*36
+                sel=row==i
+                if sel:
+                    p.draw.rect(canvas,'#505050',(127,y-3,1026,35))
+                    p.draw.rect(canvas,'white',(127,y-3,1026,35),2)
+                color='#ffff88' if sel else 'white'
+                txt(145,y+2,label,20,color,width=337)
+                if mainlist:
+                    txt(500,y+2,display_version(current[keys[i-2]]),19,color,width=235)
+                txt(762 if mainlist else 510,y+2,note,18,
+                    '#ffdf48' if ' · conflit' in note or ' · à vérifier' in note else color if sel else '#b3fca7',
+                    width=374 if mainlist else 620)
+            center(529,msg or ('Choisir un composant pour voir ses versions.' if mainlist else
+                              'Choisir une version pour vérifier sa compatibilité.'),17,'#ffffaa')
+            stone(408,570,464,48,'Retour',row==len(data)-1)
+        if busy in ('inspect','apply','choices'):
+            panel(170,245,940,230)
+            center(302,msg,25,width=860)
+            scenery.meter(p,canvas,393)
+        elif busy == 'batch':
             panel(220, 265, 840, 190)
             txt(250, 305, 'Sauvegarde et installation en cours…', 25, bold=True, width=780, center=True)
-            txt(250, 372, notice, 20, '#a5f2d4', width=780, center=True)
-        elif not prepared and not offers and not removing and not login:
-            legend(80, 658, "updown", "/", "key_up", "key_down", "Choisir")
-            legend(324, 658, "a", "/", "key_enter", "Valider")
-            legend(571, 658, "b", "/", "key_escape", "Annuler et quitter" if busy == "install" else "Retour")
-            if page == 'accounts':
-                legend(815, 658, "x", "/", "key_delete", "Retirer ce compte")
+            scenery.meter(p,canvas,411)
+            txt(250, 366, notice, 20, '#a5f2d4', width=780, center=True)
+        elif not (prepared or offers or removing or login or busy=='install'):
+            pad = bool(pads or codes)
+            if page=='main' and current:
+                fps,quit_keys = controls.game_keys(codes)
+                txt(148,585,'En jeu',18,'#ffffaa',width=160,center=True)
+                legend(355,596,*fps,'FPS')
+                legend(690,596,*quit_keys,'Quitter')
+                txt(148,636,'Menu',18,'#ffffaa',width=160,center=True)
+            left = 64 if page=='accounts' else 355 if page=='main' and current else 245
+            line_y = 647 if page=='main' and current else 656
+            direction = ('updown',) if pad else ('key_up','key_down')
+            legend(left,line_y,*direction,'Choisir')
+            legend(left+224,line_y,'a' if pad else 'key_enter','Valider')
+            legend(left+448,line_y,'b' if pad else 'key_escape','Retour')
+            if page=='accounts':
+                legend(775,656,'x' if pad else 'key_delete','Retirer ce compte')
         if removing:
             panel(170,208,940,296)
             txt(205,244,'Retirer ce compte ?',30,bold=True,width=870,center=True)
             txt(205,298,removing.name,25,'#a5f2d4',True,width=870,center=True)
             txt(205,347,'Uniquement sur cet appareil. Les mondes sont conservés.',18,width=870,center=True)
-            for n,label in enumerate(('ANNULER','Retirer')):
+            for n,label in enumerate(('Annuler','Retirer')):
                 x = 205 + n*445
-                p.draw.rect(canvas,'#a5f2d4' if n == button else '#354e68',(x,407,425,57),border_radius=6)
-                txt(x+22,423,label,19,'#0e2931' if n == button else '#ffffff',True,width=381,center=True)
+                stone(x,407,425,57,label,n==button,20)
         if login:
-            panel(240,75,800,570)
+            panel(240,45,800,641)
             txt(280,114,'Ajouter un compte',30,bold=True,width=720,center=True)
             if qr is not None:
                 canvas.blit(qr,(490,193))
-                txt(280,527,'Scannez ce code avec votre téléphone.',22,'#a5f2d4',width=720,center=True)
-                txt(280,578,'Validez la connexion Microsoft sur votre téléphone.',17,width=720,center=True)
+                txt(280,513,'Scannez ce code avec votre téléphone.',22,'#a5f2d4',width=720,center=True)
+                txt(280,557,'Validez la connexion Microsoft sur votre téléphone.',17,width=720,center=True)
             else:
-                txt(280,338,'Préparation…',24,width=720,center=True)
+                txt(280,315,'Préparation…',24,width=720,center=True)
+                scenery.meter(p,canvas,387)
+            stone(456,614,368,48,'Retour',True,20)
         if prepared:
             item, _, issues = prepared
             panel(150, 157, 980, 405)
-            txt(195, 191, up.COMP[selected][0], 28, bold=True)
+            txt(195, 191, titles[selected], 28, bold=True)
             txt(195, 249, display_version(current[selected]) + '    →    ' + item['version'], 22, '#a5f2d4')
             txt(195, 302, ('Conflits détectés' if item.get('conflicts') else 'Compatibilité non garantie') if issues else 'Compatible selon les dépendances déclarées',
                 22, '#ffd7a3' if issues else '#a5f2d4', True)
             if issues:
                 txt(195, 348, f'{issue+1}/{len(issues)}   ' + tr(issues[issue]), 17, width=880)
+            if issues:
+                center(386,'Risque de blocage du jeu ou de la connexion en ligne.',19,'#ffdf48',885)
             txt(
-                195, 394, 'Copie des mondes avant le changement. Un retour de version ne convertit pas les mondes.'
-                if selected == 'minecraft' else 'Sauvegarde locale de la version actuelle avant remplacement.', 17,
+                195, 418, 'Copie des mondes avant le changement. Un retour de version ne convertit pas les mondes.'
+                if selected == 'minecraft' else 'La connexion Microsoft pourrait ne plus fonctionner.' if selected=='prism' and issues else 'Manuel uniquement' if selected in runtimes.NAMES else 'Sauvegarde locale de la version actuelle avant remplacement.', 17,
                 '#c4d6e8', width=880)
             for n, label in enumerate(
-                ('ANNULER', 'FORCER' if issues else 'RESTAURER' if 'local' in item else 'INSTALLER')):
+                ('Annuler', 'Forcer' if issues else 'Restaurer' if 'local' in item else 'Installer')):
                 x = 195 + n * 448
-                p.draw.rect(canvas, '#a5f2d4' if n == button else '#354e68', (x, 458, 419, 58), border_radius=6)
-                txt(x + 65, 474, label, 18, '#0e2931' if n == button else '#ffffff', True, width=287, center=True)
+                stone(x,477,419,58,label,n==button,20)
         if offers:
             h = 185 + len(offers) * 44
             top = (720 - h) // 2
             panel(135, top, 1010, h)
-            txt(180, top + 30, 'Mises à jour compatibles', 28, bold=True)
+            center(top+30,'Mises à jour compatibles',28)
             for i, item in enumerate(offers):
                 k = item['key']
                 y = top + 90 + 44 * i
                 txt(180, y, up.COMP[k][0], 19, bold=True)
                 txt(485, y, display_version(current[k]) + '   →   ' + item['version'], 18, '#a5f2d4')
-            for n, label in enumerate(('PLUS TARD', 'METTRE À JOUR')):
+            for n, label in enumerate(('Plus tard', 'Mettre à jour')):
                 x, y = 180 + n * 470, top + h - 81
-                p.draw.rect(canvas, '#a5f2d4' if n == button else '#354e68', (x, y, 440, 52), border_radius=6)
-                txt(x + 75, y + 14, label, 18, '#0e2931' if n == button else '#ffffff', True, width=290, center=True)
+                stone(x,y,440,52,label,n==button,20)
         present()
 
     if current and not auto_file.exists(): start('check')
@@ -774,7 +815,18 @@ def show(restart, ready):
     p.time.wait(250)
     p.event.clear([p.KEYDOWN, p.JOYBUTTONDOWN, p.JOYHATMOTION, p.JOYAXISMOTION])
     while True:
-        clock.tick(35)
+        clock.tick(60)
+        if scan_pads and (pad_worker is None or not pad_worker.is_alive()):
+            scan_pads = False
+            pad_worker = Thread(target=read_pads,daemon=True)
+            pad_worker.start()
+        while not pad_results.empty():
+            codes = pad_results.get()
+            icons = controls.icons(p,codes)
+        while not tool_results.empty():
+            k, versions = tool_results.get()
+            tools[k] = versions
+            pending.discard(k)
         if login:
             result = login.poll()
             if result is not None:
@@ -784,31 +836,28 @@ def show(restart, ready):
                 chosen = accounts.active(entries)
                 online = chosen is not None
                 row = entries.index(chosen)+1 if chosen else 0
+                current['prism'] = runtimes.prism_version(accounts.HOME)
                 feedback = '' if result in (0,2) else 'Connexion impossible'
-                draw()
             elif len(login.image) == 2850 and qr is None:
                 from PIL import Image
                 tile = Image.frombytes('1',(150,150),bytes(login.image)).convert('RGB')
                 qr = p.transform.scale(p.image.frombytes(tile.tobytes(),tile.size,'RGB'),(300,300))
                 login.image.clear()
-                draw()
         if busy in ('install', 'batch') and not up.stop_install.is_set() and not progress.empty():
             while not progress.empty():
                 notice = ('Installation · ' if busy == 'install' else '') + progress.get()
-            draw()
         if not results.empty():
             if up.stop_install.is_set():
                 return False
             finish()
-            draw()
         for e in p.event.get():
             move = 0
             ok = back = False
-            if busy in ('apply', 'batch') or up.stop_install.is_set(): continue
+            if busy in ('apply', 'batch', 'choices', 'inspect') or up.stop_install.is_set(): continue
             if e.type == p.QUIT and busy != 'install':
                 if login: login.cancel()
                 return False
-            if page == 'language' and not prepared and not offers:
+            if (page == 'language' or (page=='main' and current and row>=2)) and not (prepared or offers or login or removing):
                 step = 0
                 if e.type == p.KEYDOWN:
                     step = int(e.key == p.K_RIGHT) - int(e.key == p.K_LEFT)
@@ -822,9 +871,12 @@ def show(restart, ready):
                         step = horizontal
                     axes['x', e.instance_id] = horizontal
                 if step:
-                    row = min(len(LANGUAGES), max(0, row + 6*step))
+                    if page=='main':
+                        row = row ^ 1
+                    elif 1 <= row < len(LANGUAGES):
+                        next_row = row+1 if row%2 else row-1
+                        if next_row<len(LANGUAGES): row = next_row
                     feedback = ''
-                    draw()
                     continue
             if prepared or offers or removing:
                 if e.type == p.KEYDOWN and e.key in (p.K_LEFT, p.K_RIGHT): move = 1
@@ -838,11 +890,11 @@ def show(restart, ready):
                     move = 1
                 if move:
                     button = 1 - button
-                    draw()
                     continue
             if e.type in (p.WINDOWEXPOSED, p.WINDOWSHOWN, p.WINDOWFOCUSGAINED, p.VIDEOEXPOSE):
-                draw()
                 continue
+            if e.type in (p.JOYDEVICEADDED,p.JOYDEVICEREMOVED):
+                scan_pads = True
             if e.type == p.JOYDEVICEADDED:
                 pad = p.joystick.Joystick(e.device_index)
                 pads[pad.get_instance_id()] = pad
@@ -865,7 +917,6 @@ def show(restart, ready):
                     login.cancel()
                     Thread(target=login.proc.wait,daemon=True).start()
                     login = qr = None
-                    draw()
                 continue
             if removing:
                 if move:
@@ -882,22 +933,16 @@ def show(restart, ready):
                         except (OSError,ValueError):
                             feedback = 'Enregistrement impossible'
                     removing = None
-                draw()
                 continue
             if busy == 'install':
-                if back or e.type == p.QUIT or (row == 1 and ok):
+                if back or e.type == p.QUIT or ok:
                     up.stop_install.set()
                     notice = 'Arrêt en cours… Les fichiers vérifiés sont conservés.'
-                    draw()
-                elif move:
-                    row = (row + move) % 2
-                    draw()
                 continue
             if (page == 'accounts' and not (prepared or offers) and 1 <= row <= len(entries)
                     and ((e.type == p.JOYBUTTONDOWN and e.button == 2)
                          or (e.type == p.KEYDOWN and e.key == p.K_DELETE))):
                 removing, button = entries[row-1], 0
-                draw()
                 continue
             if not (move or ok or back): continue
             if busy == 'inspect': continue
@@ -915,7 +960,16 @@ def show(restart, ready):
                     prepared = None
             elif move:
                 feedback = ""
-                row = (row + move) % len(rows())
+                if page=='main' and current:
+                    row = ([1,2,4,5,0,0] if move>0 else [5,0,1,1,2,3])[row]
+                elif page=='language':
+                    last=len(LANGUAGES)
+                    if move>0:
+                        row=0 if row==last else 1 if not row else min(row+2,last-1) if row<last-1 else last
+                    else:
+                        row=last if not row else last-1 if row==last else max(0,row-2)
+                else:
+                    row = (row + move) % len(rows())
             elif page == 'accounts':
                 try:
                     if back or row == len(entries)+2:
@@ -937,7 +991,6 @@ def show(restart, ready):
                         new_choice = LANGUAGES[row]
                         up.atomic(root / 'language.txt', (new_choice + '\n').encode())
                         choice = new_choice
-                        icons = load_icons()
                         feedback = 'Langue enregistrée'
                     except OSError:
                         feedback = 'Enregistrement impossible'
@@ -952,7 +1005,6 @@ def show(restart, ready):
                 if back or row == 5: return False
                 if row == 2:
                     page, row, feedback = 'accounts', entries.index(chosen)+1 if chosen else 0, ''
-                    draw()
                     continue
                 if row == 0:
                     if not online: return True
@@ -976,8 +1028,16 @@ def show(restart, ready):
                 elif row == 1:
                     if auto_file.exists(): auto_file.unlink()
                     else: auto_file.touch()
+                    auto_disabled = auto_file.exists()
                 elif not busy:
                     selected = keys[row - 2]
+                    if selected == 'prism' and current[selected] == '0':
+                        notice = runtimes.MISSING
+                        continue
+                    if selected in runtimes.NAMES:
+                        previous_row = row
+                        start('choices', selected)
+                        continue
                     options = catalog[selected] + up.history(selected)
                     if options:
                         previous_row = row
@@ -988,7 +1048,7 @@ def show(restart, ready):
                         notice = status(selected) + ' · aucune copie locale'
             else:
                 start('inspect', options[row])
-            draw()
+        draw()
 
 
 def game_locale(folder):

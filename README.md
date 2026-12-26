@@ -1,12 +1,14 @@
-# Bato Minecraft
+<p align="center">
+  <img src="ui/assets/title.png" width="900" alt="Bato Minecraft • Java Edition">
+</p>
 
 <p align="center">
-  <strong>Tested on <a href="https://github.com/batocera-linux/batocera.linux">Batocera</a> v44 stable (TV) and v45 beta (VirtualBox)</strong><br>
+  <strong>Tested on <a href="https://github.com/batocera-linux/batocera.linux">Batocera</a> v44 stable and v45 beta</strong><br>
   Linux x86-64 · EmulationStation → Ports
 </p>
 
 <p align="center">
-  <strong><a href="https://github.com/Darknior/Bato-Minecraft/releases/latest">Download</a> ·
+  <strong><a href="#the-new-menu">Menu</a> · <a href="https://github.com/Darknior/Bato-Minecraft/releases/latest">Download</a> ·
   <a href="#install-from-ports">Install</a> ·
   <a href="#release-history">Releases</a> ·
   <a href="#compare-five-graphics-profiles">Graphics</a> ·
@@ -23,16 +25,32 @@
 
 Bato Minecraft starts one native Java installation for one to four local players. Select **Play Minecraft** and open a world. Use SELECT to assign player one and START to join. HOTKEY + SELECT cycles F3. HOTKEY + START requests a normal shutdown. Both shortcuts follow the exit permissions assigned by Batocera through evmapy. Only player one has access by default. Independent shadows remain enabled.
 
-![Bato Minecraft 0.4.0 home screen with graphics presets, accounts, updates and language selection](docs/interface/launcher.png)
+![Bato Minecraft 0.5.0 home screen with graphics presets, accounts, updates and language selection](docs/interface/launcher.png)
 
 ![Four local players sharing one Minecraft world with Iris shaders](docs/interface/four-players.png)
 
 *Four views on one display with [CouchcraftOmegaIris](https://github.com/Darknior/CouchcraftOmegaIris), [Iris](https://github.com/Darknior/Iris) and Complementary Unbound.*
 
+## The new menu
+
+**Bato Minecraft 0.5.0** puts the active profile in the footer and separates menu controls from in-game shortcuts. Connect a controller to see the configured Batocera buttons. Disconnect it to see [keyboard controls](docs/interface/keyboard.png). The launcher draws its own pixel icons, including the Hotkey, Select and Start symbols.
+
+| [Local and Microsoft profiles](docs/accounts.md) | [Graphics presets](#compare-five-graphics-profiles) |
+| --- | --- |
+| [![Profile picker](docs/interface/microsoft-accounts.png)](docs/interface/microsoft-accounts.png) | [![Lighting preset](docs/interface/graphics.png)](docs/interface/graphics.png) |
+
+**Picture and sound.** The panorama uses the six faces from your installed game. The menu plays *Minecraft* from the same installation and reads EmulationStation’s music level and frontend music switch at startup. Batocera controls master volume. Neither the track nor the panorama files ship in the ZIP.
+
+- Before installation or if the panorama cannot load, the menu uses a still frame captured from the launcher panorama. Create an empty `static-menu` file beside `menu.py` to keep that background.
+- After playback starts, a local fallback is saved in `home/menu/music.ogg`. If both sources are missing, the menu stays silent. Create `mute-menu` beside `menu.py` to mute only this launcher.
+
+**Responsiveness.** Controller detection runs in the background. The renderer reuses two panorama samples and blends them as the camera moves. See the [menu measurements and test conditions](docs/menu-0.5.0.md) and [full interface gallery](docs/interface/README.md).
+
 ## Release history
 
 | Launcher | Highlights | Explore |
 | --- | --- | --- |
+| [0.5.0](docs/menu-0.5.0.md) | Animated menu, local music, adaptive controls and manual runtime updates | [Gallery](docs/interface/README.md) · [Runtime safety](#prism-and-java) · [Translations](langues/README.md) |
 | [0.4.1](https://github.com/Darknior/Bato-Minecraft/releases/tag/v0.4.1) | One-click compatible updates and server resource pack preferences | [Updates](#updates) · [Pack settings](https://github.com/Darknior/CouchcraftOmegaIris/blob/lab-v0.4.1/docs/network/README.md#server-resource-packs) |
 | [0.4.0](https://github.com/Darknior/Bato-Minecraft/releases/tag/v0.4.0) | Switch profiles, pair by QR code and play online with Couchcraft lab.4 | [Accounts and screenshots](docs/accounts.md) · [Network guide](https://github.com/Darknior/CouchcraftOmegaIris/blob/lab-v0.4.0/docs/network/README.md) |
 | [0.3.5](https://github.com/Darknior/Bato-Minecraft/releases/tag/v0.3.5) | Nine languages, five graphics presets, resumable downloads and automatic launcher updates | [Menu gallery](docs/interface/README.md) · [Translate](langues/README.md) · [Update guide](#updates) |
@@ -56,10 +74,12 @@ curl -fsSL https://raw.githubusercontent.com/Darknior/Bato-Minecraft/codex/share
 
 ### Manual installation
 
-1. Download [Bato Minecraft 0.4.1](https://github.com/Darknior/Bato-Minecraft/releases/download/v0.4.1/Bato-Minecraft-0.4.1.zip). Extract it into `/userdata/roms/ports/`, including the hidden directory. The two entries are `Bato Minecraft.sh` and `.bato-minecraft/`. Keep both together. Use a writable Linux filesystem with executable files, symbolic links and at least 2 GiB free, plus space for worlds.
+1. Download the versioned **Bato-Minecraft-*.zip** asset from the [latest published release](https://github.com/Darknior/Bato-Minecraft/releases/latest). Extract it into `/userdata/roms/ports/`, including the hidden directory. The two entries are `Bato Minecraft.sh` and `.bato-minecraft/`. Keep both together. Use a writable Linux filesystem with executable files, symbolic links and at least 2 GiB free, plus space for worlds.
 2. Make `Bato Minecraft.sh` executable if needed.
 
 ### First launch with either method
+
+![First launch before Minecraft assets are available](docs/interface/first-launch.png)
 
 Refresh the game lists in EmulationStation, open **Ports → Bato Minecraft** and select **Install Minecraft Java 26.3**. The first run requires Internet access. During installation, press **B** or **Escape**, or choose **Cancel and quit**. At the next launch, choose **Resume installation**. The installer checks cached resources and downloads missing or damaged objects.
 Wait for **Play Minecraft 26.3**, then open a world. After checking the launcher, the menu verifies the selected client, asset index and game libraries before checking modules. If the client is missing or damaged, choose **Repair** to fetch the selected version again.
@@ -68,9 +88,9 @@ The menu selects **release 26.3** from [Mojang's version manifest](https://pisto
 
 ### Menu language
 
-Select **Language** below **Updates**, or use it before installing Minecraft. **Auto** reads EmulationStation’s language at startup. The launcher tries the exact locale first, then its base language and finally English. Choose a language to switch immediately. The choice is saved in `language.txt` alongside the launcher and does not change Minecraft or your worlds.
+Select **Languages** on the home screen, or use it before installing Minecraft. **Auto** reads EmulationStation’s language at startup. The launcher tries the exact locale first, then its base language and finally English. Choose a language to switch immediately. The choice is saved in `language.txt` alongside the launcher and does not change Minecraft or your worlds.
 
-[![The launcher home screen in all nine languages](docs/interface/languages-overview.jpg)](docs/interface/README.md)
+![Language picker with automatic detection and nine choices](docs/interface/languages.png)
 
 [Explore the four menu screens in each language](docs/interface/README.md) · [See the language picker](docs/interface/languages.png)
 
@@ -88,7 +108,7 @@ The launcher includes Arabic, English, French, German, Italian, Japanese, Portug
 | Default HD 512× Demo 1.5.2.7 | [Modrinth](https://modrinth.com/resourcepack/default-hd-512x) |
 | Complementary Unbound r5.10.1 | [Modrinth](https://modrinth.com/shader/complementary-unbound) |
 
-**Upgrading from 0.3.5 or 0.4.0** Open the normal Ports entry and let the launcher restart. Select **Update** to install CouchcraftOmegaIris **0.2.0+lab.5** to enable Host LAN, Join LAN and Play online. Keep Minecraft 26.3, Iris lab.2 and Sodium lab.2. If startup checks are off, choose **Updates → Check now**. TEST accounts stay separate. Pair once on each device to play online.
+**Upgrading an existing install.** Launch from Ports and let the launcher restart. Choose **Update** for compatible modules. The installer pins lab.5. The [lab.6 update](https://github.com/Darknior/CouchcraftOmegaIris/releases/tag/lab-v0.4.2) includes the online controller fix. Keep Minecraft 26.3, Iris lab.2 and Sodium lab.2. If startup checks are off, choose **Updates → Check now**. TEST accounts stay separate. Pair once on each device to play online.
 
 ## Graphics on first launch
 
@@ -108,7 +128,9 @@ Open **Graphics presets** before launching Minecraft. Moving through the list pr
 | Lighting | 24 / 16 | Minecraft | Complementary Unbound |
 | Ultra | 32 / 32 | Default HD 512× | Complementary Unbound |
 
-[![Home screen and five graphics presets from the same viewpoint](docs/interface/profiles.jpg)](docs/interface/profiles.jpg)
+| [Essential](docs/interface/preset-1.png) | [Ultra](docs/interface/preset-5.png) |
+| --- | --- |
+| ![Essential settings](docs/interface/preset-1.png) | ![Ultra settings](docs/interface/preset-5.png) |
 
 [Compare the full-size landscape captures](docs/interface/README.md#five-graphics-presets)
 
@@ -148,7 +170,7 @@ These are single runs on the test PC with 32 chunks, HIGH shaders, VSync off and
 
 ## Portable folder
 
-Launcher paths are relative to the directory containing `menu.py`. Move the entire folder while the game is closed and back up your worlds separately. To launch outside Ports on a compatible Linux x86-64 system, run `./Bato Minecraft.sh` from its own directory. The launcher expects Python 3.12+, pygame, packaging, evdev and X11 or XWayland. Theme icons, mouse control and hotkeys integrate with Batocera.
+Launcher paths are relative to the directory containing `menu.py`. Move the entire folder while the game is closed and back up your worlds separately. To launch outside Ports on a compatible Linux x86-64 system, run `./Bato Minecraft.sh` from its own directory. The launcher expects Python 3.12+, pygame, packaging, evdev and X11 or XWayland. The launcher draws its own pixel controls. Mouse control and hotkeys integrate with Batocera.
 
 When you select Vulkan in Minecraft, the launcher uses native Wayland in a Batocera Wayland session if the compositor socket, `wlrctl` and `wtype` are available. SDL can fall back to X11. OpenGL keeps its X11 path. The Python menu follows the Batocera session type (X11 or Wayland). If the session type is missing, it checks WAYLAND_DISPLAY. It falls back to X11 if Wayland cannot open the window. The launcher leaves the frame limit and VSync settings alone. Set `BATO_MINECRAFT_X11=1` for the launcher process to force X11 while troubleshooting.
 
@@ -164,7 +186,7 @@ For a minimal Ports package, run `python3 package_ports.py` from the source dire
 
 ![Update menu showing installed component versions, startup checks and available releases](docs/interface/updates.png)
 
-*Select a row to browse older builds. **À jour** means there is no newer stable build in the selected catalog. **Aucune mise à jour listée** means the catalog offers no stable build for this component. Conflicts are counted separately from compatible updates.*
+*Example catalog. Select a row to browse available versions. Yellow entries need review. The live catalog changes over time.*
 
 **Launcher first.** Starting with 0.3.2, the Ports entry checks the latest stable [Bato Minecraft release](https://github.com/Darknior/Bato-Minecraft/releases/latest) on every launch. A slow check or download shows a progress dialog. The launcher checks GitHub’s SHA-256, the archive contents and the version before replacing its own files. It restarts once and keeps the previous files in `backups/launcher`. If startup fails before the new menu appears, the entry point restores the previous files. The shell entry, bootstrap, JVM settings, game files, profiles and worlds stay in place. Offline checks leave the current version usable. For installations older than 0.3.2, back up your launcher first and manually upgrade to the latest release.
 
@@ -187,6 +209,18 @@ Minecraft updates use the latest stable release from Mojang and offer the tested
 Only distribute assets with permission. Minecraft binaries, libraries and assets come from Mojang after checking the selected metadata against its official manifest. Java is checked separately and remains locally managed. Changing Minecraft creates a local world backup. Restoring a game version does not downgrade worlds. Restore an appropriate copy separately before opening a newer save in an older game.
 
 Each successful switch keeps the previous component under backups/updates. The transaction journal recovers interrupted writes on startup. Game and module changes always require confirmation.
+
+### Prism and Java
+
+**Prism is optional for online play.** Its loading screen explains Microsoft sign-in. The moving bar shows activity. Press F1 to reveal Prism for troubleshooting. The first local installation downloads its own Java runtime.
+
+| Online launch | Manual compatibility warning |
+| --- | --- |
+| ![Prism sign-in screen](docs/interface/prism-loading.png) | ![Unverified Prism version with Cancel selected](docs/interface/compatibility.png) |
+
+**Updates → Check now** also checks installed Prism and Temurin 25 versions. Neither is included in the [one-click update](docs/interface/compatible-updates.png). The tested combination is Minecraft 26.3, Prism 12.0.0 and Java 25.0.5.1. Keep these versions unless troubleshooting. Selecting another build can prevent launch or sign-in. **Cancel** is selected by default.
+
+Choose the original local version to switch back offline. This restores the executable only. Account data and worlds stay in place.
 
 ## Contribute
 

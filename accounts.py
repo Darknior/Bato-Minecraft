@@ -3,6 +3,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass
 import hashlib
 import prism_display
+import runtimes
 import json
 import os
 from pathlib import Path
@@ -18,6 +19,9 @@ import tempfile
 ROOT = Path(__file__).resolve().parent
 HOME = Path('/userdata/system/configs/bato-minecraft/prism')
 INSTANCE = 'Bato-Minecraft'
+if (ROOT/'run-dev').exists() and ROOT.name.endswith(' TEST'):
+    HOME = Path('/userdata/system/configs/bato-minecraft-test/prism')
+    INSTANCE = 'Bato-TEST'
 APP_HASH = '272c0a3278a8035dd3fcee9dc124783cc27d4c8b9f820684704034b0786b6863'
 
 
@@ -30,11 +34,11 @@ def atomic(path, content):
 def verify(home):
     if home.resolve() != home or home.stat().st_uid != os.getuid() or home.stat().st_mode & 0o077:
         raise ValueError('Unsafe Prism directory')
-    app = home/'Prism.AppImage'
+    app, expected_digest = runtimes.prism(home, APP_HASH)
     if app.is_symlink() or not os.access(app, os.X_OK):
         raise ValueError('Prism unavailable')
     with app.open('rb') as f:
-        if hashlib.file_digest(f, 'sha256').hexdigest() != APP_HASH:
+        if hashlib.file_digest(f, 'sha256').hexdigest() != expected_digest:
             raise ValueError('Prism checksum')
     return app
 
@@ -56,7 +60,7 @@ def prepare(root, home, language):
     import launch
     launch.check_worlds(root)
     game = root/'game'
-    java = root/'runtime/java/current/bin/java'
+    java = runtimes.java(root)/'bin/java'
     if not os.access(java, os.X_OK) or not (game/'mods').is_dir():
         raise ValueError('Incomplete installation')
     base = json.loads((root/'base.json').read_text())
@@ -217,7 +221,7 @@ def private_add(output):
         raise ValueError()
     with tempfile.TemporaryDirectory(dir=slots, prefix='.pending-') as tmp, prism_display.session(HOME, private=True) as env:
         folder = Path(tmp)
-        java = ROOT/'runtime/java/current/bin/java'
+        java = runtimes.java(ROOT)/'bin/java'
         atomic(folder/'prismlauncher.cfg', f'[General]\nLanguage=en_US\nIgnoreJavaWizard=true\nJavaPath={java}\n')
         env.update(HOME=tmp, XDG_CONFIG_HOME=tmp+'/config', XDG_CACHE_HOME=tmp+'/cache',
                    XDG_DATA_HOME=tmp+'/data', QT_QPA_PLATFORM='xcb', LANG='en_US.UTF-8',
@@ -547,7 +551,7 @@ def run_prism(args, manage, viewer):
 def bridge(java, *args):
     import hotkey
     import launch
-    expected = ROOT/'runtime/java/current/bin/java'
+    expected = runtimes.java(ROOT)/'bin/java'
     if not expected.samefile(java) or not Path.cwd().samefile(ROOT/'game'):
         raise ValueError('Unexpected Prism game or Java path')
     env = os.environ.copy()
