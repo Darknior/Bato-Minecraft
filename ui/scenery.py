@@ -12,8 +12,10 @@ class Scenery:
     def __init__(self, pg, root, animate=True):
         self.pg = pg
         self.faces = None
-        self.logo = None
-        self.buttons = []
+        title = pg.image.load(str(root/'ui/assets/title.png')).convert_alpha()
+        # Keep the original PNG intact and omit its transparent margins at draw time.
+        self.logo = pg.transform.smoothscale(title.subsurface((34,193,2046,334)), (960,157))
+        self.texture = None
         self.glyphs = {}
         self.background = pg.transform.smoothscale(pg.image.load(str(root/'background.png')), (1280,720)).convert()
         try:
@@ -23,8 +25,8 @@ class Scenery:
             with zipfile.ZipFile(root/'shared/versions'/v/(v+'.jar')) as jar:
                 def image(name):
                     return pg.image.load(io.BytesIO(jar.read('assets/minecraft/textures/'+name+'.png'))).convert_alpha()
-                self.logo = self.title(image('gui/title/minecraft'), image('gui/title/edition'))
-                self.buttons = [image('gui/sprites/widget/button'+s) for s in ('','_highlighted')]
+                button = image('gui/sprites/widget/button')
+                self.texture = button.subsurface(button.get_rect().inflate(-8,-8))
                 for provider in json.loads(jar.read('assets/minecraft/font/include/default.json'))['providers']:
                     if provider.get('type') != 'bitmap' or 'ascii' not in provider['file'] and 'accented' not in provider['file']:
                         continue
@@ -59,46 +61,8 @@ class Scenery:
         except (OSError, KeyError, ValueError, ImportError, zipfile.BadZipFile, pg.error, IndexError, TypeError) as exc:
             print('Title assets unavailable:', exc)
 
-    def title(self, word, edition):
-        pg = self.pg
-        # Block outlines on the same pixel grid as the game's title.
-        stone = pg.Surface((120,50),pg.SRCALPHA)
-        letters = (
-            (7, ('111111110','111111111','111100111','111100111','111111111','111111110','111111111','111100111','111100111','111111111','111111110')),
-            (37,('01111110','11111111','11111111','11100111','11100111','11111111','11111111','11100111','11100111','11100111','11100111')),
-            (64,('11111111',)*3+('00111100',)*8),
-            (91,('01111110','11111111','11111111')+('11100111',)*5+('11111111','11111111','01111110'))
-        )
-        for x,rows in letters:
-            blocks = [(x+3*i,3+3*j) for j,row in enumerate(rows) for i,c in enumerate(row) if c=='1']
-            for a,b in blocks:
-                pg.draw.rect(stone,'#090809',(a-2,b-2,7,17))
-            for a,b in blocks:
-                pg.draw.rect(stone,'#302b29',(a,b,3,13))
-                pg.draw.rect(stone,'#534947',(a,b,3,10))
-            for j,row in enumerate(rows):
-                for i,bit in enumerate(row):
-                    if bit=='0' and 0<i<len(row)-1 and j>0 and rows[j-1][i]=='1' and '1' in row[:i] and '1' in row[i:]:
-                        pg.draw.rect(stone,'#171313',(x+3*i,3+3*j,3,4))
-            for a,b in blocks:
-                shade = (a*37+b*41+a*b)%15-7
-                pg.draw.rect(stone,(200+shade,189+shade,184+shade),(a,b,3,3))
-                if (a,b-3) not in blocks:
-                    pg.draw.line(stone,'#eee1da',(a,b),(a+2,b))
-                if (a*7+b*13)%11==0:
-                    stone.set_at((a+1,b+1),'#9e918e')
-        for x,y in ((19,5),(11,28),(51,11),(71,5),(99,23),(109,31)):
-            pg.draw.lines(stone,'#786d69',False,[(x,y-2),(x,y),(x-2,y),(x-2,y+3)])
-            pg.draw.line(stone,'#a29791',(x-1,y),(x+2,y+2))
-        bato = pg.Surface((120,50),pg.SRCALPHA)
-        for y in range(50):
-            shift = round((35-y)*.15 if y<35 else (y-35)*.27)
-            bato.blit(stone,(shift-5, y),(0,y,120,1))
-        logo = pg.Surface((1080,180),pg.SRCALPHA)
-        logo.blit(pg.transform.scale(bato,(300,133)),(0,0))
-        logo.blit(pg.transform.scale(word,(780,195)),(300,0))
-        logo.blit(pg.transform.scale(edition,(384,48)),(348,130))
-        return logo
+    def title(self, canvas):
+        canvas.blit(self.logo, self.logo.get_rect(midtop=(canvas.get_width()//2,54)))
 
     def panorama(self, image):
         import numpy as np
@@ -137,25 +101,27 @@ class Scenery:
 
     def button(self, canvas, rect, selected):
         pg = self.pg
-        x,y,w,h = rect
-        if self.buttons:
-            canvas.blit(self.tile(w,h,selected),(x,y))
-        else:
-            pg.draw.rect(canvas,'#171717',rect)
-            pg.draw.rect(canvas,'#bdbdbd',(x+2,y+2,w-4,h-4))
-            pg.draw.rect(canvas,'#646464',(x+4,y+5,w-7,h-8))
+        frame = pg.Rect(rect)
         if selected:
-            pg.draw.rect(canvas,'white',(x-2,y-2,w+4,h+4),3)
+            pg.draw.rect(canvas,'white',frame.inflate(6,6),3)
+        pg.draw.rect(canvas,'#090909',frame)
+        face = frame.inflate(-6,-6)
+        canvas.blit(self.tile(*face.size),face)
+        pg.draw.rect(canvas,'#a6a6a6',(face.x,face.y,face.w,3))
+        pg.draw.rect(canvas,'#a6a6a6',(face.x,face.y,3,face.h-4))
+        pg.draw.rect(canvas,'#555555',(face.right-3,face.y+3,3,face.h-3))
+        pg.draw.rect(canvas,'#555555',(face.x,face.bottom-4,face.w,4))
 
     @lru_cache(maxsize=40)
-    def tile(self,w,h,selected):
-        pg=self.pg
-        tile = self.buttons[selected]
-        tw,th = tile.get_size()
-        result=pg.Surface((w,h))
-        edge=max(2,h//9)
-        for a,b,c,d in ((0,2,0,edge),(2,tw-4,edge,w-2*edge),(tw-2,2,w-edge,edge)):
-            result.blit(pg.transform.scale(tile.subsurface((a,0,b,th)),(d,h)),(c,0))
+    def tile(self,w,h):
+        pg = self.pg
+        result = pg.Surface((w,h))
+        result.fill('#777777')
+        if self.texture:
+            tile = pg.transform.scale(self.texture, (self.texture.get_width()*3,self.texture.get_height()*3))
+            for x in range(0,w,tile.get_width()):
+                for y in range(0,h,tile.get_height()):
+                    result.blit(tile,(x,y))
         return result
 
     @lru_cache(maxsize=240)

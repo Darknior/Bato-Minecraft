@@ -30,6 +30,8 @@ def package(destination):
                 data = data.replace(b'BUNDLED_HELPERS = {}', b'BUNDLED_HELPERS = ' + repr(helpers).encode(), 1)
                 data = data.replace(b'BUNDLED_LANGUAGES = {}',
                                     b'BUNDLED_LANGUAGES = ' + repr(languages).encode(), 1)
+                title = base64.b64encode((ROOT / 'ui/assets/title.png').read_bytes())
+                data = data.replace(b"TITLE_PNG = b''", b"TITLE_PNG = " + repr(title).encode(), 1)
                 shots = tuple(base64.b64encode((ROOT / 'ui/previews' / f'{i}.jpg').read_bytes())
                               for i in range(1, 6))
                 data = data.replace(b'PREVIEWS = ()', b'PREVIEWS = ' + repr(shots).encode(), 1)

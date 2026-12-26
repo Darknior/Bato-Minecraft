@@ -24,6 +24,13 @@ from threading import Thread
 from queue import Queue
 
 
+TITLE_PNG = b''
+if TITLE_PNG:
+    title_path = root/'ui/assets/title.png'
+    title_data = base64.b64decode(TITLE_PNG)
+    if not title_path.is_file() or title_path.read_bytes() != title_data:
+        up.atomic(title_path, title_data)
+
 PREVIEWS = ()
 for index, encoded in enumerate(PREVIEWS, 1):
     path = root/'ui/previews'/f'{index}.jpg'
@@ -565,17 +572,13 @@ def show(restart, ready):
             'apply': 'Sauvegarde et installation en cours…'
         }.get(busy, notice)
         if page == 'main':
-            if scene.logo:
-                canvas.blit(scene.logo,(100,52))
-            else:
-                center(52,'BATO MINECRAFT',68)
-                center(140,'JAVA EDITION',26)
+            scene.title(canvas)
             splash = tr('À quatre sur le canapé !')
             word = scene.pixel(splash,32,'#ffff00',392)
             if word is None:
                 word = font_for(splash,23,True).render(visual(splash),True,'#ffff55')
             word = p.transform.rotozoom(word,13,1+.035*math.sin(p.time.get_ticks()*.005))
-            pos = word.get_rect(center=(1034,157))
+            pos = word.get_rect(center=(987,157))
             shadow = word.copy()
             shadow.fill('#141414',special_flags=p.BLEND_RGB_MULT)
             for dx,dy in ((-2,0),(2,0),(0,-2),(0,2),(3,4)):

@@ -11,7 +11,7 @@ LETTERS = {
     '↑': (4,14,31,4,4,4,4), '↓': (4,4,4,4,31,14,4),
     '↵': (1,1,9,31,8,0,0), '◀': (1,3,7,15,7,3,1), '▶': (16,24,28,30,28,24,16)
 }
-BUTTONS = {'a':('#94e44c','#508927'),'b':('#ff6660','#ac2b27'),'x':('#62bcff','#2675c2')}
+BUTTONS = {'a':('#44aa25','#226016'),'b':('#ed342c','#932520'),'x':('#2675c2','#14376a')}
 KEYS = dict(button_hotkey='HK',select='◀',start='▶',key_delete='DEL',
             key_up='↑',key_down='↓',key_f3='F3',key_enter='↵',key_escape='ESC')
 
@@ -34,8 +34,9 @@ def icons(pg):
             x = (15-w)//2
             pg.draw.rect(pad,INK,(x,y,w,1))
             if 0<y<14:
-                pg.draw.rect(pad,'white' if y==1 else edge if y>=11 else face,(x+1,y,w-2,1))
-        glyph(pad,key.upper(),4,INK)
+                pg.draw.rect(pad,edge,(x+1,y,w-2,1))
+                if 2<=y<=11:
+                    pg.draw.rect(pad,face,(x+2,y,w-4,1))
         glyph(pad,key.upper(),3,'white')
         art[key] = pad
     pad = pg.Surface((15,15),pg.SRCALPHA)

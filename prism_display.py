@@ -108,8 +108,7 @@ def loading_frame(pg, screen, language, scene):
     path = path or pg.font.match_font('dejavusans')
     canvas = pg.Surface((1280,720))
     scene.paint(canvas,True)
-    if scene.logo:
-        canvas.blit(scene.logo,(100,56))
+    scene.title(canvas)
     scenery.panel(pg,canvas,(148,275,984,245))
     for key,y,n,color in [('Chargement de Prism…',333,32,'white'),
                           ('Authentification Microsoft pour le jeu en ligne',395,22,'#ffffaa')]:
