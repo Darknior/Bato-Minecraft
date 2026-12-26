@@ -14,6 +14,10 @@ From EmulationStation, start **Ports → Bato Minecraft TEST**.
 4. Choose **Local profile** to return to the original local launch path. Account selection is per device. A different UUID can change inventory, achievements and position. Use a disposable world.
 5. In Minecraft, use **Multiplayer → Add Server** for a compatible Java server. LAN discovery may fail across VM NAT. Two concurrent online clients require distinct accounts. Couchcraft guests still use the integrated server.
 
+![Local and saved Microsoft profiles on Batocera 45](interface/microsoft-accounts.png)
+
+*The green dot marks the active profile. The highlighted row shows which profile you can select or remove. Both names are examples.*
+
 ![Microsoft account pairing dialog in French on the Batocera 45 VM](interface/microsoft-pairing.png)
 
 *This screenshot uses a sample profile and a demonstration QR code that opens the project repository. To sign in, scan only the code displayed on your own device after you select **Add account**.*
