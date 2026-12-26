@@ -351,6 +351,8 @@ def show(restart, ready):
                 img = icons[part]
                 canvas.blit(img, img.get_rect(midleft=(x, y)))
                 x += img.get_width() + 7
+                if part in ('select', 'start'):
+                    x += txt(x, y-11, f'({part.capitalize()})', 18, color) + 8
             else:
                 x += txt(x, y-11, part, 18, color) + 8
 
