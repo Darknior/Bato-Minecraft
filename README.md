@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <strong>Tested on <a href="https://github.com/batocera-linux/batocera.linux">Batocera</a> v44 stable (TV) and v45 beta (VirtualBox)</strong><br>
+  <strong>Tested on <a href="https://github.com/batocera-linux/batocera.linux">Batocera</a> v44 stable and v45 beta</strong><br>
   Linux x86-64 · EmulationStation → Ports
 </p>
 
