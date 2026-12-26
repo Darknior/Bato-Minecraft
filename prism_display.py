@@ -115,7 +115,10 @@ def loading_frame(pg, screen, language, scene):
         msg = translate(key,language)
         label = scene.pixel(msg,n,color,930)
         if label is None:
-            label = pg.font.Font(path,n).render(visual(msg),True,color)
+            font = pg.font.Font(path,n)
+            if language in ('ja','zh'):
+                font.set_bold(True)
+            label = font.render(visual(msg),True,color)
         canvas.blit(label,label.get_rect(center=(640,y)))
     scenery.meter(pg,canvas,451)
     screen.blit(pg.transform.scale(canvas,screen.get_size()),(0,0))

@@ -290,14 +290,18 @@ def show(restart, ready):
 
     def font_for(text, n, bold):
         lang = detected if choice == 'auto' else choice
-        if re.search(r'[\u3000-\u9fff\uff01-\uffef]', text):
+        cjk = bool(re.search(r'[\u3000-\u9fff\uff01-\uffef]', text))
+        if cjk:
             face = asian_font('JP' if (lang.startswith('ja') and '简体中文' not in text) or '日本語' in text else 'SC')
         else:
             f = fontdir / ('DejaVuSans-Bold.ttf' if bold else 'DejaVuSans.ttf')
             face = str(f) if f.exists() else None
-        if (face, n) not in fonts:
-            fonts[face, n] = p.font.Font(face, n)
-        return fonts[face, n]
+        key = face, n, cjk
+        if key not in fonts:
+            fonts[key] = p.font.Font(face, n)
+            if cjk:
+                fonts[key].set_bold(True)
+        return fonts[key]
 
     def txt(x, y, s, n, color='#f5f6f7', bold=False, width=None, center=False):
         translated = tr(s)
