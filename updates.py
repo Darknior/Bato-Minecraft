@@ -175,13 +175,14 @@ def texture_catalog():
 
 
 def installed():
+    import runtimes
     mc, loader = base()
     result = {'minecraft': mc, 'fabricloader': loader}
     for k, p in paths().items():
         result[k] = modmeta(p.read_bytes())['version']
     result['texture'] = texture_version()
     result['shader'] = shader().stem.split('_r')[-1]
-    result['java'] = re.search(r'JAVA_VERSION="([^"]+)', (ROOT / 'runtime/java/current/release').read_text())[1]
+    result['java'] = runtimes.java_version(runtimes.java(ROOT))
     return result
 
 
@@ -799,6 +800,7 @@ def latest(items, installed_version):
 def compatible_updates(catalog, current):
     offers = []
     for key, items in catalog.items():
+        if key not in COMP: continue
         candidate = latest(items, current[key])
         if not candidate:
             continue

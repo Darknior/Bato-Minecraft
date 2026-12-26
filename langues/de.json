@@ -216,6 +216,13 @@
     "Jeu en ligne": "Online spielen",
     "Suppr": "Entf",
     "Comptes (Microsoft)": "Konten (Microsoft)",
-    "Langues": "Sprachen"
+    "Langues": "Sprachen",
+    "À quatre sur le canapé !": "Zu viert auf dem Sofa!",
+    "Authentification Microsoft pour le jeu en ligne": "Microsoft-Anmeldung für das Online-Spiel",
+    "Manuel uniquement": "Nur manuell",
+    "Ajoutez un compte pour installer Prism": "Konto hinzufügen, um Prism zu installieren",
+    "Version non testée avec cette configuration": "Mit dieser Konfiguration nicht getestet",
+    "La connexion Microsoft pourrait ne plus fonctionner.": "Die Microsoft-Anmeldung könnte ausfallen.",
+    "Profil en ligne": "Online-Profil"
   }
 }

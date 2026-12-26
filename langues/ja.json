@@ -216,6 +216,13 @@
     "Jeu en ligne": "オンラインプレイ",
     "Suppr": "Del",
     "Comptes (Microsoft)": "アカウント (Microsoft)",
-    "Langues": "言語"
+    "Langues": "言語",
+    "À quatre sur le canapé !": "ソファで四人プレイ！",
+    "Authentification Microsoft pour le jeu en ligne": "オンラインプレイ用の Microsoft 認証",
+    "Manuel uniquement": "手動のみ",
+    "Ajoutez un compte pour installer Prism": "アカウントを追加して Prism をインストール",
+    "Version non testée avec cette configuration": "この構成では未テストです",
+    "La connexion Microsoft pourrait ne plus fonctionner.": "Microsoft にサインインできなくなる可能性があります。",
+    "Profil en ligne": "オンラインプロフィール"
   }
 }

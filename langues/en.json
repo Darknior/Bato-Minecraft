@@ -216,6 +216,13 @@
     "Jeu en ligne": "Online play",
     "Suppr": "Del",
     "Comptes (Microsoft)": "Accounts (Microsoft)",
-    "Langues": "Languages"
+    "Langues": "Languages",
+    "À quatre sur le canapé !": "Four on the couch!",
+    "Authentification Microsoft pour le jeu en ligne": "Microsoft sign-in for online play",
+    "Manuel uniquement": "Manual only",
+    "Ajoutez un compte pour installer Prism": "Add an account to install Prism",
+    "Version non testée avec cette configuration": "Untested with this setup",
+    "La connexion Microsoft pourrait ne plus fonctionner.": "Microsoft sign-in may stop working.",
+    "Profil en ligne": "Online profile"
   }
 }

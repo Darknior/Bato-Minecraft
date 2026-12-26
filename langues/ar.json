@@ -216,6 +216,13 @@
     "Jeu en ligne": "اللعب عبر الإنترنت",
     "Suppr": "حذف",
     "Comptes (Microsoft)": "الحسابات (Microsoft)",
-    "Langues": "اللغات"
+    "Langues": "اللغات",
+    "À quatre sur le canapé !": "أربعة على الأريكة!",
+    "Authentification Microsoft pour le jeu en ligne": "تسجيل الدخول إلى Microsoft للعب عبر الإنترنت",
+    "Manuel uniquement": "يدوي فقط",
+    "Ajoutez un compte pour installer Prism": "أضف حسابًا لتثبيت Prism",
+    "Version non testée avec cette configuration": "لم يتم اختبار هذا الإصدار مع هذه الإعدادات",
+    "La connexion Microsoft pourrait ne plus fonctionner.": "قد يتوقف تسجيل الدخول إلى Microsoft عن العمل.",
+    "Profil en ligne": "ملف شخصي عبر الإنترنت"
   }
 }

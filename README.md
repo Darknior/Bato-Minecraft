@@ -148,7 +148,7 @@ These are single runs on the test PC with 32 chunks, HIGH shaders, VSync off and
 
 ## Portable folder
 
-Launcher paths are relative to the directory containing `menu.py`. Move the entire folder while the game is closed and back up your worlds separately. To launch outside Ports on a compatible Linux x86-64 system, run `./Bato Minecraft.sh` from its own directory. The launcher expects Python 3.12+, pygame, packaging, evdev and X11 or XWayland. Theme icons, mouse control and hotkeys integrate with Batocera.
+Launcher paths are relative to the directory containing `menu.py`. Move the entire folder while the game is closed and back up your worlds separately. To launch outside Ports on a compatible Linux x86-64 system, run `./Bato Minecraft.sh` from its own directory. The launcher expects Python 3.12+, pygame, packaging, evdev and X11 or XWayland. The launcher draws its own pixel controls. Mouse control and hotkeys integrate with Batocera.
 
 When you select Vulkan in Minecraft, the launcher uses native Wayland in a Batocera Wayland session if the compositor socket, `wlrctl` and `wtype` are available. SDL can fall back to X11. OpenGL keeps its X11 path. The Python menu follows the Batocera session type (X11 or Wayland). If the session type is missing, it checks WAYLAND_DISPLAY. It falls back to X11 if Wayland cannot open the window. The launcher leaves the frame limit and VSync settings alone. Set `BATO_MINECRAFT_X11=1` for the launcher process to force X11 while troubleshooting.
 
@@ -207,3 +207,13 @@ Run `python3 -B -m unittest -v` with packaging and evdev installed. Tests use di
 - The [Iris](https://github.com/IrisShaders/Iris) and [Sodium](https://github.com/CaffeineMC/sodium) developers for the rendering code we forked or modified. Thanks also to [Fabric](https://fabricmc.net/), [Eclipse Adoptium](https://adoptium.net/) and [Complementary](https://www.complementary.dev/) for the loader, runtime and shaders.
 - The [Batocera team](https://github.com/batocera-linux/batocera.linux) for creating an excellent operating system for playing together.
 - [Mojang Studios](https://www.minecraft.net/) for creating Minecraft.
+
+### Panorama and manual runtime updates
+
+The menu and Prism sign-in screen use the installed client's title assets. The animated panorama reads the local asset index. A fixed background is available before installation, without NumPy, or when a file named `static-menu` exists beside `menu.py`. The moving bar shows activity while Prism starts. F1 still reveals Prism for troubleshooting.
+
+The `ui/` package contains the panorama renderer, pixel controls and graphics previews. Translations live in `langues/`. Portable builds expand these files at startup to remain compatible with the original updater. No EmulationStation artwork is required.
+
+Prism is optional for online sign-in. The game ships with a pinned Java 25 runtime through its installer. Neither runtime participates in automatic updates. Open **Updates** and select a runtime to query stable Linux x86-64 releases. The tested combination is Minecraft 26.3, Prism 12.0.0 and Temurin 25.0.5.1. Other combinations require explicit confirmation. This check compares versions and cannot guarantee successful sign-in. Keep the tested versions unless you need to troubleshoot compatibility.
+
+Downloads are checked against release SHA-256 digests. The bundled versions are preserved. Select the original local version to switch back without a download. This changes the executable and does not roll back account data or worlds.

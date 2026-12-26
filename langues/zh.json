@@ -216,6 +216,13 @@
     "Jeu en ligne": "在线游戏",
     "Suppr": "删除",
     "Comptes (Microsoft)": "账户 (Microsoft)",
-    "Langues": "语言"
+    "Langues": "语言",
+    "À quatre sur le canapé !": "沙发上四人同乐！",
+    "Authentification Microsoft pour le jeu en ligne": "登录 Microsoft 账户以在线游玩",
+    "Manuel uniquement": "仅手动更新",
+    "Ajoutez un compte pour installer Prism": "添加账户以安装 Prism",
+    "Version non testée avec cette configuration": "此版本未在当前配置下测试",
+    "La connexion Microsoft pourrait ne plus fonctionner.": "可能无法登录 Microsoft 账户。",
+    "Profil en ligne": "在线档案"
   }
 }

@@ -216,6 +216,13 @@
     "Jeu en ligne": "Juego en línea",
     "Suppr": "Supr",
     "Comptes (Microsoft)": "Cuentas (Microsoft)",
-    "Langues": "Idiomas"
+    "Langues": "Idiomas",
+    "À quatre sur le canapé !": "¡Cuatro en el sofá!",
+    "Authentification Microsoft pour le jeu en ligne": "Inicio de sesión de Microsoft para jugar en línea",
+    "Manuel uniquement": "Solo manual",
+    "Ajoutez un compte pour installer Prism": "Añade una cuenta para instalar Prism",
+    "Version non testée avec cette configuration": "Versión no probada con esta configuración",
+    "La connexion Microsoft pourrait ne plus fonctionner.": "El inicio de sesión de Microsoft podría dejar de funcionar.",
+    "Profil en ligne": "Perfil en línea"
   }
 }

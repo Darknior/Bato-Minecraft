@@ -216,6 +216,13 @@
     "Jeu en ligne": "Jeu en ligne",
     "Suppr": "Suppr",
     "Comptes (Microsoft)": "Comptes (Microsoft)",
-    "Langues": "Langues"
+    "Langues": "Langues",
+    "À quatre sur le canapé !": "À quatre sur le canapé !",
+    "Authentification Microsoft pour le jeu en ligne": "Authentification Microsoft pour le jeu en ligne",
+    "Manuel uniquement": "Manuel uniquement",
+    "Ajoutez un compte pour installer Prism": "Ajoutez un compte pour installer Prism",
+    "Version non testée avec cette configuration": "Version non testée avec cette configuration",
+    "La connexion Microsoft pourrait ne plus fonctionner.": "La connexion Microsoft pourrait ne plus fonctionner.",
+    "Profil en ligne": "Profil en ligne"
   }
 }

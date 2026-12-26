@@ -79,7 +79,8 @@ def run(extra=()):
     metadata, classpath = updates.classpath(mc, loader)
     check_worlds(root)
     shared = root / 'shared'
-    java = root / 'runtime/java/current/bin/java'
+    import runtimes
+    java = runtimes.java(root) / 'bin/java'
     args = shlex.split((root / 'java.template').read_text())
     native = shared / 'versions' / mc / 'natives'
     native.mkdir(exist_ok=True)
