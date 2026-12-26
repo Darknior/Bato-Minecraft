@@ -117,12 +117,13 @@ class Updates(unittest.TestCase):
             return u.prepare(next(u.release_items(repo, release)))
 
     def test_graphics_profiles(self):
+        self.enterContext(patch.object(u, "base", return_value=("26.4.1", "0.20.1")))
         opts = self.root / 'game/options.txt'
         iris = self.root / 'game/config/iris.properties'
         opts.write_text('fov:0.7\npreferredGraphicsBackend:"opengl"\nrenderDistance:9\n')
         u.atomic(self.root / 'game/resourcepacks' / u.texture_name('1.5.2.7'), b'pack')
         for rel, (_, _, digest) in u.REALISM.items():
-            raw = b'fixture'
+            raw = archive({'assets/minecraft/models/block/granite2.json': {'textures': {'all':'block/granite'}}}) if rel in u.PATRIX else b'fixture'
             self.enterContext(patch.dict(u.REALISM, {rel: ('https://example.invalid', len(raw), u.sha(raw))}))
             u.atomic(self.root / 'visuals' / Path(rel).name, raw)
         for index, (_, view, sim, hd, light, _) in enumerate(u.PRESETS):
@@ -138,9 +139,15 @@ class Updates(unittest.TestCase):
         self.assertEqual((self.root / 'worlds/original/level.dat').read_bytes(), b'original')
 
         self.assertIn('renderDistance:32\n', opts.read_text())
-        self.assertIn('file/Patrix_26.3_32x_basic.zip', opts.read_text())
+        values = dict(line.split(':', 1) for line in opts.read_text().splitlines())
+        layers = ['file/' + Path(x).name for x in u.PATRIX]
+        self.assertEqual(len(layers), 4)
+        self.assertEqual(json.loads(values['resourcePacks']), ['vanilla', *layers, 'file/' + Path(u.PARTICLES).name, 'continuity:glass_pane_culling_fix'])
+        self.assertEqual(json.loads(values['incompatibleResourcePacks']), layers)
         self.assertTrue((self.root / 'game/mods/bato-emf.jar').exists())
         self.assertIn('NORMAL_MAP=true', (self.root/'game/shaderpacks/Derivative.zip.txt').read_text())
+        with zipfile.ZipFile(self.root / u.PARTICLES) as z:
+            self.assertEqual(json.loads(z.read('assets/minecraft/models/block/granite2.json'))['textures']['particle'], '#all')
         self.assertIn('simulationDistance:12\n', opts.read_text())
         self.assertIn('Derivative.zip', iris.read_text())
         managed = [self.root / p for p in u.REALISM if p.endswith('.jar')]
@@ -169,9 +176,11 @@ class Updates(unittest.TestCase):
             u.derivative_ocean(archive({'shaders/program/Gbuffers/Water.vert': b'unexpected'}))
 
     def test_local_physics_pro(self):
+        self.enterContext(patch.object(u, "base", return_value=("26.4.1", "0.20.1")))
         for rel in u.REALISM:
-            self.enterContext(patch.dict(u.REALISM, {rel: ('unused', 4, u.sha(b'lite'))}))
-            u.atomic(self.root / 'visuals' / Path(rel).name, b'lite')
+            data = archive({}) if rel in u.PATRIX else b'lite'
+            self.enterContext(patch.dict(u.REALISM, {rel: ('unused', len(data), u.sha(data))}))
+            u.atomic(self.root / 'visuals' / Path(rel).name, data)
         shader = 'game/shaderpacks/Derivative.zip'
         raw = archive({'shaders/program/Gbuffers/Water.vert': b'viewPos = gl_ModelViewMatrix * gl_Vertex;',
                        'shaders/program/Gbuffers/Water.frag': b'if (materialIDs == 17u) normalData = FixWaterNormal'})
@@ -206,6 +215,7 @@ class Updates(unittest.TestCase):
             self.assertEqual(active.read_bytes(), b'lite')
 
     def test_realism_integrity(self):
+        self.enterContext(patch.object(u, 'base', return_value=('26.4.1', '0.20.1')))
         with patch.object(u, 'fetch', return_value=b'bad'), self.assertRaises(ValueError):
             u.apply_graphics(5)
         self.assertFalse(any((self.root / p).exists() for p in u.REALISM))
@@ -234,7 +244,8 @@ class Updates(unittest.TestCase):
     def test_texture_version_warning(self):
         pack = self.root / 'game/resourcepacks' / u.texture_name('1.5.2.7')
         u.atomic(pack, b'pack')
-        issues = u.compatibility('minecraft', '26.4.1')
+        self.assertFalse(any('Default HD' in issue for issue in u.compatibility('minecraft', '26.4.1')))
+        issues = u.compatibility('minecraft', '26.5')
         self.assertTrue(any('Default HD' in issue for issue in issues))
         self.assertFalse(u.compatibility('texture', '1.5.2.7'))
 

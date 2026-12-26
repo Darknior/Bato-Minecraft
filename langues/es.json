@@ -153,7 +153,8 @@
     "Règle inconnue : ": "Regla desconocida — ",
     " requiert ": " requiere ",
     " exclut ": " excluye ",
-    " validé sur Minecraft 26.3 uniquement": " probado solo con Minecraft 26.3",
+    " validé sur Minecraft 26.3 et 26.4.1": " probado en Minecraft 26.3 y 26.4.1",
+    "Patrix 26.3 · compatibilité expérimentale": "Patrix 26.3 · compatibilidad experimental",
     "Profil Fabric prévu pour Minecraft ": "Perfil de Fabric para Minecraft ",
     " requis": " necesario",
     "ressources et bibliothèques": "recursos y bibliotecas",
@@ -228,7 +229,7 @@
     "Risque de blocage du jeu ou de la connexion en ligne.": "El juego podría no iniciarse o fallar el inicio de sesión.",
     "Ultra réaliste": "Ultrarrealista",
     "Matériaux en relief, eau et lumières réalistes.": "Materiales con relieve, agua e iluminación realistas.",
-    "Minecraft 26.3 requis": "Requiere Minecraft 26.3",
+    "Minecraft 26.4.1 requis": "Requiere Minecraft 26.4.1",
     "Versions du profil": "Versiones del perfil",
     "Appliquer depuis les profils graphiques": "Aplicar en perfiles gráficos",
     "Installé": "Instalado"

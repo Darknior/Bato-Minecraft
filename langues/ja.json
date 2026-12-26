@@ -153,7 +153,8 @@
     "Règle inconnue : ": "不明なルール — ",
     " requiert ": " が必要とする項目 ",
     " exclut ": " と競合する項目 ",
-    " validé sur Minecraft 26.3 uniquement": " は Minecraft 26.3 のみで検証済み",
+    " validé sur Minecraft 26.3 et 26.4.1": " Minecraft 26.3 と 26.4.1 でテスト済み",
+    "Patrix 26.3 · compatibilité expérimentale": "Patrix 26.3 · 試験的な互換性",
     "Profil Fabric prévu pour Minecraft ": "Fabric の対象 Minecraft バージョン ",
     " requis": " が必要です",
     "ressources et bibliothèques": "リソースとライブラリ",
@@ -228,7 +229,7 @@
     "Risque de blocage du jeu ou de la connexion en ligne.": "ゲームの起動やオンライン認証ができなくなる可能性があります。",
     "Ultra réaliste": "超リアル",
     "Matériaux en relief, eau et lumières réalistes.": "立体感のある質感とリアルな水と光。",
-    "Minecraft 26.3 requis": "Minecraft 26.3 が必要です",
+    "Minecraft 26.4.1 requis": "Minecraft 26.4.1 が必要です",
     "Versions du profil": "プリセットのバージョン",
     "Appliquer depuis les profils graphiques": "グラフィック設定から適用",
     "Installé": "インストール済み"

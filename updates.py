@@ -256,7 +256,7 @@ def minecraft_catalog():
     latest = manifest['latest']['release']
     items = []
     for ref in manifest['versions']:
-        if ref['type'] != 'release' or ref['id'] not in (latest, '26.3'):
+        if ref['type'] != 'release' or ref['id'] not in (latest, '26.4.1', '26.3'):
             continue
         v = version_id(ref['id'])
         items.append(dict(key='minecraft', version=v, tag=v, preview=False,
@@ -362,17 +362,17 @@ def compatibility(k, v, raw=None):
                 if ok != (field == 'depends'):
                     verb = ' requiert ' if field == 'depends' else ' exclut '
                     issues.append(m['id'] + verb + dep + ' ' + str(rule))
-    if k == 'minecraft' and ids.get('texture', '0') != '0' and v != '26.3':
-        issues.append('Default HD ' + ids['texture'] + ' validé sur Minecraft 26.3 uniquement')
-    if k == 'texture' and ids['minecraft'] != '26.3':
-        issues.append('Default HD validé sur Minecraft 26.3 uniquement')
+    if k == 'minecraft' and ids.get('texture', '0') != '0' and v not in ('26.3', '26.4.1'):
+        issues.append('Default HD ' + ids['texture'] + ' validé sur Minecraft 26.3 et 26.4.1')
+    if k == 'texture' and ids['minecraft'] not in ('26.3', '26.4.1'):
+        issues.append('Default HD validé sur Minecraft 26.3 et 26.4.1')
     if k == 'minecraft' and raw:
         loader_path = ROOT / 'shared/loaders' / ids['fabricloader'] / 'loader.json'
         if loader_path.is_file():
             target = read(loader_path).get('inheritsFrom')
             if target and target != v:
                 issues.append('Profil Fabric prévu pour Minecraft ' + target)
-        if v != '26.3':
+        if v not in ('26.3', '26.4.1'):
             issues.append('Version non testée avec CouchcraftOmegaIris et Iris')
         need = json.loads(raw)['javaVersion']['majorVersion']
         if int(ids['java'].split('.')[0]) < need: issues.append('Java ' + str(need) + ' requis')
@@ -419,7 +419,7 @@ def atomic(p, data, *, durable=True):
 def safe(rel):
     p = Path(rel)
     require(
-        str(p) in REALISM or str(p) in (PHYSICS_CONFIG, 'game/shaderpacks/Derivative.zip.txt', 'game/shaderpacks/Derivative-Pro.zip.txt', 'base.json', 'game/config/iris.properties', 'game/options.txt')
+        str(p) in REALISM or str(p) in (PHYSICS_CONFIG, PARTICLES, 'game/shaderpacks/Derivative.zip.txt', 'game/shaderpacks/Derivative-Pro.zip.txt', 'base.json', 'game/config/iris.properties', 'game/options.txt')
         or (p.parent == Path('game/resourcepacks') and re.fullmatch(r'Default HD 512x Demo [0-9.]+\.zip', p.name))
         or (p.parent == Path('game/mods') and p.suffix == '.jar')
         or (p.parent == Path('game/shaderpacks') and p.suffix == '.zip'), 'Fichier non géré')
@@ -492,25 +492,34 @@ PRESETS = (
     ('Ultra réaliste', 32, 12, False, True, 'Matériaux en relief, eau et lumières réalistes.'),
 )
 
-VISUAL_VERSIONS = (('Patrix 32×', '26.3'), ('Derivative', '26.5'),
-                   ('Continuity', '3.0.1'), ('Lithium', '0.26.6'), ('Physics Mod', '3.2.8'),
+VISUAL_VERSIONS = (('Patrix Basic 32×', '26.3'), ('Patrix Addon', '26.3'),
+                   ('Patrix Bonus', '26.3'), ('Patrix Models', '26.3'), ('Derivative', '26.5'),
+                   ('Continuity', '3.0.1'), ('Lithium', '0.27.1'), ('Physics Mod', '3.2.8'),
                    ('Entity Texture Features', '7.2.11'), ('Entity Model Features', '3.3.17'))
 
 PHYSICS = 'game/mods/bato-physics.jar'
 PHYSICS_CONFIG = 'game/config/physicsmod/physics_client_config.json'
-PRO_FILE = 'physics-mod-pro-v190b-fabric-mc-26.3.jar'
-PRO_SIZE = 96086933
-PRO_SHA256 = '0f2b922bf5d1d281cb6179367241b26f1f4f541b51a5ac6fe8831665c1c51992'
-PATRIX = 'game/resourcepacks/Patrix_26.3_32x_basic.zip'
+PRO_FILE = 'physics-mod-pro-v190b-fabric-mc-26.4.jar'
+PRO_SIZE = 96098246
+PRO_SHA256 = '16e8bc785408f3c189268569517bbdc1d0e37c8e02b53d774b58a5247dec8736'
+PATRIX = (
+    'game/resourcepacks/Patrix_26.3_32x_basic.zip',
+    'game/resourcepacks/Patrix_26.3_32x_addon.zip',
+    'game/resourcepacks/Patrix_26.3_32x_bonus.zip',
+    'game/resourcepacks/Patrix_26.3_models.zip',
+)
 
 REALISM = {
-    PATRIX: ('https://edge.forgecdn.net/files/9400/829/Patrix_26.3_32x_basic.zip', 76017425, 'da9e9e17ec3a2808dd1440d45d37f85a65191a3d921a47bcb15050fd501df9bc'),
+    PATRIX[0]: ('https://cdn.modrinth.com/data/olO1TaXd/versions/V9k0Ak3w/Patrix_26.3_32x_basic.zip', 76017425, 'da9e9e17ec3a2808dd1440d45d37f85a65191a3d921a47bcb15050fd501df9bc'),
+    PATRIX[1]: ('https://cdn.modrinth.com/data/olO1TaXd/versions/V9k0Ak3w/Patrix_26.3_32x_addon.zip', 17507922, 'e30f911706d2007c3edf6dd9a0f98d7ff76478e325be375a674f05720991ceab'),
+    PATRIX[2]: ('https://cdn.modrinth.com/data/olO1TaXd/versions/V9k0Ak3w/Patrix_26.3_32x_bonus.zip', 3675259, '887bafb564fb5c932925305f1bf5fc2c3ae61d5454436d6f4d7b0ab899daf89c'),
+    PATRIX[3]: ('https://cdn.modrinth.com/data/olO1TaXd/versions/V9k0Ak3w/Patrix_26.3_models.zip', 66914, '27113e4f01658bb1d1cccb87329ffed87f7c26220aa95abf86fcdf20ca14f40d'),
     'game/shaderpacks/Derivative.zip': ('https://edge.forgecdn.net/files/10283/166/4lDerivative_26.5.zip', 18401718, '9e6f7f632a804fc2464dec7c9afe29275d720fc6d9791415dc3dca96c9a9cd8e'),
     'game/mods/bato-continuity.jar': ('https://cdn.modrinth.com/data/1IjD5062/versions/Jt2sCWTQ/continuity-3.0.1%2B26.3.jar', 1002033, '429fb0946118e86cce8ace8b57d07e1971088fb3f8115439bb0f2f12df14f511'),
-    'game/mods/bato-lithium.jar': ('https://cdn.modrinth.com/data/gvQqBUqZ/versions/W9og9eYF/lithium-fabric-0.26.6%2Bmc26.3.jar', 924614, '1105ac94bed633f32e5d79de00139dd2425dca322ba6da74550aceaa889695af'),
-    PHYSICS: ('https://cdn.modrinth.com/data/Xy8aRQKS/versions/jTBmURC6/physics-mod-3.2.8-mc-26.3-fabric.jar', 96041215, 'f4bdcdb66dc49bc31b8ffa69ea9732fcfa909bfdbe961e67dc20e87bc949bbf6'),
-    'game/mods/bato-etf.jar': ('https://cdn.modrinth.com/data/BVzZfTc1/versions/Zr5HBjAL/entity_texture_features-7.2.11-26.3-fabric.jar', 830537, 'ed840e36d6135f2d62dfbe19c3c68bd02287aef6805d19ed370bfd7636e54233'),
-    'game/mods/bato-emf.jar': ('https://cdn.modrinth.com/data/4I1XuqiY/versions/UUP6jAsn/entity_model_features-3.3.17-26.3-fabric.jar', 689581, 'd4e78270aedaf20fe8756f43533f6c768f08de4b41b9be8d5855a75a3c191bbd'),
+    'game/mods/bato-lithium.jar': ('https://cdn.modrinth.com/data/gvQqBUqZ/versions/8yeb3Imo/lithium-fabric-0.27.1%2Bmc26.4.jar', 926695, 'bacc39d892276ee41d9936f1eb6b192a7c47bb430ff35eefa1cc6b05d270e927'),
+    PHYSICS: ('https://cdn.modrinth.com/data/Xy8aRQKS/versions/HzTxkaTH/physics-mod-3.2.8-mc-26.4-fabric.jar', 96052294, '474994bade0f2f5cff4658428970dc2fdbb5e9e6c0a53fa5aa8e42cff95ad4bd'),
+    'game/mods/bato-etf.jar': ('https://cdn.modrinth.com/data/BVzZfTc1/versions/swntgaHk/entity_texture_features-7.2.11-26.4-fabric.jar', 835529, '8c16ad215063de54e333af6e66fb52e5be275cdaddc2611915fa0214c03ce966'),
+    'game/mods/bato-emf.jar': ('https://cdn.modrinth.com/data/4I1XuqiY/versions/wSFU6tGo/entity_model_features-3.3.17-26.4-fabric.jar', 689746, 'd7ab8682ea421655dbc0b9b636b85b6472f368223e73de744ea55faa3c77a023'),
 }
 
 
@@ -538,7 +547,7 @@ def java_options(root):
 def realism_changes(enabled):
     changes = {}
     if enabled:
-        require(base()[0] == '26.3', 'Minecraft 26.3 requis')
+        require(base()[0] == '26.4.1', 'Minecraft 26.4.1 requis')
         for path in (ROOT / 'game/mods').glob('*.jar'):
             if 'game/mods/' + path.name not in REALISM:
                 with zipfile.ZipFile(path) as jar:
@@ -646,12 +655,56 @@ def pro_shader(changes):
     return name
 
 
+PARTICLES = 'game/resourcepacks/Bato-Particles-26.4.1.zip'
+
+
+def particle_layer(changes):
+    # Only override Patrix models with missing particle references on 26.4.1.
+    rules = {
+        r'block/(?:andesite|diorite|granite|netherrack|stone)[23]': 'all',
+        r'block/(?:deepslate_)?(?:diamond|redstone|emerald)_ore[234]': 'crystal',
+        r'block/nether_quartz_ore[23]': 'ore',
+        r'block/(?:template_chiseled_bookshelf_slot_.*|bamboo_fence_side|custom_fence_inventory)': 'texture',
+        r'block/redstone_dust_(?:side(?:_alt)?|up)(?:_2)?': 'line',
+        r'block/grass_extra1[ab]': 'extra',
+        r'block/calibrated_sculk_sensor_(?:in)?active': 'tendrils',
+        r'item/spyglass_in_hand': 'spyglass',
+    }
+    prefix = 'assets/minecraft/models/'
+    models = {}
+    for rel in PATRIX:
+        with zipfile.ZipFile(io.BytesIO(changes[rel]) if rel in changes else safe(rel)) as src:
+            for name in src.namelist():
+                if not name.startswith(prefix) or not name.endswith('.json'):
+                    continue
+                key = next((v for pattern, v in rules.items() if re.fullmatch(pattern, name[len(prefix):-5])), None)
+                if key:
+                    model = json.loads(src.read(name))
+                    model.setdefault('textures', {}).setdefault('particle', '#' + key)
+                    models[name] = model
+    models['pack.mcmeta'] = {'pack': {'min_format': 104, 'max_format': 104, 'description': 'Patrix particles for 26.4.1'}}
+    stream = io.BytesIO()
+    with zipfile.ZipFile(stream, 'w') as dst:
+        dst.comment = b'Bato Minecraft particles'
+        for name, model in sorted(models.items()):
+            dst.writestr(zipfile.ZipInfo(name), json.dumps(model), zipfile.ZIP_DEFLATED)
+    path = safe(PARTICLES)
+    if path.exists():
+        if path.read_bytes() == stream.getvalue():
+            return
+        with zipfile.ZipFile(path) as old:
+            require(old.comment == b'Bato Minecraft particles', 'Fichier modifié · ' + path.name)
+    changes[PARTICLES] = stream.getvalue()
+
+
 def graphics_changes(index):
     _, view, sim, hd, light, _ = PRESETS[index]
     packs = ['vanilla']
     changes = realism_changes(index == 5)
     if index == 5:
-        packs.extend(['file/' + Path(PATRIX).name, 'continuity:glass_pane_culling_fix'])
+        packs.extend('file/' + Path(path).name for path in PATRIX)
+        particle_layer(changes)
+        packs.extend(['file/' + Path(PARTICLES).name, 'continuity:glass_pane_culling_fix'])
     if hd:
         version = texture_version()
         require(version != '0', 'Installez Default HD depuis Mises à jour.')
@@ -659,6 +712,7 @@ def graphics_changes(index):
     settings = dict(renderDistance=str(view), simulationDistance=str(sim),
                     entityDistanceScaling='1.25' if index == 4 else '1.0',
                     resourcePacks=json.dumps(packs, separators=(',', ':')),
+                    incompatibleResourcePacks=json.dumps([p for p in packs if p.startswith('file/Patrix_')], separators=(',', ':')),
                     ao='true', biomeBlendRadius='2', entityShadows='true', mipmapLevels='4',
                     textureFiltering='2' if index == 4 else '0', maxAnisotropyBit='2',
                     particles='0', renderClouds='"true"')
