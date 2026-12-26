@@ -1,7 +1,5 @@
 # Bato Minecraft
 
-[Accounts and QR pairing](docs/accounts.md) · [LAN and online play](https://github.com/Darknior/CouchcraftOmegaIris/blob/lab-v0.4.0/docs/network/README.md) · [Download 0.4.0](https://github.com/Darknior/Bato-Minecraft/releases/tag/v0.4.0)
-
 <p align="center">
   <strong>Tested on <a href="https://github.com/batocera-linux/batocera.linux">Batocera</a> v44 stable (TV) and v45 beta (VirtualBox)</strong><br>
   Linux x86-64 · EmulationStation → Ports
