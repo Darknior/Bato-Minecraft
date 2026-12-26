@@ -41,7 +41,7 @@ Bato Minecraft starts one native Java installation for one to four local players
 
 **Picture and sound.** The panorama uses the six faces from your installed game. The menu plays *Minecraft* from the same installation and reads EmulationStation’s music level and frontend music switch at startup. Batocera controls master volume. Neither the track nor the panorama files ship in the ZIP.
 
-- Before installation or if the panorama cannot load, the menu uses a still image. Create an empty `static-menu` file beside `menu.py` to keep that background.
+- Before installation or if the panorama cannot load, the menu uses a still frame captured from the launcher panorama. Create an empty `static-menu` file beside `menu.py` to keep that background.
 - After playback starts, a local fallback is saved in `home/menu/music.ogg`. If both sources are missing, the menu stays silent. Create `mute-menu` beside `menu.py` to mute only this launcher.
 
 **Responsiveness.** Controller detection runs in the background. The renderer reuses two panorama samples and blends them as the camera moves. See the [menu measurements and test conditions](docs/menu-0.5.0.md) and [full interface gallery](docs/interface/README.md).
@@ -79,7 +79,7 @@ curl -fsSL https://raw.githubusercontent.com/Darknior/Bato-Minecraft/codex/share
 
 ### First launch with either method
 
-![First launch before Minecraft assets are available](docs/interface/install.png)
+![First launch before Minecraft assets are available](docs/interface/first-launch.png)
 
 Refresh the game lists in EmulationStation, open **Ports → Bato Minecraft** and select **Install Minecraft Java 26.3**. The first run requires Internet access. During installation, press **B** or **Escape**, or choose **Cancel and quit**. At the next launch, choose **Resume installation**. The installer checks cached resources and downloads missing or damaged objects.
 Wait for **Play Minecraft 26.3**, then open a world. After checking the launcher, the menu verifies the selected client, asset index and game libraries before checking modules. If the client is missing or damaged, choose **Repair** to fetch the selected version again.

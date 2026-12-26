@@ -62,7 +62,7 @@ The same saved landscape appears in each new menu capture. Open the landscape li
 <details>
 <summary>First launch</summary>
 
-![First launch](install.png)
+![First launch](first-launch.png)
 
 </details>
 
