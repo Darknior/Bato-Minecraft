@@ -1,4 +1,6 @@
-# Bato Minecraft 0.3.5 gallery
+# Bato Minecraft 0.4.0 gallery
+
+[Microsoft accounts and pairing](../accounts.md) · [Current main menu](launcher.png)
 
 [Launcher guide](../../README.md) · [Contribute a translation](../../langues/README.md) · [Compare graphics presets](#five-graphics-presets)
 

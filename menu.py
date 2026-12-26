@@ -10,6 +10,12 @@ os.chdir(root)
 
 import updates as up
 import first_run
+BUNDLED_HELPERS = {}
+for filename, content in BUNDLED_HELPERS.items():
+    path = root / filename
+    if not path.is_file() or path.read_bytes() != content:
+        up.atomic(path, content)
+
 import accounts
 from threading import Thread
 from queue import Queue

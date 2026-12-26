@@ -1,18 +1,18 @@
-# Prism Launcher integration · TEST only
+# Local and Microsoft profiles
 
 This branch uses the unmodified upstream [Prism Launcher 12.0.0 Linux x86-64 AppImage](https://github.com/PrismLauncher/PrismLauncher/releases/tag/12.0.0). Bato reads the device-local Prism registry to list Java profile names and IDs. It never prompts for Microsoft passwords. Prism handles sign-in, license checks and the online Java launch. No separate Microsoft application registration is used here.
 
-## Test setup
+## First sign-in
 
-On each device, install the official AppImage as `/userdata/system/configs/bato-minecraft-test/prism/Prism.AppImage`. Use a private local directory with mode 0700, owned by the Batocera user. The expected SHA-256 is `272c0a3278a8035dd3fcee9dc124783cc27d4c8b9f820684704034b0786b6863`. The launcher verifies it before starting Prism. Keep this directory off the NAS and out of shared backups. The TEST package does not redistribute Prism or Minecraft.
+Choose Add account to download Prism and its private display tools on demand. The launcher checks SHA-256 digests before using the official AppImage and the required files from the Arch Linux Archive. Keep `/userdata/system/configs/bato-minecraft/prism/` private and local to this device. The launcher never imports TEST logins. Local play needs no Prism download.
 
-From EmulationStation, start **Ports → Bato Minecraft TEST**.
+From EmulationStation, start **Ports → Bato Minecraft**.
 
-1. Choose **Microsoft account → Add account**. Scan the QR code on your own device. Only confirm sign-ins you started. A licensed Java account is required.
+1. Choose **Accounts (Microsoft) → Add account**. Scan the QR code on your own device. Only confirm sign-ins you started. A licensed Java account is required.
 2. Press **B** in the QR dialog to cancel. A completed sign-in automatically selects the saved profile. Press **A** on any saved name to switch.
 3. Press **B** to go back. Press **X** or **Delete** on a saved account to remove it from this device. The confirmation defaults to Cancel. Removing the active profile selects local play. This leaves Microsoft, worlds and other devices untouched.
 4. Choose **Local profile** to return to the original local launch path. Account selection is per device. A different UUID can change inventory, achievements and position. Use a disposable world.
-5. In Minecraft, use **Multiplayer → Add Server** for a compatible Java server. LAN discovery may fail across VM NAT. Two concurrent online clients require distinct accounts. Couchcraft guests still use the integrated server.
+5. In Minecraft, use **Play online → Manage list → Add Server** for a compatible Java server. LAN discovery may fail across VM NAT. Two concurrent online clients require distinct accounts. Couchcraft guests still use the integrated server.
 
 ![Local and saved Microsoft profiles on Batocera 45](interface/microsoft-accounts.png)
 
@@ -42,11 +42,11 @@ On Batocera, overlayfs exposes the installed shared/assets/objects directory as 
 
 ## Verification
 
-- 52 automated tests passed, including display restoration, scaling and mount fallback.
+- 57 automated tests passed, including display restoration, scaling and mount fallback.
 - The VM reproduced a vmwgfx kernel fault while waiting for device authorization, including with software Qt and XCB shared memory disabled. Disabling VirtualBox 3D previously prevented normal ES startup.
 - With the private display, account setup returned to the menu automatically. Prism refreshed the selected account. Minecraft 26.3 reached Couchcraft initialization with the controller detected. The second launch using the shared layer reached Java in roughly five seconds. This is not a full startup benchmark.
 - VM asset index 34 matched all 5,149 objects. On the TV, 5,130 objects matched and 19 stayed local. Both merged views passed the index size checks.
-- The TV viewer ran on an isolated 1920×1080 display. Live TV sign-in with the new viewer, multiple-account switching, and server admission remain unverified. Keep QR codes and account screens out of issue reports.
+- The TV test reached the pairing dialog on a clean install. A player confirmed online play. Joining a LAN game with two separate accounts remains unverified. Keep QR codes and account screens out of issue reports.
 
 ### Playing with a saved account
 

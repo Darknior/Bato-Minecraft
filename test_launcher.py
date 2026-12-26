@@ -34,6 +34,13 @@ class Launcher(unittest.TestCase):
         with patch.object(u, 'fetch', side_effect=[json.dumps(self.release), self.data]):
             return u.launcher_update(lambda msg: None)
 
+    def test_035_archive_contract(self):
+        expected = set(bootstrap.FILES) | {"bootstrap.py", "java.template", "Bato Minecraft.sh"}
+        with zipfile.ZipFile(io.BytesIO(self.data)) as archive:
+            self.assertEqual({Path(n).name for n in archive.namelist()}, expected)
+        self.assertEqual(u.sha((self.root / "bootstrap.py").read_bytes()),
+                         "0709b899fef4e4b85728546a4596e0cd6bdf78848e4cc0a3581ccbd324e0d02e")
+
     def test_interrupted_restart(self):
         for name in ['java.template','player.json','menu.py']:
             (self.root / name).write_text('custom')

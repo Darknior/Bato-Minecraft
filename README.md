@@ -1,7 +1,6 @@
-# Bato Minecraft · Microsoft accounts TEST
+# Bato Minecraft
 
-> [!IMPORTANT]
-> Experimental branch. See the [account setup and test plan](docs/accounts-test.md). Download and installation links below refer to the stable launcher.
+[Accounts and QR pairing](docs/accounts.md) · [LAN and online play](https://github.com/Darknior/CouchcraftOmegaIris/blob/lab-v0.4.0/docs/network/README.md) · [Download 0.4.0](https://github.com/Darknior/Bato-Minecraft/releases/tag/v0.4.0)
 
 <p align="center">
   <strong>Tested on <a href="https://github.com/batocera-linux/batocera.linux">Batocera</a> v44 stable (TV) and v45 beta (VirtualBox)</strong><br>
@@ -26,7 +25,7 @@
 
 Bato Minecraft starts one native Java installation for one to four local players. Select **Play Minecraft** and open a world. Use SELECT to assign player one and START to join. HOTKEY + SELECT cycles F3. HOTKEY + START requests a normal shutdown. Both shortcuts follow the exit permissions assigned by Batocera through evmapy. Only player one has access by default. Independent shadows remain enabled.
 
-![Bato Minecraft 0.3.5 home screen with graphics presets, updates and language selection](docs/interface/launcher.png)
+![Bato Minecraft 0.4.0 home screen with graphics presets, accounts, updates and language selection](docs/interface/launcher.png)
 
 ![Four local players sharing one Minecraft world with Iris shaders](docs/interface/four-players.png)
 
@@ -36,6 +35,7 @@ Bato Minecraft starts one native Java installation for one to four local players
 
 | Launcher | Highlights | Explore |
 | --- | --- | --- |
+| [0.4.0](https://github.com/Darknior/Bato-Minecraft/releases/tag/v0.4.0) | Switch profiles, pair by QR code and play online with Couchcraft lab.4 | [Accounts and screenshots](docs/accounts.md) · [Network guide](https://github.com/Darknior/CouchcraftOmegaIris/blob/lab-v0.4.0/docs/network/README.md) |
 | [0.3.5](https://github.com/Darknior/Bato-Minecraft/releases/tag/v0.3.5) | Nine languages, five graphics presets, resumable downloads and automatic launcher updates | [Menu gallery](docs/interface/README.md) · [Translate](langues/README.md) · [Update guide](#updates) |
 | [0.3.0](https://github.com/Darknior/Bato-Minecraft/releases/tag/v0.3.0) | Default HD textures and Batocera stop requests | [Four-player results](#four-player-performance) · [Menu and cave tests](https://github.com/Darknior/CouchcraftOmegaIris/blob/HEAD/docs/uncapped/targeted.md) |
 | [0.2.0](https://github.com/Darknior/Bato-Minecraft/releases/tag/v0.2.0) | Ports installer and shared terrain work | [Sodium patch](tools/sodium/README.md) · [Iris resource tests](https://github.com/Darknior/Iris/tree/HEAD/docs/multiview) |
@@ -45,7 +45,7 @@ Bato Minecraft starts one native Java installation for one to four local players
 ## Install from Ports
 
 > [!IMPORTANT]
-> **You need a licensed copy of Minecraft Java Edition.** The stable launcher uses a local profile. TEST delegates sign-in and online launches to the official Prism Launcher. The game, accounts and worlds are excluded from this repository and its launcher packages. See the [official Minecraft download page](https://www.minecraft.net/en-us/download) and [Minecraft EULA](https://www.minecraft.net/en-us/eula).
+> **You need a licensed copy of Minecraft Java Edition.** Local play is the default. The optional Microsoft profile delegates sign-in and online launches to the official Prism Launcher. The game, accounts and worlds are excluded from this repository and its launcher packages. See the [official Minecraft download page](https://www.minecraft.net/en-us/download) and [Minecraft EULA](https://www.minecraft.net/en-us/eula).
 
 ### Shell installation on Batocera
 
@@ -57,7 +57,7 @@ curl -fsSL https://raw.githubusercontent.com/Darknior/Bato-Minecraft/codex/share
 
 ### Manual installation
 
-1. Download [Bato Minecraft 0.3.5](https://github.com/Darknior/Bato-Minecraft/releases/download/v0.3.5/Bato-Minecraft-0.3.5.zip). Extract it into `/userdata/roms/ports/`, including the hidden directory. The two entries are `Bato Minecraft.sh` and `.bato-minecraft/`. Keep both together. Use a writable Linux filesystem with executable files, symbolic links and at least 2 GiB free, plus space for worlds.
+1. Download [Bato Minecraft 0.4.0](https://github.com/Darknior/Bato-Minecraft/releases/download/v0.4.0/Bato-Minecraft-0.4.0.zip). Extract it into `/userdata/roms/ports/`, including the hidden directory. The two entries are `Bato Minecraft.sh` and `.bato-minecraft/`. Keep both together. Use a writable Linux filesystem with executable files, symbolic links and at least 2 GiB free, plus space for worlds.
 2. Make `Bato Minecraft.sh` executable if needed.
 
 ### First launch with either method
@@ -85,13 +85,11 @@ The launcher includes Arabic, English, French, German, Italian, Japanese, Portug
 | Fabric Loader 0.20.1 | [Fabric](https://fabricmc.net/) |
 | Fabric API 0.170.0 | [Fabric API](https://modrinth.com/mod/fabric-api) on Modrinth |
 | Sodium 0.9.4 with the shared terrain patch | [Bato build](https://github.com/Darknior/Bato-Minecraft/releases/tag/v0.2.0) based on [Sodium](https://modrinth.com/mod/sodium) |
-| CouchcraftOmegaIris and Iris | [Couchcraft build](https://github.com/Darknior/CouchcraftOmegaIris/releases/tag/lab-v0.3.0) and [Iris build](https://github.com/Darknior/Iris/releases/tag/lab-v0.2.0) |
+| CouchcraftOmegaIris and Iris | [Couchcraft build](https://github.com/Darknior/CouchcraftOmegaIris/releases/tag/lab-v0.4.0) and [Iris build](https://github.com/Darknior/Iris/releases/tag/lab-v0.2.0) |
 | Default HD 512× Demo 1.5.2.7 | [Modrinth](https://modrinth.com/resourcepack/default-hd-512x) |
 | Complementary Unbound r5.10.1 | [Modrinth](https://modrinth.com/shader/complementary-unbound) |
 
-For a local preview before publication, place `couchcraft-omega-0.2.0_lab.3.jar` under `.bato-minecraft/packages/` before first launch. The installer checks the same SHA-256 as for a download. Other dependencies still need network access. On an existing installation, close the game and replace the single Couchcraft mod in `game/mods/` after backing it up outside that directory.
-
-New installations use the [terrain reuse patch](tools/sodium/README.md). For an existing installation, back up your launcher first. Replace only the launcher files from the ZIP inside your existing application folder, keeping your launch script if customized. Use **Updates** to select CouchcraftOmegaIris lab.3, Iris lab.2 and Sodium lab.2 before playing. Keep your existing worlds, settings, runtime and profiles.
+**Upgrading from 0.3.5** Open the normal Ports entry and let the launcher restart. Accept CouchcraftOmegaIris **0.2.0+lab.4** in Updates to enable Host LAN, Join LAN and Play online. Keep Minecraft 26.3, Iris lab.2 and Sodium lab.2. If startup checks are off, choose **Updates → Check now**. TEST accounts stay separate. Pair once on each device to play online.
 
 ## Graphics on first launch
 

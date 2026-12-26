@@ -16,8 +16,8 @@ import sys
 import tempfile
 
 ROOT = Path(__file__).resolve().parent
-HOME = Path('/userdata/system/configs/bato-minecraft-test/prism')
-INSTANCE = 'Bato-TEST'
+HOME = Path('/userdata/system/configs/bato-minecraft/prism')
+INSTANCE = 'Bato-Minecraft'
 APP_HASH = '272c0a3278a8035dd3fcee9dc124783cc27d4c8b9f820684704034b0786b6863'
 
 
@@ -98,7 +98,7 @@ ShowConsole=false
         return default
     atomic(instance/'instance.cfg', f"""[General]
 InstanceType=OneSix
-name=Bato Minecraft TEST
+name=Bato Minecraft
 OverrideJavaLocation=true
 JavaPath={java}
 OverrideJavaArgs=true
@@ -208,6 +208,8 @@ def private_add(output):
     def cancelled():
         return bool(signals.select([sys.stdin], [], [], .2)[0])
 
+    import prism_setup
+    prism_setup.install(HOME, APP_HASH, cancelled)
     app = verify(HOME)
     slots = HOME/'profiles'
     slots.mkdir(mode=0o700, exist_ok=True)
