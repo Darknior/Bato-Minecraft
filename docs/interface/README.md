@@ -1,100 +1,123 @@
-# Bato Minecraft 0.4.0 gallery
+# Bato Minecraft 0.5.0 gallery
 
-[Microsoft accounts and pairing](../accounts.md) · [Current main menu](launcher.png)
+[Launcher guide](../../README.md) · [Accounts](../accounts.md) · [Contribute a translation](../../langues/README.md) · [Five graphics presets](#five-graphics-presets)
 
-[Launcher guide](../../README.md) · [Contribute a translation](../../langues/README.md) · [Compare graphics presets](#five-graphics-presets)
+![Launcher home screen](launcher.png)
+
+These 1280 × 720 captures show the launcher running on Batocera 44 in a private display. The panorama angle is fixed for comparison. Profiles and update catalogs are examples. The demonstration QR opens the project repository.
 
 ## Nine languages
 
-![The same home screen in nine languages](languages-overview.jpg)
+Open any link to see the full screen.
 
-Each panel below shows the home screen and language picker above the graphics and update menus. These previews were rendered offline with example component versions. Open a panel to inspect the text at full size.
+| Language | Home | Language picker | Graphics | Updates |
+| --- | --- | --- | --- | --- |
+| English | [Home](launcher.png) | [Languages](languages.png) | [Graphics](graphics.png) | [Updates](updates.png) |
+| Français | [Home](launcher-fr.png) | [Languages](languages-fr.png) | [Graphics](graphics-fr.png) | [Updates](updates-fr.png) |
+| العربية | [Home](launcher-ar.png) | [Languages](languages-ar.png) | [Graphics](graphics-ar.png) | [Updates](updates-ar.png) |
+| Deutsch | [Home](launcher-de.png) | [Languages](languages-de.png) | [Graphics](graphics-de.png) | [Updates](updates-de.png) |
+| Español | [Home](launcher-es.png) | [Languages](languages-es.png) | [Graphics](graphics-es.png) | [Updates](updates-es.png) |
+| Italiano | [Home](launcher-it.png) | [Languages](languages-it.png) | [Graphics](graphics-it.png) | [Updates](updates-it.png) |
+| 日本語 | [Home](launcher-ja.png) | [Languages](languages-ja.png) | [Graphics](graphics-ja.png) | [Updates](updates-ja.png) |
+| Português | [Home](launcher-pt.png) | [Languages](languages-pt.png) | [Graphics](graphics-pt.png) | [Updates](updates-pt.png) |
+| 简体中文 | [Home](launcher-zh.png) | [Languages](languages-zh.png) | [Graphics](graphics-zh.png) | [Updates](updates-zh.png) |
 
-<details>
-<summary>English</summary>
-
-[![English menu screens](en.jpg)](en.jpg)
-
-</details>
-
-<details>
-<summary>Français</summary>
-
-[![Français menu screens](fr.jpg)](fr.jpg)
-
-</details>
-
-<details>
-<summary>Español</summary>
-
-[![Español menu screens](es.jpg)](es.jpg)
-
-</details>
-
-<details>
-<summary>Italiano</summary>
-
-[![Italiano menu screens](it.jpg)](it.jpg)
-
-</details>
-
-<details>
-<summary>Deutsch</summary>
-
-[![Deutsch menu screens](de.jpg)](de.jpg)
-
-</details>
-
-<details>
-<summary>Português</summary>
-
-[![Português menu screens](pt.jpg)](pt.jpg)
-
-</details>
-
-<details>
-<summary>简体中文</summary>
-
-[![简体中文 menu screens](zh.jpg)](zh.jpg)
-
-</details>
-
-<details>
-<summary>日本語</summary>
-
-[![日本語 menu screens](ja.jpg)](ja.jpg)
-
-</details>
-
-<details>
-<summary>العربية</summary>
-
-[![العربية menu screens](ar.jpg)](ar.jpg)
-
-</details>
 
 ## Five graphics presets
 
-![Home and all five graphics presets](profiles.jpg)
-
-We captured the same landscape in single-player on Batocera for each preset. Compare the distant trees, grass and shadows. Open the original images below to see the texture detail without menu scaling.
+The same saved landscape appears in each new menu capture. Open the landscape link for the original game view.
 
 ### Essential
 
-[![Essential landscape](../../previews/1.jpg)](../../previews/1.jpg)
+[![Essential preview](preset-1.png)](preset-1.png)
+
+[Full landscape](../../ui/previews/1.jpg)
 
 ### Horizon
 
-[![Horizon landscape](../../previews/2.jpg)](../../previews/2.jpg)
+[![Horizon preview](preset-2.png)](preset-2.png)
+
+[Full landscape](../../ui/previews/2.jpg)
 
 ### HD detail
 
-[![HD detail landscape](../../previews/3.jpg)](../../previews/3.jpg)
+[![HD detail preview](preset-3.png)](preset-3.png)
+
+[Full landscape](../../ui/previews/3.jpg)
 
 ### Lighting
 
-[![Lighting landscape](../../previews/4.jpg)](../../previews/4.jpg)
+[![Lighting preview](preset-4.png)](preset-4.png)
+
+[Full landscape](../../ui/previews/4.jpg)
 
 ### Ultra
 
-[![Ultra landscape](../../previews/5.jpg)](../../previews/5.jpg)
+[![Ultra preview](preset-5.png)](preset-5.png)
+
+[Full landscape](../../ui/previews/5.jpg)
+
+## More screens
+
+<details>
+<summary>First launch</summary>
+
+![First launch](first-launch.png)
+
+</details>
+
+<details>
+<summary>Keyboard controls</summary>
+
+![Keyboard controls](keyboard.png)
+
+</details>
+
+<details>
+<summary>Online profile</summary>
+
+![Online profile](online.png)
+
+</details>
+
+<details>
+<summary>Microsoft accounts</summary>
+
+![Microsoft accounts](microsoft-accounts.png)
+
+</details>
+
+<details>
+<summary>QR demonstration</summary>
+
+![QR demonstration](microsoft-pairing.png)
+
+</details>
+
+<details>
+<summary>Remove a profile</summary>
+
+![Remove a profile](remove-account.png)
+
+</details>
+
+<details>
+<summary>Prism sign-in</summary>
+
+![Prism sign-in](prism-loading.png)
+
+</details>
+
+<details>
+<summary>Compatible updates</summary>
+
+![Compatible updates](compatible-updates.png)
+
+</details>
+
+<details>
+<summary>Manual version warning</summary>
+
+![Manual version warning](compatibility.png)
+
+</details>

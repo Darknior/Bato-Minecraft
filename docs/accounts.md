@@ -1,6 +1,6 @@
 # Local and Microsoft profiles
 
-This branch uses the unmodified upstream [Prism Launcher 12.0.0 Linux x86-64 AppImage](https://github.com/PrismLauncher/PrismLauncher/releases/tag/12.0.0). Bato reads the device-local Prism registry to list Java profile names and IDs. It never prompts for Microsoft passwords. Prism handles sign-in, license checks and the online Java launch. No separate Microsoft application registration is used here.
+The tested configuration uses the unmodified upstream [Prism Launcher 12.0.0 Linux x86-64 AppImage](https://github.com/PrismLauncher/PrismLauncher/releases/tag/12.0.0). Bato reads the device-local Prism registry to list Java profile names and IDs. It never prompts for Microsoft passwords. Prism handles sign-in, license checks and the online Java launch. No separate Microsoft application registration is used here.
 
 ## First sign-in
 
@@ -18,19 +18,23 @@ From EmulationStation, start **Ports → Bato Minecraft**.
 
 *The green dot marks the active profile. The highlighted row shows which profile you can select or remove. Both names are examples.*
 
-![Microsoft account pairing dialog in French on the Batocera 45 VM](interface/microsoft-pairing.png)
+![Microsoft account pairing dialog with a demonstration code](interface/microsoft-pairing.png)
 
 *This screenshot uses a sample profile and a demonstration QR code that opens the project repository. To sign in, scan only the code displayed on your own device after you select **Add account**.*
 
 ## How it works
 
-The dedicated Bato-TEST instance uses the installed Minecraft and Fabric Loader versions. Prism resolves its own metadata, libraries and client. It can reuse content-addressed asset objects as described below. Its minecraft directory is a link to the existing TEST game directory. **Do not remove the instance or edit its files through Prism.** Mods, shaders, packs, graphics settings and test worlds are shared with the local TEST mode. The normal launcher stays separate.
+Prism uses the installed Minecraft and Fabric Loader versions. The instance links to the existing game directory. Local and online profiles share mods, graphics settings and worlds. Use Bato Minecraft to manage updates. Removing the instance from Prism can affect the shared files.
 
-The instance uses the bundled Java, heap sizes and JVM options. Its wrapper preserves Prism's Java input stream and delegates controller shortcuts, session reporting and GPU selection to the local launcher. Use the Bato menu for module updates. This is a private prototype, not a drop-in stable update. The public installer remains pinned to 0.3.5.
+![Online profile selected in the launcher](interface/online.png)
+
+The launcher uses the selected Java executable, preserves Prism’s Java input stream and handles controller shortcuts, session reporting and GPU selection. Press F1 during loading if Prism requires attention.
+
+![Prism launch progress](interface/prism-loading.png)
 
 ## Single-window account setup
 
-On the TEST TV and VM, a device-local `prism-runtime/` next to the AppImage provides Xvfb, bin/xauth, bin/openbox, its configuration under etc/xdg/openbox, themes and dependencies. These Linux binaries are not distributed in the launcher ZIP. Adding accounts requires this runtime, xdotool and Pillow with XCB support.
+A device-local `prism-runtime/` next to the AppImage provides Xvfb, bin/xauth, bin/openbox, its configuration under etc/xdg/openbox, themes and dependencies. These Linux binaries are not distributed in the launcher ZIP. Adding accounts requires this runtime, xdotool and Pillow with XCB support.
 
 Prism runs the wizard in a private display with TCP disabled and a temporary X cookie. Only the QR bitmap crosses an anonymous pipe into the menu. Never record the sign-in dialog. The wizard uses the pinned Prism 12 layout. If its layout changes, retest the dialog before upgrading.
 
@@ -40,7 +44,7 @@ Each addition uses a temporary private directory on the device. After Prism save
 
 On Batocera, overlayfs exposes the installed shared/assets/objects directory as a read-only lower layer. Unique downloads are kept under the device's prism/asset-cache/extra. The mount only lasts for the Prism session. On a mount failure, the launcher falls back to Prism's own files. A pre-existing cache is retained as the upper layer. The TEST installations were separately deduplicated after byte-count and hash checks. Never remove shared assets when clearing a Prism cache.
 
-## Verification
+## Earlier account verification
 
 - 57 automated tests passed, including display restoration, scaling and mount fallback.
 - The VM reproduced a vmwgfx kernel fault while waiting for device authorization, including with software Qt and XCB shared memory disabled. Disabling VirtualBox 3D previously prevented normal ES startup.
@@ -50,6 +54,6 @@ On Batocera, overlayfs exposes the installed shared/assets/objects directory as 
 
 ### Playing with a saved account
 
-During startup the private Prism display stays hidden behind a black screen with a localized loading label. F1 reveals Prism if a prompt needs attention. Account management and recognized sign-in or error dialogs remain visible. The viewer closes when the Java bridge starts.
+During startup the private Prism display stays hidden behind the panorama with a localized activity bar. F1 reveals Prism if a prompt needs attention. Account management and recognized sign-in or error dialogs remain visible. The viewer closes when the Java bridge starts.
 
 The launcher passes the EmulationStation language to the in-game server browser independently of menu overrides. Existing Minecraft language selections are preserved.
