@@ -530,7 +530,7 @@ def show(restart, ready):
         name = LANGUAGE_NAMES[choice]
         if choice == 'auto':
             name += '  ·  ' + LANGUAGE_NAMES[detected]
-        return ('Langue', name)
+        return ('Langues', name)
 
     def rows():
         if page == 'accounts':
@@ -555,9 +555,9 @@ def show(restart, ready):
             hint = 'Jeu en ligne' if online else 'Solo et multijoueur local  ·  1 à 4 joueurs'
             return [('Lancer Minecraft  ' + current['minecraft'], hint),
                     ('Profils graphiques', 'Comparer cinq rendus et choisir la qualité'),
+                    ('Comptes (Microsoft)', chosen.name if chosen else 'Profil local'),
                     ('Mises à jour', notice or 'Versions, compatibilité et restauration'),
                     language_row(),
-                    ('Compte Microsoft', chosen.name if chosen else 'Profil local'),
                     ('Quitter', 'Retour à EmulationStation')]
         if page == 'graphics':
             return [(v[0], v[-1]) for v in up.PRESETS] + [('Retour', '')]
@@ -587,12 +587,15 @@ def show(restart, ready):
         if page == 'main':
             txt(80, 38, 'JAVA EDITION    /    BATOCERA    ·    ' + launcher, 19, '#9de6cb', True)
             txt(75, 61, 'Bato Minecraft', 61, bold=True)
+            height, gap = 58, 6
+            block = len(data) * (height + gap) - gap
+            top = (120 + 596 - block) // 2 if current else 150
             for i, (label, note) in enumerate(data):
-                y = 150 + 72 * i
+                y = top + (height + gap) * i
                 sel = row == i
-                p.draw.rect(canvas, '#a5f2d4' if sel else '#1a293f', (78, y, 678, 58), border_radius=9)
+                p.draw.rect(canvas, '#a5f2d4' if sel else '#1a293f', (78, y, 678, height), border_radius=9)
                 txt(102, y + 3, label, 24, '#0e2931' if sel else '#ffffff', True, width=630)
-                txt(103, y + 31, (msg if current and i == 2 and msg else note), 17, '#21404a' if sel else '#b5c5d6', width=630)
+                txt(103, y + 31, (msg if current and i == 3 and msg else note), 17, '#21404a' if sel else '#b5c5d6', width=630)
             canvas.blit(badge, badge.get_rect(bottomright=(1248, 690)))
             if current is None:
                 txt(80, 450, 'Téléchargement depuis Mojang et les dépôts des composants.', 18, width=690)
@@ -605,7 +608,7 @@ def show(restart, ready):
                 legend(324, 608, "button_hotkey", "+", "start", "Quitter", color="#9de6cb")
         elif page == 'accounts':
             panel(74, 44, 1132, 575)
-            txt(110, 75, 'Compte Microsoft', 31, bold=True, width=900)
+            txt(110, 75, 'Comptes (Microsoft)', 31, bold=True, width=900)
             first = min(max(0, row-4), max(0,len(data)-7))
             for i in range(first, min(first+7,len(data))):
                 label, note = data[i]
@@ -900,7 +903,7 @@ def show(restart, ready):
             elif page == 'accounts':
                 try:
                     if back or row == len(entries)+2:
-                        page, row = 'main', 4
+                        page, row = 'main', 2
                     elif row == len(entries)+1:
                         login = accounts.Login()
                     elif ok:
@@ -912,7 +915,7 @@ def show(restart, ready):
                     feedback = 'Connexion impossible'
             elif page == 'language':
                 if back or row == len(LANGUAGES):
-                    page, row = 'main', 3 if current else 1
+                    page, row = 'main', 4 if current else 1
                 else:
                     try:
                         new_choice = LANGUAGES[row]
@@ -922,7 +925,7 @@ def show(restart, ready):
                         feedback = 'Langue enregistrée'
                     except OSError:
                         feedback = 'Enregistrement impossible'
-            elif page == 'main' and not back and row == (3 if current else 1):
+            elif page == 'main' and not back and row == (4 if current else 1):
                 detected = es_language()
                 page, row, feedback = 'language', LANGUAGES.index(choice), ''
             elif current is None:
@@ -931,7 +934,7 @@ def show(restart, ready):
                 notice = 'Préparation…'
             elif page == 'main':
                 if back or row == 5: return False
-                if row == 4:
+                if row == 2:
                     page, row, feedback = 'accounts', entries.index(chosen)+1 if chosen else 0, ''
                     draw()
                     continue
@@ -950,7 +953,7 @@ def show(restart, ready):
                     except (OSError, ValueError, RuntimeError) as err:
                         feedback = str(err)[:48]
             elif back or row == len(rows()) - 1:
-                if page == 'updates': page, row = 'main', 2
+                if page == 'updates': page, row = 'main', 3
                 else: page, row = 'updates', previous_row
             elif page == 'updates':
                 if row == 0: start('check')
