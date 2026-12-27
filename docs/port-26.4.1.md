@@ -56,17 +56,62 @@ Couchcraft sets the version on a temporary connection entry, retaining the resou
 
 A loopback listener received protocol 767 with translation and 779 without it. The test stopped at the handshake. Authentication and public server policies were outside its scope. Split-screen smoke tests passed on Vulkan with two players and OpenGL with four.
 
-## Patrix 256× and shared shader data
+## Patrix resolution and shared shader data
 
-Ultra Realistic still uses 32 native chunks and 12 simulation chunks. In the graphics menu, use left or right on Ultra Realistic to select 32× or 256×, then confirm. The selector appears when all five HD files have the expected sizes and the machine has at least 24 GiB of physical RAM. This experimental guard does not measure video memory. On this TV the HD preset nearly filled a 16 GiB GPU. The standard 4 GiB Java heap increases to 10 GiB only while the HD set is selected.
+Ultra Realistic uses 32 native chunks and 12 simulation chunks. Use left and right on this row to cycle through installed resolutions and confirm to apply. The free 32× set stays available. A private set appears when all its files have the expected sizes and the machine has at least 24 GiB of physical RAM. This experimental guard does not measure video memory. The standard 4 GiB Java heap increases to 10 GiB only while a private HD set is selected.
 
-- Obtain the optional HD files manually from [Patrix on Patreon](https://www.patreon.com/patrix). Put the five original ZIPs in `game/resourcepacks/` as `Patrix_26.3_256x_{basic,addon,bonus,items,mobs}.zip`, one file per suffix. Models is the shared sixth layer. Applying the profile checks all five SHA-256 digests and uses the free 32× set on a missing or mismatched file. No paid assets are distributed.
+Obtain the optional HD files manually from [Patrix on Patreon](https://www.patreon.com/patrix). Put the original ZIPs in `game/resourcepacks/`. Use one archive per suffix, for example `Patrix_26.3_64x_basic.zip`.
+
+| Resolution | Suffixes in load order |
+|---|---|
+| 64× | basic, addon, bonus (items and mobs are included in basic) |
+| 128× | basic, addon, bonus, items, mobs |
+| 256× | basic, addon, bonus, items, mobs |
+
+Models is shared. Applying the profile verifies the selected set with SHA-256. A missing or mismatched file selects the free 32× set. No paid assets are distributed.
+
 - [Physics Mod](https://minecraftphysicsmod.com/) is a separate choice. Install Pro manually in `visuals/` as `physics-mod-pro-v190b-fabric-mc-26.4.jar` or leave it absent for the free edition.
-- Couchcraft lab.12 reduces Patrix connected tiles at load time (256 to 64 pixels). Full-size connected tiles overflowed the block atlas and Minecraft dropped the packs. Base textures stay at their supplied resolution. Iris matches normal and specular maps to the resulting tile dimensions.
+- Couchcraft lab.13 reduces 128× and 256× Patrix connected variants to 64× at load time. Full-size connected tiles overflowed the block atlas and Minecraft dropped the packs. Base textures stay at their supplied resolution. Iris matches normal and specular maps to the resulting tile dimensions.
 - Derivative 26.5 uses normal and specular mapping with reflection filtering off. Disabling only the compute pass left red speckles on stone and brick. The full filter bypass cleared the test wall. This is a preset workaround, not an upstream shader fix.
 - Iris lab.2 reuses immutable raw shader textures by descriptor and device until the last view releases them. Derivative's three tables total about 16.5 MiB. Four views avoid three extra copies, about 49.5 MiB of payload before driver overhead. Logs confirmed four users and matching releases. Terrain atlases were already shared. Camera-dependent buffers stay separate.
 
-### TV spot checks
+### Patrix demonstration map
+
+One player in spectator mode on a fresh SSD copy of the author's 26.3 test world per run. RX 9070 XT, 1920 × 1080, 120 FPS cap, VSync off, Derivative 26.5, 32 native chunks, 12 simulation chunks and a 10 GiB heap. Java Flight Recorder was active. Each cell is mean FPS from one fixed view over about eight seconds. Camera positions and yaw/pitch follow in column order.
+
+- Aerial view (838.5, 91, 717.5), −15° / 29°
+- Temporary wall (851.3, 96, 752.7), 12° / 10°
+- Item gallery (639.5, 66, 541.5), 180° / 13°
+- Banner hall (729, 71, 1071), 0° / 20°
+
+| API | Textures / single change | Aerial | Wall | Items | Banners |
+| --- | --- | ---: | ---: | ---: | ---: |
+| OpenGL | Stock 16× | 103.8 | 77.1 | 73.7 | 1.0 |
+| OpenGL | 32× | 91.5 | 65.4 | 44.6 | 1.0 |
+| OpenGL | 64× | 87.0 | 63.6 | 27.3 | 1.0 |
+| OpenGL | 128× | 80.2 | 57.6 | 14.5 | 0.9 |
+| OpenGL | 256× | 75.1 | 57.6 | 9.0 | 1.0 |
+| OpenGL | 256× entities 50% | 107.3 | 96.8 | 9.2 | 1.0 |
+| OpenGL | 256× EntityCulling 1.12.3 | 85.7 | 82.8 | 8.0 | 29.0 |
+| OpenGL | 256× banner range 12 | 73.3 | 60.5 | 8.6 | 45.3 |
+| OpenGL | 256× banner physics off | 72.9 | 58.3 | 8.1 | 65.2 |
+| OpenGL | 256× Physics Pro removed | 96.9 | 80.1 | 9.1 | 86.5 |
+| Vulkan | Stock 16× | 46.7 | 36.6 | 71.7 | 1.1 |
+| Vulkan | 32× | 34.3 | 30.4 | 46.7 | 1.0 |
+| Vulkan | 64× | 33.6 | 29.6 | 29.6 | 1.1 |
+| Vulkan | 128× | 33.2 | 29.1 | 18.3 | 1.1 |
+| Vulkan | 256× | 31.8 | 28.5 | 8.9 | 1.0 |
+| Vulkan | 256× entities 50% | 42.5 | 40.1 | 9.1 | 1.0 |
+| Vulkan | 256× EntityCulling 1.12.3 | 32.9 | 36.2 | 9.2 | 31.3 |
+| Vulkan | 256× banner range 12 | 30.5 | 29.8 | 8.8 | 45.8 |
+| Vulkan | 256× banner physics off | 31.3 | 29.2 | 8.7 | 62.1 |
+| Vulkan | 256× Physics Pro removed | 85.7 | 73.6 | 7.4 | 84.0 |
+
+Physics Pro simulates banners within 48 blocks in the baseline. This brought both renderers down to about 1 FPS even with stock textures. A 12-block range retained nearby physics at about 45 FPS. In the Vulkan 256× run, 77 of 152 main-thread samples included the cloth simulation. The item gallery has a different bottleneck. 645 of 768 samples included item preparation, and lowering item resolution was much more effective than disabling physics. The high-load experiments did not change the default physics configuration.
+
+The first Vulkan 128× attempt failed atlas stitching and silently reverted to stock resources. Its data was excluded. All 20 reported runs completed with their expected packs. These are isolated samples, not sustained gameplay averages.
+
+### Earlier TV spot checks
 
 RX 9070 XT, 1920 × 1080, VSync off, 120 FPS cap. One nine-second sample per fixed scene after warm-up. The peak covers the whole GPU sampled every 250 ms. Guest orientations varied between runs. These are diagnostic samples, not matched performance comparisons.
 

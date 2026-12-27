@@ -176,6 +176,20 @@ class Updates(unittest.TestCase):
         self.assertIn('Derivative.zip', iris.read_text())
         managed = [self.root / p for p in u.REALISM if p.endswith('.jar')]
         self.assertTrue(all(p.exists() for p in managed))
+        raw = archive({})
+        sets = {n: dict.fromkeys(files, (len(raw), u.sha(raw))) for n, files in u.PATRIX_HD.items()}
+        with patch.object(u, 'hd_memory', return_value=True), patch.object(u, 'PATRIX_HD', sets):
+            for n, files in sets.items():
+                for rel in files:
+                    u.atomic(self.root / rel, raw)
+                u.apply_graphics(5, n)
+                active = json.loads(dict(line.split(':', 1) for line in opts.read_text().splitlines())['resourcePacks'])
+                self.assertEqual(active[1:-2], ['file/' + Path(x).name for x in (*files, u.PATRIX[-1])])
+                self.assertEqual(u.active_patrix(self.root), n)
+                u.atomic(self.root / rel, b'x' * len(raw))
+                u.apply_graphics(5, n)
+                self.assertEqual(u.active_patrix(self.root), 32)
+                self.assertEqual((self.root / rel).read_bytes(), b'x' * len(raw))
         u.apply_graphics(1)
         self.assertFalse(any(p.exists() for p in managed))
         self.assertNotIn('Patrix', opts.read_text())
@@ -185,19 +199,22 @@ class Updates(unittest.TestCase):
         raw = archive({})
         (self.root/'java.template').write_text('-Xmx4096M')
         self.enterContext(patch.object(u, 'hd_memory', return_value=True))
-        self.enterContext(patch.object(u, 'PATRIX_HD', dict.fromkeys(u.PATRIX_HD, (len(raw), u.sha(raw)))))
-        for rel in u.PATRIX_HD:
-            self.assertFalse(u.hd_complete())
-            u.atomic(self.root / rel, raw)
-        self.assertTrue(u.hd_complete(verify=True))
-        self.assertIn('Patreon', dict(u.visual_status())['Patrix 256×'])
-        u.atomic(self.root / rel, b'x' * len(raw))
-        self.assertFalse(u.hd_complete(verify=True))
-        for size, heap in [(32, 4096), (256, 10240)]:
+        self.enterContext(patch.object(u, 'PATRIX_HD', {n: dict.fromkeys(files, (len(raw), u.sha(raw))) for n, files in u.PATRIX_HD.items()}))
+        for n, files in u.PATRIX_HD.items():
+            self.assertEqual(len(files), 3 if n == 64 else 5)
+            for rel in files:
+                self.assertFalse(u.hd_complete(n))
+                u.atomic(self.root / rel, raw)
+            self.assertTrue(u.hd_complete(n, verify=True))
+            self.assertIn('Patreon', dict(u.visual_status())[f'Patrix {n}×'])
+            u.atomic(self.root / rel, b'x' * len(raw))
+            self.assertFalse(u.hd_complete(n, verify=True))
+        for size, heap in [(32, 4096), (64, 10240), (128, 10240), (256, 10240)]:
             (self.root/'game/options.txt').write_text(f'resourcePacks:["file/Patrix_26.3_{size}x_basic.zip"]')
+            self.assertEqual(u.active_patrix(self.root), size)
             self.assertEqual(u.java_options(self.root), [f'-Xmx{heap}M'])
         with patch.object(u, 'hd_memory', return_value=False):
-            self.assertFalse(u.hd_complete())
+            self.assertFalse(u.hd_complete(256))
             self.assertEqual(u.java_options(self.root), ['-Xmx4096M'])
 
     def test_loader_supplies_mixinextras(self):

@@ -548,11 +548,25 @@ PATRIX = (
 )
 
 PATRIX_HD = {
-    'game/resourcepacks/Patrix_26.3_256x_basic.zip': (1751247287, '99dbaaf070e1c0f07664a2775d7f13a1675a9d2de5b5aa32036b257d1ce3061d'),
-    'game/resourcepacks/Patrix_26.3_256x_addon.zip': (375993438, '7cadd5a6c2d446e2906160ee7f539194733ceb63226282ca4073d927006109c3'),
-    'game/resourcepacks/Patrix_26.3_256x_bonus.zip': (111411832, '33d2ce0ebbdadfd1fa815582511b9c5ebd0102f9fc4ffba90fe56348e33cb081'),
-    'game/resourcepacks/Patrix_26.3_256x_items.zip': (96018863, '31761cb769a45054989bf0bcd2bd83da7c9e1a0a15a9f3949d7f70202759604f'),
-    'game/resourcepacks/Patrix_26.3_256x_mobs.zip': (516865253, '2c09a3c738daaacb5e2da52d2959865b5d29b3db9f4feb4197766077ab1c85c3'),
+    64: {
+        'game/resourcepacks/Patrix_26.3_64x_basic.zip': (211242263, '3dea1e72c2fb7d6febf1bc9e2a8a132259a5edc9ab6b577d3038081f5388ddfa'),
+        'game/resourcepacks/Patrix_26.3_64x_addon.zip': (44628833, '13f33188ce92cfff1187e8ee9097546d2acb82a8ff8a79d76495e1c5f77c47d7'),
+        'game/resourcepacks/Patrix_26.3_64x_bonus.zip': (9674498, '684897ddaff420a6a3c03cce5d2a391a66a0618a2d97585f2d1103d3f562f479'),
+    },
+    128: {
+        'game/resourcepacks/Patrix_26.3_128x_basic.zip': (502345938, 'adfa7bf8ee5db62420bd4b69b89cf885cc77eeac5f58c91d7deaadcf50385050'),
+        'game/resourcepacks/Patrix_26.3_128x_addon.zip': (106660794, 'bae9adf578096cdcfde33c29021c80f2a9563f6205d48bc7f4619d8b652a6483'),
+        'game/resourcepacks/Patrix_26.3_128x_bonus.zip': (30556637, '24c1aefce0be12014cb71546ab192ac9b29418091e011054ff32820e7335c501'),
+        'game/resourcepacks/Patrix_26.3_128x_items.zip': (29072391, '7761e00623f524ddb90e6459e9684c165f00483aee5cfddf3a73195fa7068e38'),
+        'game/resourcepacks/Patrix_26.3_128x_mobs.zip': (150128209, '95e11d39c41c469ee5b7d31fdbe6e97b4329b1609e5d3f8b87e01d068602c6aa'),
+    },
+    256: {
+        'game/resourcepacks/Patrix_26.3_256x_basic.zip': (1751247287, '99dbaaf070e1c0f07664a2775d7f13a1675a9d2de5b5aa32036b257d1ce3061d'),
+        'game/resourcepacks/Patrix_26.3_256x_addon.zip': (375993438, '7cadd5a6c2d446e2906160ee7f539194733ceb63226282ca4073d927006109c3'),
+        'game/resourcepacks/Patrix_26.3_256x_bonus.zip': (111411832, '33d2ce0ebbdadfd1fa815582511b9c5ebd0102f9fc4ffba90fe56348e33cb081'),
+        'game/resourcepacks/Patrix_26.3_256x_items.zip': (96018863, '31761cb769a45054989bf0bcd2bd83da7c9e1a0a15a9f3949d7f70202759604f'),
+        'game/resourcepacks/Patrix_26.3_256x_mobs.zip': (516865253, '2c09a3c738daaacb5e2da52d2959865b5d29b3db9f4feb4197766077ab1c85c3'),
+    },
 }
 
 
@@ -563,10 +577,10 @@ def hd_memory():
         return False
 
 
-def hd_complete(verify=False):
-    if not hd_memory():
+def hd_complete(resolution, verify=False):
+    if resolution not in PATRIX_HD or not hd_memory():
         return False
-    for rel, (size, digest) in PATRIX_HD.items():
+    for rel, (size, digest) in PATRIX_HD[resolution].items():
         path = under(ROOT, rel)
         if not path.is_file() or path.stat().st_size != size:
             return False
@@ -592,13 +606,15 @@ REALISM = {
 
 
 def visual_status():
-    yield 'Patrix 256×', 'Patreon · Manuel uniquement · Repli gratuit 32×'
-    for rel, (size, _) in PATRIX_HD.items():
-        path = under(ROOT, rel)
-        state = 'Non installé' if not path.is_file() else 'Installé' if path.stat().st_size == size else 'à vérifier'
-        yield 'Patrix ' + path.stem.split('_')[-1].title() + ' 256×', '26.3 · ' + state
+    for resolution, files in PATRIX_HD.items():
+        yield f'Patrix {resolution}×', 'Patreon · Manuel uniquement · Repli gratuit 32×'
+        for rel, (size, _) in files.items():
+            path = under(ROOT, rel)
+            state = 'Non installé' if not path.is_file() else 'Installé' if path.stat().st_size == size else 'à vérifier'
+            layer = path.stem.split('_')[-1].title()
+            yield f'Patrix {layer} {resolution}×', '26.3 · ' + state
     if not hd_memory():
-        yield 'Patrix 256× RAM', '24 GiB · Repli gratuit 32×'
+        yield 'Patrix HD RAM', '24 GiB · Repli gratuit 32×'
     yield 'Physics Mod Pro (v190b)', 'Patreon · Manuel uniquement · Physics Mod gratuit'
     for (name, version), (rel, (_, size, _)) in zip(VISUAL_VERSIONS, REALISM.items(), strict=True):
         target = safe(rel)
@@ -621,7 +637,7 @@ def active_patrix(root):
     if opts.is_file():
         for line in opts.read_text().splitlines():
             if line.startswith('resourcePacks:'):
-                for size in (256, 32):
+                for size in (32, *PATRIX_HD):
                     if f'Patrix_26.3_{size}x_basic.zip' in line:
                         return size
     return None
@@ -629,7 +645,7 @@ def active_patrix(root):
 
 def java_options(root):
     args = shlex.split((root / 'java.template').read_text())
-    if hd_memory() and active_patrix(root) == 256:
+    if hd_memory() and active_patrix(root) in PATRIX_HD:
         args = ['-Xmx10240M' if arg in ('-Xmx4096M', '-Xmx4G') else arg for arg in args]
     return args
 
@@ -787,12 +803,12 @@ def particle_layer(changes, layers):
     changes[PARTICLES] = stream.getvalue()
 
 
-def graphics_changes(index, use_hd=True):
+def graphics_changes(index, resolution=32):
     _, view, sim, hd, light, _ = PRESETS[index]
     packs = ['vanilla']
     changes = realism_changes(index == 5)
     if index == 5:
-        layers = (*PATRIX_HD, PATRIX[-1]) if use_hd and hd_complete(verify=True) else PATRIX
+        layers = (*PATRIX_HD[resolution], PATRIX[-1]) if hd_complete(resolution, verify=True) else PATRIX
         packs.extend('file/' + Path(path).name for path in layers)
         particle_layer(changes, layers)
         packs.extend(['file/' + Path(PARTICLES).name, 'continuity:glass_pane_culling_fix'])
@@ -829,9 +845,9 @@ def graphics_changes(index, use_hd=True):
         ('game/options.txt', ':', settings), ('game/config/iris.properties', '=', iris))}
 
 
-def apply_graphics(index, use_hd=True):
+def apply_graphics(index, resolution=32):
     require(not JOURNAL.exists(), 'Restauration nécessaire')
-    changes = graphics_changes(index, use_hd)
+    changes = graphics_changes(index, resolution)
     before = snapshot(changes)
     atomic(JOURNAL, json.dumps(dict(before=before, prior=read(LAST) if LAST.exists() else None)).encode())
     try:

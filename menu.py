@@ -425,7 +425,7 @@ def show(restart, ready):
     previews = {}
     feedback = ''
     page = 'main'
-    has_hd = use_hd = False
+    resolutions, resolution = [32], 32
     entries = accounts.profiles()
     chosen = accounts.active(entries)
     online = chosen is not None
@@ -470,7 +470,7 @@ def show(restart, ready):
                 if task == 'check':
                     result = up.check()
                     result = (*result, up.compatible_updates(result[0], current))
-                elif task == 'graphics': result = up.apply_graphics(arg, use_hd)
+                elif task == 'graphics': result = up.apply_graphics(arg, resolution)
                 elif task == 'install':
                     first_run.install(progress.put)
                     result = up.installed()
@@ -511,14 +511,14 @@ def show(restart, ready):
 
     def finish():
         nonlocal busy, notice, catalog, failed, checked, page, row, current, prepared, button, issue
-        nonlocal offers, options, scene, feedback, use_hd
+        nonlocal offers, options, scene, feedback, resolution
         data, error = results.get()
         task, busy = busy, ''
         if task == 'graphics':
             feedback = ('Erreur · ' + error[:70]) if error else 'Profil appliqué · ' + up.PRESETS[row][0]
             if not error and row == 5:
-                use_hd = up.active_patrix(root) == 256
-                feedback += ' · Patrix ' + ('256×' if use_hd else '32×')
+                resolution = up.active_patrix(root) or 32
+                feedback += f' · Patrix {resolution}×'
         elif error:
             notice = 'Erreur · ' + error
         elif task == 'install':
@@ -710,7 +710,7 @@ def show(restart, ready):
             if previews[idx]: canvas.blit(previews[idx],(526,116))
             else: txt(705,300,'Aperçu indisponible',22)
             txt(515,521,desc,20,width=710,center=True)
-            patrix_label = ('< Patrix 256× >' if use_hd else '< Patrix 32× >') if has_hd else 'Patrix 32×'
+            patrix_label = f'< Patrix {resolution}× >' if len(resolutions) > 1 else 'Patrix 32×'
             style=patrix_label if idx==5 else 'Default HD 512×' if hd else 'Textures d’origine'
             light_label='Derivative 26.5' if idx==5 else 'Shaders activés' if light else 'Sans shaders'
             txt(515,560,f'{style}   ·   {light_label}   ·   Simulation {sim} chunks',18,'#ffffaa',width=710,center=True)
@@ -873,7 +873,7 @@ def show(restart, ready):
             if e.type == p.QUIT and busy != 'install':
                 if login: login.cancel()
                 return False
-            if ((page == 'graphics' and row == 5 and has_hd) or page == 'language' or (page=='main' and current and row>=2)) and not (prepared or offers or login or removing):
+            if ((page == 'graphics' and row == 5 and len(resolutions) > 1) or page == 'language' or (page=='main' and current and row>=2)) and not (prepared or offers or login or removing):
                 step = 0
                 if e.type == p.KEYDOWN:
                     step = int(e.key == p.K_RIGHT) - int(e.key == p.K_LEFT)
@@ -888,7 +888,7 @@ def show(restart, ready):
                     axes['x', e.instance_id] = horizontal
                 if step:
                     if page=='graphics':
-                        use_hd = not use_hd
+                        resolution = resolutions[(resolutions.index(resolution) + step) % len(resolutions)]
                     elif page=='main':
                         row = row ^ 1
                     elif 1 <= row < len(LANGUAGES):
@@ -1034,8 +1034,10 @@ def show(restart, ready):
                     if not online: return True
                     return ('prism', False, detected if choice == 'auto' else choice)
                 feedback = ''
-                has_hd = row == 1 and up.hd_complete()
-                use_hd = has_hd and up.active_patrix(root) != 32
+                if row == 1:
+                    resolutions = [32] + [n for n in up.PATRIX_HD if up.hd_complete(n)]
+                    active = up.active_patrix(root)
+                    resolution = active if active in resolutions else 32
                 page, row = ('graphics' if row == 1 else 'updates'), 0
             elif page == 'graphics':
                 if back or row == len(up.PRESETS):
