@@ -47,3 +47,11 @@ Physics Pro v190b compares Vulkan workgroup counts against minimums as signed Ja
 Same static scene and sampling method as above. Water was visible in both views after a fresh start with FFT selected. Switching modes during gameplay still needs verification. Classic remains the default.
 
 TEST checks the client, libraries and pinned mod dependencies before dispatching either launch path. An incompatible package is backed up and replaced only when the replacement matches the locked digest and Minecraft version. On the lab VM, retire stale local copies before mounting the NAS overlay. Keep video settings and Microsoft profiles local.
+
+## Lab.11 online protocol selection
+
+The TEST installation pins [ViaFabricPlus 5.2.2](https://modrinth.com/mod/viafabricplus/version/LtfhykQz) for Java 26.4.1. In Play Online, green indicates a native protocol match. Yellow identifies a recognized older Java protocol (47 or later) that ViaFabricPlus can try. Red indicates a mismatch with no automatic selection. Gray indicates no response. A proxy's displayed version range is descriptive. Selection uses the numeric protocol from the status response.
+
+Couchcraft sets the version on a temporary connection entry, retaining the resource pack preference and leaving saved favorites and LAN alone. Direct addresses without a status response use normal connection behavior. The optional integration falls back to native connections without ViaFabricPlus.
+
+A loopback listener received protocol 767 with translation and 779 without it. The test stopped at the handshake. Authentication and public server policies were outside its scope. Split-screen smoke tests passed on Vulkan with two players and OpenGL with four.

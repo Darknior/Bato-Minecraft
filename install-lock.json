@@ -21,12 +21,16 @@
       "digest": "63b8dd14bbf7213843baca532962b6e5f8b5658aa56b707222aa6590bed0c61d"
     },
     "couchcraft_omega": {
-      "package": "couchcraft-omega-0.2.0_lab.10.jar",
-      "digest": "7ce8d8e31d238023145f2338f060e26eb81ae809187d1b1ad4e5d073224e99d5"
+      "package": "couchcraft-omega-0.2.0_lab.11.jar",
+      "digest": "e2b8a192de8b1f4b6c764ef259a30adc5360210a23bdae6c929d5f53080381f3"
     },
     "default-hd": {
       "url": "https://cdn.modrinth.com/data/Vo7pxueF/versions/l4pMNHhl/Default%20HD%20512x%20Demo%201.5.2.7.zip",
       "digest": "e57973b9342b222dea428b75bed499c01a9b1bf455b005439add876a59930539733c8ac1560aa3f0cf996f5a1c6bf50ae9a95d3ddc9a5c59ff579a172fb40266"
+    },
+    "viafabricplus": {
+      "url": "https://cdn.modrinth.com/data/rIC2XJV4/versions/LtfhykQz/ViaFabricPlus-5.2.2.jar",
+      "digest": "2b31db83c5768d4ece66dd920d00e7c127ca1d1bb3a7d3ffe729def3b7647d7b"
     }
   },
   "fabric": {

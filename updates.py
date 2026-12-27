@@ -19,7 +19,7 @@ COMP = {
     'texture': ('Default HD 512× Demo', 'Modrinth', r'Default HD 512x Demo (.+)\.zip'),
     'shader': ('Complementary Unbound', LAB, r'ComplementaryUnbound_r(.+)\.zip'),
 }
-MODS = ('fabric-api', 'couchcraft_omega', 'sodium', 'iris')
+MODS = ('fabric-api', 'couchcraft_omega', 'sodium', 'iris', 'viafabricplus')
 STORE = ROOT / 'backups/updates'
 JOURNAL = STORE / 'pending.json'
 LAST = STORE / 'last.json'
