@@ -518,7 +518,7 @@ def show(restart, ready):
             feedback = ('Erreur · ' + error[:70]) if error else 'Profil appliqué · ' + up.PRESETS[row][0]
             if not error and row == 5:
                 resolution = up.active_patrix(root) or 32
-                feedback += f' · Patrix {resolution}×'
+                feedback += ' · Bato Alpine' if resolution == 'alpine' else f' · Patrix {resolution}×'
         elif error:
             notice = 'Erreur · ' + error
         elif task == 'install':
@@ -711,6 +711,8 @@ def show(restart, ready):
             else: txt(705,300,'Aperçu indisponible',22)
             txt(515,521,desc,20,width=710,center=True)
             patrix_label = f'< Patrix {resolution}× >' if len(resolutions) > 1 else 'Patrix 32×'
+            if resolution == 'alpine':
+                patrix_label = '< Bato Alpine 128× · Preview >'
             style=patrix_label if idx==5 else 'Default HD 512×' if hd else 'Textures d’origine'
             light_label='Derivative 26.5' if idx==5 else 'Shaders activés' if light else 'Sans shaders'
             txt(515,560,f'{style}   ·   {light_label}   ·   Simulation {sim} chunks',18,'#ffffaa',width=710,center=True)
@@ -1036,6 +1038,8 @@ def show(restart, ready):
                 feedback = ''
                 if row == 1:
                     resolutions = [32] + [n for n in up.PATRIX_HD if up.hd_complete(n)]
+                    if (root / up.ALPINE_SOURCE).is_file():
+                        resolutions.append('alpine')
                     active = up.active_patrix(root)
                     resolution = active if active in resolutions else 32
                 page, row = ('graphics' if row == 1 else 'updates'), 0

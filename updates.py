@@ -457,7 +457,7 @@ def atomic(p, data, *, durable=True):
 def safe(rel):
     p = Path(rel)
     require(
-        str(p) in REALISM or str(p) in (PHYSICS_CONFIG, PARTICLES, 'game/shaderpacks/Derivative.zip.txt', 'game/shaderpacks/Derivative-Pro.zip.txt', 'base.json', 'game/config/iris.properties', 'game/options.txt')
+        str(p) in REALISM or str(p) in (ALPINE, PHYSICS_CONFIG, PARTICLES, 'game/shaderpacks/Derivative.zip.txt', 'game/shaderpacks/Derivative-Pro.zip.txt', 'base.json', 'game/config/iris.properties', 'game/options.txt')
         or (p.parent == Path('game/resourcepacks') and re.fullmatch(r'Default HD 512x Demo [0-9.]+\.zip', p.name))
         or (p.parent == Path('game/mods') and p.suffix == '.jar')
         or (p.parent == Path('game/shaderpacks') and p.suffix == '.zip'), 'Fichier non géré')
@@ -632,11 +632,17 @@ def visual_status():
         yield name, version + ' · ' + state
 
 
+ALPINE = 'game/resourcepacks/Bato-Alpine.zip'
+ALPINE_SOURCE = 'ui/assets/Bato-Alpine.zip'
+
+
 def active_patrix(root):
     opts = root / 'game/options.txt'
     if opts.is_file():
         for line in opts.read_text().splitlines():
             if line.startswith('resourcePacks:'):
+                if 'file/Bato-Alpine.zip' in line:
+                    return 'alpine'
                 for size in (32, *PATRIX_HD):
                     if f'Patrix_26.3_{size}x_basic.zip' in line:
                         return size
@@ -650,7 +656,7 @@ def java_options(root):
     return args
 
 
-def realism_changes(enabled):
+def realism_changes(enabled, patrix=True):
     changes = {}
     if enabled:
         require(base()[0] == '26.4.1', 'Minecraft 26.4.1 requis')
@@ -661,6 +667,8 @@ def realism_changes(enabled):
                         mod = fabric_metadata(jar).get('id')
                         require(mod not in ('continuity', 'lithium', 'physicsmod', 'entity_texture_features', 'entity_model_features'), f'{mod} · doublon')
     for rel, (url, size, digest) in REALISM.items():
+        if not patrix and rel in PATRIX:
+            continue
         jar = rel.endswith('.jar')
         use = enabled
         if not (use or jar):
@@ -684,8 +692,15 @@ def realism_changes(enabled):
                 url = None
                 config = safe(PHYSICS_CONFIG)
                 settings = read(config) if config.exists() else {}
-                if not settings.get('oceanPhysics') or not settings.get('oceanRainDropParticles'):
-                    settings.update(oceanPhysics=True, oceanRainDropParticles=True)
+                desired = dict(oceanPhysics=True, oceanRainDropParticles=True, bannerPhysicsRange=12.0)
+                options = safe('game/options.txt')
+                if options.is_file():
+                    values = dict(line.split(':', 1) for line in options.read_text().splitlines() if ':' in line)
+                    backend = values.get('preferredGraphicsBackend', 'default').strip().strip('"')
+                    if backend != 'opengl' and settings.get('smokeMode', 'VOLUMETRIC') == 'VOLUMETRIC':
+                        desired['smokeMode'] = 'PIXELATED'
+                if any(settings.get(k) != v for k, v in desired.items()):
+                    settings.update(desired)
                     changes[PHYSICS_CONFIG] = json.dumps(settings, indent=2).encode()
         if current == digest:
             continue
@@ -806,8 +821,14 @@ def particle_layer(changes, layers):
 def graphics_changes(index, resolution=32):
     _, view, sim, hd, light, _ = PRESETS[index]
     packs = ['vanilla']
-    changes = realism_changes(index == 5)
-    if index == 5:
+    alpine = index == 5 and resolution == 'alpine'
+    changes = realism_changes(index == 5, patrix=not alpine)
+    if alpine:
+        data = under(ROOT, ALPINE_SOURCE).read_bytes()
+        if not safe(ALPINE).exists() or safe(ALPINE).read_bytes() != data:
+            changes[ALPINE] = data
+        packs.extend(['file/' + Path(ALPINE).name, 'continuity:glass_pane_culling_fix'])
+    elif index == 5:
         layers = (*PATRIX_HD[resolution], PATRIX[-1]) if hd_complete(resolution, verify=True) else PATRIX
         packs.extend('file/' + Path(path).name for path in layers)
         particle_layer(changes, layers)

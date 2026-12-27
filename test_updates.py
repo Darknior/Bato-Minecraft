@@ -137,6 +137,21 @@ class Updates(unittest.TestCase):
         with patch.object(u, 'fetch', return_value=data):
             return u.prepare(next(u.release_items(repo, release)))
 
+    def test_alpine_standalone(self):
+        self.enterContext(patch.object(u, "base", return_value=("26.4.1", "0.20.1")))
+        data = (Path(__file__).parent / u.ALPINE_SOURCE).read_bytes()
+        u.atomic(self.root / u.ALPINE_SOURCE, data)
+        for rel in u.REALISM:
+            if rel not in u.PATRIX:
+                self.enterContext(patch.dict(u.REALISM, {rel: (None, 4, u.sha(b'test'))}))
+                u.atomic(self.root / 'visuals' / Path(rel).name, b'test')
+        with patch.object(u, 'fetch', side_effect=AssertionError):
+            u.apply_graphics(5, 'alpine')
+        self.assertEqual((self.root / u.ALPINE).read_bytes(), data)
+        self.assertEqual(u.active_patrix(self.root), 'alpine')
+        self.assertNotIn('Patrix', (self.root / 'game/options.txt').read_text())
+        self.assertFalse(any((self.root / p).exists() for p in u.PATRIX))
+
     def test_graphics_profiles(self):
         self.enterContext(patch.object(u, "base", return_value=("26.4.1", "0.20.1")))
         opts = self.root / 'game/options.txt'
@@ -259,7 +274,15 @@ class Updates(unittest.TestCase):
             u.atomic(config, b'{"oceanPhysics":true,"other":2}')
             u.atomic(local, b'pro')
             u.apply_graphics(5)
-            self.assertEqual(u.read(config), {'oceanPhysics': True, 'oceanRainDropParticles': True, 'other': 2})
+            self.assertEqual(u.read(config), {'oceanPhysics': True, 'oceanRainDropParticles': True, 'bannerPhysicsRange': 12, 'other': 2, 'smokeMode': 'PIXELATED'})
+            for backend, source, expected in [('opengl','VOLUMETRIC','VOLUMETRIC'),
+                                              ('vulkan','VOLUMETRIC','PIXELATED'),
+                                              ('vulkan','OFF','OFF')]:
+                u.atomic(config, json.dumps(dict(bannerPhysics=False, smokeMode=source)).encode())
+                u.atomic(self.root/'game/options.txt', f'preferredGraphicsBackend:"{backend}"'.encode())
+                u.apply_graphics(5)
+                self.assertEqual(u.read(config)['smokeMode'], expected)
+                self.assertFalse(u.read(config)['bannerPhysics'])
             self.assertEqual((self.root / shader).read_bytes(), raw)
             self.assertIn('Derivative-Pro.zip', (self.root/'game/config/iris.properties').read_text())
             with zipfile.ZipFile(self.root/'game/shaderpacks/Derivative-Pro.zip') as z:

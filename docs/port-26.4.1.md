@@ -122,3 +122,43 @@ RX 9070 XT, 1920 × 1080, VSync off, 120 FPS cap. One nine-second sample per fix
 | OpenGL | 4 | 256× | 15.4 | 18.8 | 15.65 |
 | Vulkan | 4 | 256× | 28.9 | 16.9 | 15.83 |
 | Vulkan | 4 | 32× | 14.3 | 18.1 | 10.47 |
+
+## Split-screen stress tests · lab.14
+
+For local co-op, select **Ultra Realistic**, use left or right to choose **Patrix 64×** if installed and confirm. The launcher retains manual HD selection and the free 32× option. Only one resource stack is active for all cameras.
+
+- **Bato Minecraft** sets Physics Pro's banner radius to 12 when applying this preset. For Vulkan and the automatic backend, volumetric smoke changes to pixelated smoke. Explicit OpenGL keeps the current setting. Smoke set to off stays off. Selecting OpenGL later does not restore volumetric smoke automatically.
+- **Couchcraft** counts distinct nearby banner positions over half-second windows. The budget starts at 32 divided by the number of views. Above one, two or four times the budget, the simulation radius falls to seven, four or two blocks respectively. This affects the optional Physics Pro cloth pass. Normal flags remain visible.
+- **Item frames** retain full detail within six blocks. In the distance the renderer keeps the front and back of eligible generated sprites and omits the narrow edge strips. The silhouette can appear thinner at grazing angles. The bounded cache uses model identity across views. New baked models after a reload get new entries. Each camera still submits its own position, lighting and glint. Iris processes fewer vertices without a change to its shader code.
+- **Vulkan** retains its submission fences. In the solo landscape test the original configuration had 109 of 382 sampled render stacks in the semaphore wait. Pixelated smoke with the ocean enabled had 0 of 566. Sampling does not establish exact GPU stall duration. The two smoke modes differ in appearance.
+
+### Bato Alpine preview
+
+Choose **Bato Alpine 128×** on the same row for a standalone pack. It needs no Patrix files. It supplies 26 terrain materials with normal and specular maps, ice and record artwork, and three adult coat overlays. The rest falls back to the installed game. This preview does not cover every block, entity or profession.
+
+Rebuild from the project root with `python3 tools/alpine.py` using NumPy and Pillow. No source artwork or network connection is needed. The launcher embeds one ZIP and activates it separately from Patrix. Four mip levels let Minecraft sample a 128-pixel material at 64, 32, 16 or 8 pixels as its projected size decreases. These levels still consume memory. They do not stream tiles on demand.
+
+### Co-op results with Patrix 64×
+
+RX 9070 XT, 1920 × 1080, 120 FPS cap, VSync off, 32 native chunks, 12 simulation chunks and Derivative Pro. Each entry is mean FPS from one seven-second sample after warm-up in a fresh copy of the demo world. Cameras were clustered together in spectator mode. Compare rows within each backend. These stress scenes do not predict typical gameplay.
+
+| Backend | Players | Build | Landscape | Close wall | Frames | Banners |
+| --- | ---: | --- | ---: | ---: | ---: | ---: |
+| Vulkan | 2 | lab.13 | 19.8 | 19.3 | 12.0 | 7.9 |
+| Vulkan | 2 | lab.14 | 31.3 | 30.3 | 32.5 | 25.7 |
+| Vulkan | 4 | lab.13 | 9.7 | 9.1 | 6.2 | 0.68 |
+| Vulkan | 4 | lab.14 | 11.9 | 10.9 | 16.1 | 10.1 |
+| OpenGL | 2 | lab.13 | 29.0 | 27.4 | 13.4 | 6.8 |
+| OpenGL | 2 | lab.14 | 30.0 | 27.2 | 33.1 | 24.7 |
+| OpenGL | 4 | lab.13 | 10.7 | 10.0 | 6.5 | 0.64 |
+| OpenGL | 4 | lab.14 | 10.5 | 9.8 | 14.7 | 10.5 |
+
+Both builds use a maximum banner radius of 12. The two-player Vulkan gallery p95 frame time fell from 87.5 to 35.0 ms. Item preparation appeared in 417/661 sampled render stacks before and 153/629 after. The Iris vertex hook appeared in 195/661 and 78/629 respectively. In the landscape the Vulkan semaphore wait appeared in 79/510 and 0/589 samples. Each full-build comparison combines changes. Small differences require repeated measurements.
+
+Locations (X, Y, Z, yaw, pitch) were (838.5, 91, 717.5, -15, 29), (851.3, 96, 752.7, 12, 10), (639.5, 66, 541.5, 180, 13) and (729, 71, 1071, 0, 20). The close wall is a temporary construction in the benchmark copy.
+
+EntityCulling 1.12.3 was evaluated separately. At four players on Vulkan it increased the banner result from 10.1 to 14.5 FPS while the gallery changed from 16.1 to 15.0 FPS. Its culling task tracks one camera at a time. This test does not verify visibility for widely separated players. It is not bundled.
+
+### Alpine preview measurements
+
+On the same landscape at two players the Vulkan run used 4.98 GiB peak whole-card VRAM with Alpine and 7.90 GiB with Patrix 64×. OpenGL used 4.33 and 6.79 GiB respectively. The Alpine sample averaged 35.6 FPS on Vulkan and 37.5 FPS on OpenGL. Alpine covers fewer materials and uses the game's own models. This comparison cannot isolate the cost of texture resolution.
