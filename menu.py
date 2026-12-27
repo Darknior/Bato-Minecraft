@@ -1,6 +1,7 @@
 from pathlib import Path
 import xml.etree.ElementTree as ET
 import os, sys, traceback
+import zipfile
 import base64, json, re
 from functools import lru_cache
 
@@ -1017,6 +1018,12 @@ def show(restart, ready):
                     page, row, feedback = 'accounts', entries.index(chosen)+1 if chosen else 0, ''
                     continue
                 if row == 0:
+                    try:
+                        up.check_test_runtime()
+                    except (OSError, ValueError, KeyError, zipfile.BadZipFile) as exc:
+                        up.log(str(exc))
+                        page, row, feedback = 'updates', 0, str(exc)[:65]
+                        continue
                     if not online: return True
                     return ('prism', False, detected if choice == 'auto' else choice)
                 feedback = ''

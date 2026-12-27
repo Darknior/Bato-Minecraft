@@ -180,6 +180,44 @@ def texture_catalog():
     return sorted(entries, key=lambda x: Version(x['version']), reverse=True)
 
 
+def check_test_runtime():
+    """A local overlay can hide newer JARs in the shared TEST installation."""
+    if not (ROOT / 'run-dev').is_file() or not (ROOT / 'packages').is_dir():
+        return
+    mc, loader = base()
+    mods = paths()
+    changes = {}
+    for key, spec in read(ROOT / 'install-lock.json')['files'].items():
+        if 'package' not in spec:
+            continue
+        require(key in mods, 'Module absent · ' + key)
+        rel = str(mods[key].relative_to(ROOT))
+        target = safe(rel)
+        if sha(target.read_bytes()) == spec['digest']:
+            continue
+        current = modmeta(target)
+        rule = current.get('depends', {}).get('minecraft', '*')
+        if matches(mc, rule):
+            continue
+        source = under(ROOT / 'packages', spec['package'])
+        data = source.read_bytes()
+        require(sha(data) == spec['digest'], 'Empreinte invalide · ' + key)
+        replacement = modmeta(data)
+        require(replacement['id'] == key and matches(mc, replacement['depends']['minecraft']),
+                'Module incompatible · ' + key)
+        changes[rel] = data
+    path = under(ROOT, f'shared/loaders/{loader}/loader.json')
+    meta = read(path)
+    classpath(mc, loader)
+    if changes:
+        snapshot(changes)
+        write_changes(changes)
+        log('TEST · ' + ', '.join(changes))
+    if set(meta) == {'inheritsFrom', 'libraries'} and meta['inheritsFrom'] != mc:
+        meta['inheritsFrom'] = mc
+        atomic(path, json.dumps(meta).encode())
+
+
 def installed():
     import runtimes
     mc, loader = base()

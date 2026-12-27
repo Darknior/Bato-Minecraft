@@ -34,3 +34,16 @@ Microsoft sign-in, external servers and multi-machine LAN still need separate ch
 The final local build includes CouchcraftOmegaIris `446b940` and Iris `4bd7b7326`. With enclosed views 0.1.1 installed, Ultra reached 42.6 FPS on OpenGL and 43.7 FPS on Vulkan with four players outdoors. Ultra Realistic with Pro reached 77.3 FPS solo on OpenGL. This checks coexistence outdoors. It does not measure underground transitions.
 
 Continuity reports 3.0.1+26.3. Iris warns about a duplicate sunPosition uniform in Derivative. Water was visible in the captured views, but the shots cannot establish that all weather and lighting effects are correct.
+
+## Lab.10 follow-up
+
+Physics Pro v190b compares Vulkan workgroup counts against minimums as signed Java integers. The RX 9070 XT exposes 4,294,967,295 groups on X, which becomes −1. A conditional Couchcraft mixin saturates unsigned counts above Integer.MAX_VALUE only during the FFT availability check. All minimum checks remain in place. The Pro archive stays unchanged.
+
+| Two views, Ultra Realistic | Classic ocean | FFT ocean |
+| --- | ---: | ---: |
+| Vulkan | 30.2 FPS | 24.4 FPS |
+| OpenGL | 31.3 FPS | 28.5 FPS |
+
+Same static scene and sampling method as above. Water was visible in both views after a fresh start with FFT selected. Switching modes during gameplay still needs verification. Classic remains the default.
+
+TEST checks the client, libraries and pinned mod dependencies before dispatching either launch path. An incompatible package is backed up and replaced only when the replacement matches the locked digest and Minecraft version. On the lab VM, retire stale local copies before mounting the NAS overlay. Keep video settings and Microsoft profiles local.

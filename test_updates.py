@@ -33,6 +33,27 @@ def mod(k, v, mc='26.3.x'):
 
 
 class Updates(unittest.TestCase):
+    def test_test_overlay_repair(self):
+        (self.root / 'run-dev').touch()
+        key = 'couchcraft_omega'
+        target = self.root / 'game/mods/omega.jar'
+        (target.parent / (key + '.jar')).rename(target)
+        good = target.read_bytes()
+        stale = mod(key, '0.2.0+lab.8', '~26.2')
+        u.atomic(target, stale)
+        pkg = self.root / 'packages/omega.jar'
+        u.atomic(pkg, stale)
+        spec = {'package': pkg.name, 'digest': u.sha(good)}
+        u.atomic(self.root / 'install-lock.json', json.dumps({'files': {key: spec}}).encode())
+        with self.assertRaises(ValueError):
+            u.check_test_runtime()
+        self.assertEqual(target.read_bytes(), stale)
+        u.atomic(pkg, good)
+        u.check_test_runtime()
+        self.assertEqual(target.read_bytes(), good)
+        u.check_test_runtime()
+        self.assertEqual(len(list(u.STORE.glob('*/manifest.json'))), 1)
+
     def test_texture_install_update_restore(self):
         pack = archive({'pack.mcmeta': {'pack': {}}, 'assets/minecraft/textures/block/test.png': b'test'})
         cfg = self.root / 'game/options.txt'
