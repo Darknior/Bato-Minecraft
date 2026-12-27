@@ -55,3 +55,25 @@ The TEST installation pins [ViaFabricPlus 5.2.2](https://modrinth.com/mod/viafab
 Couchcraft sets the version on a temporary connection entry, retaining the resource pack preference and leaving saved favorites and LAN alone. Direct addresses without a status response use normal connection behavior. The optional integration falls back to native connections without ViaFabricPlus.
 
 A loopback listener received protocol 767 with translation and 779 without it. The test stopped at the handshake. Authentication and public server policies were outside its scope. Split-screen smoke tests passed on Vulkan with two players and OpenGL with four.
+
+## Patrix 256× and shared shader data
+
+Ultra Realistic still uses 32 native chunks and 12 simulation chunks. In the graphics menu, use left or right on Ultra Realistic to select 32× or 256×, then confirm. The selector appears when all five HD files have the expected sizes and the machine has at least 24 GiB of physical RAM. This experimental guard does not measure video memory. On this TV the HD preset nearly filled a 16 GiB GPU. The standard 4 GiB Java heap increases to 10 GiB only while the HD set is selected.
+
+- Obtain the optional HD files manually from [Patrix on Patreon](https://www.patreon.com/patrix). Put the five original ZIPs in `game/resourcepacks/` as `Patrix_26.3_256x_{basic,addon,bonus,items,mobs}.zip`, one file per suffix. Models is the shared sixth layer. Applying the profile checks all five SHA-256 digests and uses the free 32× set on a missing or mismatched file. No paid assets are distributed.
+- [Physics Mod](https://minecraftphysicsmod.com/) is a separate choice. Install Pro manually in `visuals/` as `physics-mod-pro-v190b-fabric-mc-26.4.jar` or leave it absent for the free edition.
+- Couchcraft lab.12 reduces Patrix connected tiles at load time (256 to 64 pixels). Full-size connected tiles overflowed the block atlas and Minecraft dropped the packs. Base textures stay at their supplied resolution. Iris matches normal and specular maps to the resulting tile dimensions.
+- Derivative 26.5 uses normal and specular mapping with reflection filtering off. Disabling only the compute pass left red speckles on stone and brick. The full filter bypass cleared the test wall. This is a preset workaround, not an upstream shader fix.
+- Iris lab.2 reuses immutable raw shader textures by descriptor and device until the last view releases them. Derivative's three tables total about 16.5 MiB. Four views avoid three extra copies, about 49.5 MiB of payload before driver overhead. Logs confirmed four users and matching releases. Terrain atlases were already shared. Camera-dependent buffers stay separate.
+
+### TV spot checks
+
+RX 9070 XT, 1920 × 1080, VSync off, 120 FPS cap. One nine-second sample per fixed scene after warm-up. The peak covers the whole GPU sampled every 250 ms. Guest orientations varied between runs. These are diagnostic samples, not matched performance comparisons.
+
+| Backend | Players | Patrix | Landscape FPS | Wall FPS | Peak GiB |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| OpenGL | 1 | 256× | 81.2 | 106.7 | 11.03 |
+| Vulkan | 1 | 256× | 72.5 | 102.9 | 12.63 |
+| OpenGL | 4 | 256× | 15.4 | 18.8 | 15.65 |
+| Vulkan | 4 | 256× | 28.9 | 16.9 | 15.83 |
+| Vulkan | 4 | 32× | 14.3 | 18.1 | 10.47 |

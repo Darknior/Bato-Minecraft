@@ -167,6 +167,9 @@ class Updates(unittest.TestCase):
         self.assertEqual(json.loads(values['incompatibleResourcePacks']), layers)
         self.assertTrue((self.root / 'game/mods/bato-emf.jar').exists())
         self.assertIn('NORMAL_MAP=true', (self.root/'game/shaderpacks/Derivative.zip.txt').read_text())
+        config = (self.root/'game/shaderpacks/Derivative.zip.txt').read_text()
+        self.assertIn('SPECULAR_MAP=true', config)
+        self.assertIn('REFLECTION_FILTER=false', config)
         with zipfile.ZipFile(self.root / u.PARTICLES) as z:
             self.assertEqual(json.loads(z.read('assets/minecraft/models/block/granite2.json'))['textures']['particle'], '#all')
         self.assertIn('simulationDistance:12\n', opts.read_text())
@@ -177,6 +180,25 @@ class Updates(unittest.TestCase):
         self.assertFalse(any(p.exists() for p in managed))
         self.assertNotIn('Patrix', opts.read_text())
         self.assertTrue((self.root / 'game/mods/iris.jar').exists())
+
+    def test_private_texture_set(self):
+        raw = archive({})
+        (self.root/'java.template').write_text('-Xmx4096M')
+        self.enterContext(patch.object(u, 'hd_memory', return_value=True))
+        self.enterContext(patch.object(u, 'PATRIX_HD', dict.fromkeys(u.PATRIX_HD, (len(raw), u.sha(raw)))))
+        for rel in u.PATRIX_HD:
+            self.assertFalse(u.hd_complete())
+            u.atomic(self.root / rel, raw)
+        self.assertTrue(u.hd_complete(verify=True))
+        self.assertIn('Patreon', dict(u.visual_status())['Patrix 256×'])
+        u.atomic(self.root / rel, b'x' * len(raw))
+        self.assertFalse(u.hd_complete(verify=True))
+        for size, heap in [(32, 4096), (256, 10240)]:
+            (self.root/'game/options.txt').write_text(f'resourcePacks:["file/Patrix_26.3_{size}x_basic.zip"]')
+            self.assertEqual(u.java_options(self.root), [f'-Xmx{heap}M'])
+        with patch.object(u, 'hd_memory', return_value=False):
+            self.assertFalse(u.hd_complete())
+            self.assertEqual(u.java_options(self.root), ['-Xmx4096M'])
 
     def test_loader_supplies_mixinextras(self):
         u.atomic(self.root / 'game/mods/lithium.jar', archive({'fabric.mod.json': {

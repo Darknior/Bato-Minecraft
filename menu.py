@@ -425,6 +425,7 @@ def show(restart, ready):
     previews = {}
     feedback = ''
     page = 'main'
+    has_hd = use_hd = False
     entries = accounts.profiles()
     chosen = accounts.active(entries)
     online = chosen is not None
@@ -469,7 +470,7 @@ def show(restart, ready):
                 if task == 'check':
                     result = up.check()
                     result = (*result, up.compatible_updates(result[0], current))
-                elif task == 'graphics': result = up.apply_graphics(arg)
+                elif task == 'graphics': result = up.apply_graphics(arg, use_hd)
                 elif task == 'install':
                     first_run.install(progress.put)
                     result = up.installed()
@@ -510,11 +511,14 @@ def show(restart, ready):
 
     def finish():
         nonlocal busy, notice, catalog, failed, checked, page, row, current, prepared, button, issue
-        nonlocal offers, options, scene, feedback
+        nonlocal offers, options, scene, feedback, use_hd
         data, error = results.get()
         task, busy = busy, ''
         if task == 'graphics':
             feedback = ('Erreur · ' + error[:70]) if error else 'Profil appliqué · ' + up.PRESETS[row][0]
+            if not error and row == 5:
+                use_hd = up.active_patrix(root) == 256
+                feedback += ' · Patrix ' + ('256×' if use_hd else '32×')
         elif error:
             notice = 'Erreur · ' + error
         elif task == 'install':
@@ -706,7 +710,8 @@ def show(restart, ready):
             if previews[idx]: canvas.blit(previews[idx],(526,116))
             else: txt(705,300,'Aperçu indisponible',22)
             txt(515,521,desc,20,width=710,center=True)
-            style='Patrix 32×' if idx==5 else 'Default HD 512×' if hd else 'Textures d’origine'
+            patrix_label = ('< Patrix 256× >' if use_hd else '< Patrix 32× >') if has_hd else 'Patrix 32×'
+            style=patrix_label if idx==5 else 'Default HD 512×' if hd else 'Textures d’origine'
             light_label='Derivative 26.5' if idx==5 else 'Shaders activés' if light else 'Sans shaders'
             txt(515,560,f'{style}   ·   {light_label}   ·   Simulation {sim} chunks',18,'#ffffaa',width=710,center=True)
             stone(58,516,425,57,'Retour',row==len(up.PRESETS))
@@ -737,7 +742,7 @@ def show(restart, ready):
                 if mainlist and i-2<len(keys):
                     txt(500,y+2,display_version(current[keys[i-2]]),19,color,width=235)
                 txt(762 if mainlist else 510,y+2,note,18,
-                    '#ffdf48' if ' · conflit' in note or ' · à vérifier' in note else color if sel else '#b3fca7',
+                    '#ffdf48' if ' · conflit' in note or ' · à vérifier' in note or note.startswith('Patreon') else color if sel else '#b3fca7',
                     width=374 if mainlist else 620)
             center(529,'Appliquer depuis les profils graphiques' if page=='visuals' else msg or ('Choisir un composant pour voir ses versions.' if mainlist else
                               'Choisir une version pour vérifier sa compatibilité.'),17,'#ffffaa')
@@ -868,7 +873,7 @@ def show(restart, ready):
             if e.type == p.QUIT and busy != 'install':
                 if login: login.cancel()
                 return False
-            if (page == 'language' or (page=='main' and current and row>=2)) and not (prepared or offers or login or removing):
+            if ((page == 'graphics' and row == 5 and has_hd) or page == 'language' or (page=='main' and current and row>=2)) and not (prepared or offers or login or removing):
                 step = 0
                 if e.type == p.KEYDOWN:
                     step = int(e.key == p.K_RIGHT) - int(e.key == p.K_LEFT)
@@ -882,7 +887,9 @@ def show(restart, ready):
                         step = horizontal
                     axes['x', e.instance_id] = horizontal
                 if step:
-                    if page=='main':
+                    if page=='graphics':
+                        use_hd = not use_hd
+                    elif page=='main':
                         row = row ^ 1
                     elif 1 <= row < len(LANGUAGES):
                         next_row = row+1 if row%2 else row-1
@@ -1027,6 +1034,8 @@ def show(restart, ready):
                     if not online: return True
                     return ('prism', False, detected if choice == 'auto' else choice)
                 feedback = ''
+                has_hd = row == 1 and up.hd_complete()
+                use_hd = has_hd and up.active_patrix(root) != 32
                 page, row = ('graphics' if row == 1 else 'updates'), 0
             elif page == 'graphics':
                 if back or row == len(up.PRESETS):

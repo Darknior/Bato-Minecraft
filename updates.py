@@ -547,6 +547,36 @@ PATRIX = (
     'game/resourcepacks/Patrix_26.3_models.zip',
 )
 
+PATRIX_HD = {
+    'game/resourcepacks/Patrix_26.3_256x_basic.zip': (1751247287, '99dbaaf070e1c0f07664a2775d7f13a1675a9d2de5b5aa32036b257d1ce3061d'),
+    'game/resourcepacks/Patrix_26.3_256x_addon.zip': (375993438, '7cadd5a6c2d446e2906160ee7f539194733ceb63226282ca4073d927006109c3'),
+    'game/resourcepacks/Patrix_26.3_256x_bonus.zip': (111411832, '33d2ce0ebbdadfd1fa815582511b9c5ebd0102f9fc4ffba90fe56348e33cb081'),
+    'game/resourcepacks/Patrix_26.3_256x_items.zip': (96018863, '31761cb769a45054989bf0bcd2bd83da7c9e1a0a15a9f3949d7f70202759604f'),
+    'game/resourcepacks/Patrix_26.3_256x_mobs.zip': (516865253, '2c09a3c738daaacb5e2da52d2959865b5d29b3db9f4feb4197766077ab1c85c3'),
+}
+
+
+def hd_memory():
+    try:
+        return os.sysconf('SC_PHYS_PAGES') * os.sysconf('SC_PAGE_SIZE') >= 24 * 1024 * MiB
+    except (ValueError, OSError, AttributeError):
+        return False
+
+
+def hd_complete(verify=False):
+    if not hd_memory():
+        return False
+    for rel, (size, digest) in PATRIX_HD.items():
+        path = under(ROOT, rel)
+        if not path.is_file() or path.stat().st_size != size:
+            return False
+        if verify:
+            with path.open('rb') as stream:
+                if hashlib.file_digest(stream, 'sha256').hexdigest() != digest:
+                    return False
+    return True
+
+
 REALISM = {
     PATRIX[0]: ('https://cdn.modrinth.com/data/olO1TaXd/versions/V9k0Ak3w/Patrix_26.3_32x_basic.zip', 76017425, 'da9e9e17ec3a2808dd1440d45d37f85a65191a3d921a47bcb15050fd501df9bc'),
     PATRIX[1]: ('https://cdn.modrinth.com/data/olO1TaXd/versions/V9k0Ak3w/Patrix_26.3_32x_addon.zip', 17507922, 'e30f911706d2007c3edf6dd9a0f98d7ff76478e325be375a674f05720991ceab'),
@@ -562,6 +592,14 @@ REALISM = {
 
 
 def visual_status():
+    yield 'Patrix 256×', 'Patreon · Manuel uniquement · Repli gratuit 32×'
+    for rel, (size, _) in PATRIX_HD.items():
+        path = under(ROOT, rel)
+        state = 'Non installé' if not path.is_file() else 'Installé' if path.stat().st_size == size else 'à vérifier'
+        yield 'Patrix ' + path.stem.split('_')[-1].title() + ' 256×', '26.3 · ' + state
+    if not hd_memory():
+        yield 'Patrix 256× RAM', '24 GiB · Repli gratuit 32×'
+    yield 'Physics Mod Pro (v190b)', 'Patreon · Manuel uniquement · Physics Mod gratuit'
     for (name, version), (rel, (_, size, _)) in zip(VISUAL_VERSIONS, REALISM.items(), strict=True):
         target = safe(rel)
         cache = under(ROOT, 'visuals/' + target.name)
@@ -578,8 +616,22 @@ def visual_status():
         yield name, version + ' · ' + state
 
 
+def active_patrix(root):
+    opts = root / 'game/options.txt'
+    if opts.is_file():
+        for line in opts.read_text().splitlines():
+            if line.startswith('resourcePacks:'):
+                for size in (256, 32):
+                    if f'Patrix_26.3_{size}x_basic.zip' in line:
+                        return size
+    return None
+
+
 def java_options(root):
-    return shlex.split((root / 'java.template').read_text())
+    args = shlex.split((root / 'java.template').read_text())
+    if hd_memory() and active_patrix(root) == 256:
+        args = ['-Xmx10240M' if arg in ('-Xmx4096M', '-Xmx4G') else arg for arg in args]
+    return args
 
 
 def realism_changes(enabled):
@@ -696,7 +748,7 @@ def pro_shader(changes):
 PARTICLES = 'game/resourcepacks/Bato-Particles-26.4.1.zip'
 
 
-def particle_layer(changes):
+def particle_layer(changes, layers):
     # Only override Patrix models with missing particle references on 26.4.1.
     rules = {
         r'block/(?:andesite|diorite|granite|netherrack|stone)[23]': 'all',
@@ -710,8 +762,8 @@ def particle_layer(changes):
     }
     prefix = 'assets/minecraft/models/'
     models = {}
-    for rel in PATRIX:
-        with zipfile.ZipFile(io.BytesIO(changes[rel]) if rel in changes else safe(rel)) as src:
+    for rel in layers:
+        with zipfile.ZipFile(io.BytesIO(changes[rel]) if rel in changes else under(ROOT, rel)) as src:
             for name in src.namelist():
                 if not name.startswith(prefix) or not name.endswith('.json'):
                     continue
@@ -735,13 +787,14 @@ def particle_layer(changes):
     changes[PARTICLES] = stream.getvalue()
 
 
-def graphics_changes(index):
+def graphics_changes(index, use_hd=True):
     _, view, sim, hd, light, _ = PRESETS[index]
     packs = ['vanilla']
     changes = realism_changes(index == 5)
     if index == 5:
-        packs.extend('file/' + Path(path).name for path in PATRIX)
-        particle_layer(changes)
+        layers = (*PATRIX_HD, PATRIX[-1]) if use_hd and hd_complete(verify=True) else PATRIX
+        packs.extend('file/' + Path(path).name for path in layers)
+        particle_layer(changes, layers)
         packs.extend(['file/' + Path(PARTICLES).name, 'continuity:glass_pane_culling_fix'])
     if hd:
         version = texture_version()
@@ -761,7 +814,7 @@ def graphics_changes(index):
         config = 'game/shaderpacks/' + iris['shaderPack'] + '.txt'
         source = safe(config) if safe(config).exists() else safe('game/shaderpacks/Derivative.zip.txt')
         changes[config] = edited(source, '=', dict(
-            NORMAL_MAP='true', SPECULAR_MAP='false', PARALLAX='false',
+            NORMAL_MAP='true', SPECULAR_MAP='true', REFLECTION_FILTER='false', PARALLAX='false',
             VOLUMETRIC_FOG_DENSITY='1.0',
             BLOOM_AMOUNT='0.3', AUTO_EXPOSURE_BIAS='-0.5', SPECULAR_HIGHLIGHT_BRIGHTNESS='0.25'))
     elif light:
@@ -776,9 +829,9 @@ def graphics_changes(index):
         ('game/options.txt', ':', settings), ('game/config/iris.properties', '=', iris))}
 
 
-def apply_graphics(index):
+def apply_graphics(index, use_hd=True):
     require(not JOURNAL.exists(), 'Restauration nécessaire')
-    changes = graphics_changes(index)
+    changes = graphics_changes(index, use_hd)
     before = snapshot(changes)
     atomic(JOURNAL, json.dumps(dict(before=before, prior=read(LAST) if LAST.exists() else None)).encode())
     try:
