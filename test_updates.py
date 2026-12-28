@@ -172,15 +172,17 @@ class Updates(unittest.TestCase):
             u.add_givre([], {})
         self.assertEqual(u.safe(u.GIVRE).read_bytes(),data)
 
-    def test_essential_culling(self):
-        for name in ('DEVELOPMENT.txt','visuals/trial-ec.jar'):
-            u.atomic(self.root/name,b'fixture')
-        with patch.object(u, 'TRIAL_SHA',u.sha(b'fixture')), patch.object(u,'graphics_changes',side_effect=lambda *a:{}):
-            u.apply_graphics(0)
-            self.assertTrue(u.safe(u.TRIAL_MOD).exists())
-            self.assertFalse(u.safe(u.TRIAL_STATE).exists())
-            u.apply_graphics(1)
-            self.assertFalse(u.safe(u.TRIAL_MOD).exists())
+    def test_base_presets_remove_culling(self):
+        for name in ('DEVELOPMENT.txt', 'visuals/trial-ec.jar'):
+            u.atomic(self.root/name, b'fixture')
+        with patch.object(u, 'TRIAL_SHA', u.sha(b'fixture')), patch.object(u, 'graphics_changes', side_effect=lambda *a: {}):
+            for index in range(5):
+                with self.subTest(preset=u.PRESETS[index][0]):
+                    u.atomic(u.safe(u.TRIAL_MOD), b'fixture')
+                    u.apply_graphics(index)
+                    self.assertFalse(u.safe(u.TRIAL_MOD).exists())
+                    self.assertFalse(u.safe(u.TRIAL_STATE).exists())
+                    self.assertTrue((self.root/'visuals/trial-ec.jar').is_file())
 
     def test_on_demand(self):
         self.assertEqual(set(u.PATRIX_HD), {128, 256})
@@ -255,6 +257,9 @@ class Updates(unittest.TestCase):
             self.assertEqual(cfg['oceanRenderer'], int(key == "R3"))
             self.assertEqual(cfg['oceanPhysics'], key != "R1")
             self.assertIn(f"renderDistance:{u.TIERS[key][1]}", u.safe("game/options.txt").read_text().splitlines())
+        u.apply_graphics(0)
+        self.assertFalse(u.safe(u.TRIAL_MOD).exists())
+        self.assertFalse(u.safe(u.TRIAL_STATE).exists())
         u.hd_complete.side_effect = lambda n: n == 128
         self.assertEqual(u.tier_size("R2"), 128)
         u.hd_complete.side_effect = lambda n: False

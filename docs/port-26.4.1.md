@@ -154,7 +154,7 @@ Both builds use a maximum banner radius of 12. The two-player Vulkan gallery p95
 
 Locations (X, Y, Z, yaw, pitch) were (838.5, 91, 717.5, -15, 29), (851.3, 96, 752.7, 12, 10), (639.5, 66, 541.5, 180, 13) and (729, 71, 1071, 0, 20). The close wall is a temporary construction in the benchmark copy.
 
-EntityCulling 1.12.3 was evaluated separately. At four players on Vulkan it increased the banner result from 10.1 to 14.5 FPS while the gallery changed from 16.1 to 15.0 FPS. Its culling task tracks one camera at a time. This test does not verify visibility for widely separated players. These were the lab.14 results. Lab.20 installs the mod for Essential and the three realistic presets.
+EntityCulling 1.12.3 was evaluated separately. At four players on Vulkan it increased the banner result from 10.1 to 14.5 FPS while the gallery changed from 16.1 to 15.0 FPS. Its culling task tracks one camera at a time. This test does not verify visibility for widely separated players. These were the lab.14 results. Lab.20 enables the mod only for the three Ultra Realistic presets (Mini, Balanced and Max). Selecting any of the five standard presets removes the managed mod from the active folder.
 
 ### Alpine preview measurements
 

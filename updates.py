@@ -799,8 +799,8 @@ def smoke_budget(key):
 
 def trial_changes(index, choice):
     key = choice if index == 5 and (choice in TRIALS or choice in TIERS) else None
-    enable_ec = (key in TIERS or (key and key[1]=='2') or
-                 (index == 0 and trial_enabled(ROOT)))
+    # V2/G2 are legacy A/B probes, never offered in the preset menu.
+    enable_ec = key in TIERS or key in ('V2', 'G2')
     if safe(TRIAL_MOD).exists():
         require(sha(safe(TRIAL_MOD).read_bytes()) == TRIAL_SHA, 'EntityCulling modifié')
     if enable_ec:
