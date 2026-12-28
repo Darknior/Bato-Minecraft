@@ -413,6 +413,9 @@ def show(restart, ready):
     profile = up.base() if (root / 'base.json').exists() else None
     current = up.installed() if profile and up.client_ready(profile[0]) else None
     progress = Queue()
+    hd_prompt = None
+    hd_progress = Queue()
+    transfer = (0, 1, '')
     auto_file = root / 'updates-disabled'
     auto_disabled = auto_file.exists()
     results = Queue()
@@ -471,7 +474,10 @@ def show(restart, ready):
                 if task == 'check':
                     result = up.check()
                     result = (*result, up.compatible_updates(result[0], current))
-                elif task == 'graphics': result = up.apply_graphics(arg, resolution)
+                elif task in ('graphics', 'hd'):
+                    if task == 'hd':
+                        up.install_hd(resolution, hd_progress.put)
+                    result = up.apply_graphics(arg, resolution)
                 elif task == 'install':
                     first_run.install(progress.put)
                     result = up.installed()
@@ -515,7 +521,7 @@ def show(restart, ready):
         nonlocal offers, options, scene, feedback, resolution
         data, error = results.get()
         task, busy = busy, ''
-        if task == 'graphics':
+        if task in ('graphics', 'hd'):
             feedback = ('Erreur · ' + error[:70]) if error else 'Profil appliqué · ' + up.PRESETS[5 if 'R1' in resolutions else row][0]
             if not error and (row == 5 or 'R1' in resolutions):
                 resolution = up.selected_trial(root) or up.active_patrix(root) or 32
@@ -725,6 +731,7 @@ def show(restart, ready):
             if tier:
                 label, view, sim = up.TIERS[tier]
                 size = up.tier_size(tier)
+                target = up.HD_TARGET[tier]
                 desc = f'<  {label}  ·  Patrix {size}×  ·  {view} chunks  >'
                 wave = 'Eau simple' if tier=='R1' or not (root/'visuals'/up.PRO_FILE).exists() else ('FFT auto' if tier=='R3' else 'Vagues Pro')
                 detail = f'Vulkan · Simulation {sim} · {wave} · ' + ('128× → 64× et moins' if size==128 else 'Détail adaptatif')
@@ -734,8 +741,11 @@ def show(restart, ready):
             if idx == 5 and not tiers and up.trial_enabled(root) and not manual:
                 desc = 'Ultra réaliste · Très gourmand en ressources'
                 detail = 'Valider pour choisir Mini, Équilibré ou Max'
-            if tier and size < {'R1':32,'R2':128,'R3':256}[tier]:
+            if tier and size < target:
                 detail = 'Repli ' + str(size) + '× · ' + ('Moins de 24 Gio de RAM' if not up.hd_memory() else 'Pack HD absent ou incomplet')
+                if up.hd_memory():
+                    desc = f'{label}  ·  Patrix {target}×  ·  {view} chunks'
+                    detail = 'Pack HD sur demande · Confirmation avant téléchargement'
             txt(515,521,desc,20,width=710,center=True)
             txt(515,560,detail,18,'#ffffaa',width=710,center=True)
             stone(58,516,425,57,'Retour',row==len(data)-1)
@@ -774,7 +784,22 @@ def show(restart, ready):
             center(529,'Appliquer depuis les profils graphiques' if page=='visuals' else msg or ('Choisir un composant pour voir ses versions.' if mainlist else
                               'Choisir une version pour vérifier sa compatibilité.'),17,'#ffffaa')
             stone(408,570,464,48,'Retour',row==len(data)-1)
-        if busy in ('inspect','apply','choices','graphics'):
+        if hd_prompt:
+            target, amount, count = hd_prompt
+            panel(154,200,972,310)
+            center(242, f'Installer Patrix {target}× ?', 30)
+            center(298, f'{count} fichiers  ·  {amount/up.MiB:.1f} Mio à transférer', 22, '#a5f2d4')
+            center(348, 'ZIP locaux ou GitHub si disponible · Refuser conserve le profil actuel', 17)
+            for n,label in enumerate(('Non', 'Oui')):
+                stone(205+n*445,410,425,57,label,n==button,20)
+        elif busy == 'hd':
+            done,total,filename = transfer
+            panel(170,230,940,250)
+            center(265, filename if done < total else 'Vérification et application du profil…', 22, width=870)
+            center(330, f'{done/up.MiB:.1f} / {total/up.MiB:.1f} Mio  ·  {100*done//total} %', 22)
+            p.draw.rect(canvas, '#263643', (240,393,800,18))
+            p.draw.rect(canvas, '#80e7c2', (240,393,800*done//total,18))
+        elif busy in ('inspect','apply','choices','graphics'):
             panel(170,245,940,230)
             center(302,msg,25,width=860)
             scenery.meter(p,canvas,393)
@@ -889,6 +914,8 @@ def show(restart, ready):
         if busy in ('install', 'batch') and not up.stop_install.is_set() and not progress.empty():
             while not progress.empty():
                 notice = ('Installation · ' if busy == 'install' else '') + progress.get()
+        while not hd_progress.empty():
+            transfer = hd_progress.get()
         if not results.empty():
             if up.stop_install.is_set():
                 return False
@@ -896,11 +923,11 @@ def show(restart, ready):
         for e in p.event.get():
             move = 0
             ok = back = False
-            if busy in ('apply', 'batch', 'choices', 'inspect', 'graphics') or up.stop_install.is_set(): continue
+            if busy in ('apply', 'batch', 'choices', 'inspect', 'graphics', 'hd') or up.stop_install.is_set(): continue
             if e.type == p.QUIT and busy != 'install':
                 if login: login.cancel()
                 return False
-            if ((page == 'graphics' and (row == 5 or 'R1' in resolutions) and len(resolutions) > 1) or page == 'language' or (page=='main' and current and row>=2)) and not (prepared or offers or login or removing):
+            if ((page == 'graphics' and (row == 5 or 'R1' in resolutions) and len(resolutions) > 1) or page == 'language' or (page=='main' and current and row>=2)) and not (prepared or offers or login or removing or hd_prompt):
                 step = 0
                 if e.type == p.KEYDOWN:
                     step = int(e.key == p.K_RIGHT) - int(e.key == p.K_LEFT)
@@ -925,7 +952,7 @@ def show(restart, ready):
                         if next_row<len(LANGUAGES): row = next_row
                     feedback = ''
                     continue
-            if prepared or offers or removing:
+            if prepared or offers or removing or hd_prompt:
                 if e.type == p.KEYDOWN and e.key in (p.K_LEFT, p.K_RIGHT): move = 1
                 elif e.type == p.JOYAXISMOTION and e.axis == 0:
                     horizontal = abs(e.value) > .65
@@ -964,6 +991,15 @@ def show(restart, ready):
                     login.cancel()
                     Thread(target=login.proc.wait,daemon=True).start()
                     login = qr = None
+                continue
+            if hd_prompt:
+                if move:
+                    button = 1-button
+                if ok or back:
+                    if ok and button == 1:
+                        transfer = (0, hd_prompt[1], 'Préparation…')
+                        start('hd', 5)
+                    hd_prompt = None
                 continue
             if removing:
                 if move:
@@ -1095,7 +1131,18 @@ def show(restart, ready):
                     resolution = active if active in resolutions else 32
                     row, feedback = 5, ''
                 else:
-                    start('graphics', 5 if 'R1' in resolutions else row)
+                    index = 5 if 'R1' in resolutions else row
+                    try:
+                        missing = up.missing_hd(resolution) if index == 5 else {}
+                    except (OSError, ValueError) as exc:
+                        feedback = str(exc)[:65]
+                        continue
+                    if missing:
+                        hd_prompt = (up.HD_TARGET.get(resolution,resolution),
+                                     sum(n for n,_ in missing.values()),len(missing))
+                        button = 0
+                    else:
+                        start('graphics', index)
             elif back or row == len(rows()) - 1:
                 if page == 'updates': page, row = 'main', 3
                 else: page, row = 'updates', previous_row

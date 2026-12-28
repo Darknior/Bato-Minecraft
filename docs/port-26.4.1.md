@@ -6,7 +6,7 @@ Development build 0.6.0 runs in a separate TEST installation. Keep a copy of 26.
 
 - Couchcraft Omega lab.9 adapts the GUI, controller, cursor and network APIs and queues split-screen logins so multiple guests cannot configure the same Fabric connection registry at once.
 - Iris 1.12.5 lab.1 keeps a separate pipeline per view on both backends. Sodium 0.9.4 lab.1 uses the 26.4 terrain implementation. Fabric API is 0.170.1+26.4.1 and Loader stays at 0.20.1.
-- Ultra Realistic uses 32 native chunks and 12 simulation chunks without Distant Horizons. It loads [Patrix 32× release 93](https://modrinth.com/resourcepack/patrix-32x/version/93) in ascending priority order, Basic, Addon, Bonus and Models. The author targets **26.3**. This is experimental compatibility. The launcher checks the pinned archives and generates a local particle override. It leaves the original ZIPs intact. Switching presets turns off the extra packs.
+- Ultra Realistic uses native chunks without Distant Horizons. It loads [Patrix 32× release 93](https://modrinth.com/resourcepack/patrix-32x/version/93) in ascending priority order, Basic, Addon, Bonus and Models. The author targets **26.3**. This is experimental compatibility. The launcher checks the pinned archives and generates a local particle override. It leaves the original ZIPs intact. Switching presets turns off the extra packs.
 - The same preset uses Continuity, Lithium, ETF, EMF and Physics Mod. The public path uses Physics 3.2.8. Users with a private Fabric v190b build for 26.4 can supply it locally. Neither Pro nor any Minecraft client files are included here.
 
 ## TV measurements
@@ -58,17 +58,13 @@ A loopback listener received protocol 767 with translation and 779 without it. T
 
 ## Patrix resolution and shared shader data
 
-Ultra Realistic uses 32 native chunks and 12 simulation chunks. Use left and right on this row to cycle through installed resolutions and confirm to apply. The free 32× set stays available. A private set appears when all its files have the expected sizes and the machine has at least 24 GiB of physical RAM. This experimental guard does not measure video memory. The standard 4 GiB Java heap increases to 10 GiB only while a private HD set is selected.
+Ultra Realistic opens three presets. Mini uses the free Patrix 32× set and 12 chunks, Balanced 128× and 16 chunks, Max 256× and 32 chunks. The two HD presets require 24 GiB of system RAM. The launcher shows the fallback on smaller machines.
 
-Obtain the optional HD files manually from [Patrix on Patreon](https://www.patreon.com/patrix). Put the original ZIPs in `game/resourcepacks/`. Use one archive per suffix, for example `Patrix_26.3_64x_basic.zip`.
+The base install fetches the four official 32× ZIPs, including shared models. For optional HD, place the original [Patrix ZIPs](https://www.patreon.com/patrix) in `visuals/` to import or `game/resourcepacks/` if already installed. Use `Patrix_26.3_128x_basic.zip` and the matching addon, bonus, items and mobs ZIPs. Replace 128 with 256 for Max. Keep the original ZIPs intact. The launcher asks before importing or downloading missing files. It checks size and SHA-256, preserves completed files on interruption and leaves the active profile unchanged if transfer fails. No HD assets are bundled. The reserved GitHub release tag `patrix-26.3` has no public files at the time of this build.
 
-| Resolution | Suffixes in load order |
-|---|---|
-| 64× | basic, addon, bonus (items and mobs are included in basic) |
-| 128× | basic, addon, bonus, items, mobs |
-| 256× | basic, addon, bonus, items, mobs |
+**Bato Givre & Village** ships as an independent versioned ZIP in `textures/`. To update, refresh the ZIP, version and SHA-256 in updates.py. Reapplying a realistic preset installs this layer below the official ZIPs. The separate particle fix only supplies missing references. No Patrix file needs rebuilding.
 
-Models is shared. Applying the profile verifies the selected set with SHA-256. A missing or mismatched file selects the free 32× set. No paid assets are distributed.
+Static images of 128×128 or larger keep their CPU mip copies for 120 seconds after upload. The render thread then retires them in batches. Animated sprites, source images and GPU atlas levels stay available. Moving the camera back to an ore requires no CPU conversion. This reduces native RAM after loading, without lowering peak atlas allocation. Use `-Dcouchcraft.keepMips=true` to disable reclamation and `-Dcouchcraft.mipStats=true` to record bytes released.
 
 - [Physics Mod](https://minecraftphysicsmod.com/) is a separate choice. Install Pro manually in `visuals/` as `physics-mod-pro-v190b-fabric-mc-26.4.jar` or leave it absent for the free edition.
 - Couchcraft lab.13 reduces 128× and 256× Patrix connected variants to 64× at load time. Full-size connected tiles overflowed the block atlas and Minecraft dropped the packs. Base textures stay at their supplied resolution. Iris matches normal and specular maps to the resulting tile dimensions.
@@ -125,7 +121,8 @@ RX 9070 XT, 1920 × 1080, VSync off, 120 FPS cap. One nine-second sample per fix
 
 ## Split-screen stress tests · lab.14
 
-For local co-op, select **Ultra Realistic**, use left or right to choose **Patrix 64×** if installed and confirm. The launcher retains manual HD selection and the free 32× option. Only one resource stack is active for all cameras.
+The 64× measurements below describe a historical build. This preset is no longer offered.
+
 
 - **Bato Minecraft** sets Physics Pro's banner radius to 12 when applying this preset. For Vulkan and the automatic backend, volumetric smoke changes to pixelated smoke. Explicit OpenGL keeps the current setting. Smoke set to off stays off. Selecting OpenGL later does not restore volumetric smoke automatically.
 - **Couchcraft** counts distinct nearby banner positions over half-second windows. The budget starts at 32 divided by the number of views. Above one, two or four times the budget, the simulation radius falls to seven, four or two blocks respectively. This affects the optional Physics Pro cloth pass. Normal flags remain visible.
@@ -157,7 +154,7 @@ Both builds use a maximum banner radius of 12. The two-player Vulkan gallery p95
 
 Locations (X, Y, Z, yaw, pitch) were (838.5, 91, 717.5, -15, 29), (851.3, 96, 752.7, 12, 10), (639.5, 66, 541.5, 180, 13) and (729, 71, 1071, 0, 20). The close wall is a temporary construction in the benchmark copy.
 
-EntityCulling 1.12.3 was evaluated separately. At four players on Vulkan it increased the banner result from 10.1 to 14.5 FPS while the gallery changed from 16.1 to 15.0 FPS. Its culling task tracks one camera at a time. This test does not verify visibility for widely separated players. It is not bundled.
+EntityCulling 1.12.3 was evaluated separately. At four players on Vulkan it increased the banner result from 10.1 to 14.5 FPS while the gallery changed from 16.1 to 15.0 FPS. Its culling task tracks one camera at a time. This test does not verify visibility for widely separated players. These were the lab.14 results. Lab.20 installs the mod for Essential and the three realistic presets.
 
 ### Alpine preview measurements
 

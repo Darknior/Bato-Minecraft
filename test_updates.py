@@ -152,6 +152,88 @@ class Updates(unittest.TestCase):
         self.assertNotIn('Patrix', (self.root / 'game/options.txt').read_text())
         self.assertFalse(any((self.root / p).exists() for p in u.PATRIX))
 
+    def test_independent_givre(self):
+        data = (Path(__file__).parent / u.GIVRE_SOURCE).read_bytes()
+        u.atomic(self.root / u.GIVRE_SOURCE, data)
+        self.assertEqual(u.sha(data), u.GIVRE_SHA)
+        with zipfile.ZipFile(io.BytesIO(data)) as z:
+            self.assertIsNone(z.testzip())
+            self.assertTrue(all(n == 'pack.mcmeta' or n.startswith('assets/minecraft/textures/')
+                                for n in z.namelist()))
+        changes = {}
+        packs = ['vanilla']
+        u.add_givre(packs, changes)
+        self.assertEqual(packs, ['vanilla','file/Bato-Givre-Village.zip'])
+        self.assertEqual(changes, {u.GIVRE:data})
+        u.write_changes(changes)
+        self.assertIn(u.GIVRE_VERSION,dict(u.visual_status())['Bato · Givre & Village'])
+        u.atomic(self.root / u.GIVRE_SOURCE, b'invalid')
+        with self.assertRaises(ValueError):
+            u.add_givre([], {})
+        self.assertEqual(u.safe(u.GIVRE).read_bytes(),data)
+
+    def test_essential_culling(self):
+        for name in ('DEVELOPMENT.txt','visuals/trial-ec.jar'):
+            u.atomic(self.root/name,b'fixture')
+        with patch.object(u, 'TRIAL_SHA',u.sha(b'fixture')), patch.object(u,'graphics_changes',side_effect=lambda *a:{}):
+            u.apply_graphics(0)
+            self.assertTrue(u.safe(u.TRIAL_MOD).exists())
+            self.assertFalse(u.safe(u.TRIAL_STATE).exists())
+            u.apply_graphics(1)
+            self.assertFalse(u.safe(u.TRIAL_MOD).exists())
+
+    def test_on_demand(self):
+        self.assertEqual(set(u.PATRIX_HD), {128, 256})
+        self.assertEqual([sum(n for n, _ in files.values()) for files in u.PATRIX_HD.values()],
+                         [818763969, 2851536673])
+        raw = b'x'*(u.MiB+1)
+        files = {path:(len(raw),u.sha(raw)) for path in u.PATRIX_HD[128]}
+        self.enterContext(patch.object(u, 'PATRIX_HD', {128:files}))
+        self.enterContext(patch.object(u, 'hd_memory', return_value=True))
+        requests, events = [], []
+        def fetch(url, timeout):
+            requests.append(url)
+            return io.BytesIO(raw)
+        self.enterContext(patch.object(u.urllib.request, 'urlopen', fetch))
+        self.assertFalse(u.missing_hd('R1'))
+        self.assertEqual(len(u.missing_hd('R2')),5)
+        self.assertFalse(requests)
+        first, second, *_ = files
+        u.atomic(self.root / first,raw)
+        u.atomic(self.root / 'visuals' / Path(second).name,raw)
+        u.install_hd('R2',events.append)
+        self.assertEqual(len(requests),3)
+        self.assertTrue(all('128x' in url for url in requests))
+        self.assertFalse(u.missing_hd('R2'))
+        self.assertEqual(events[-1][:2],(4*len(raw),4*len(raw)))
+        self.assertEqual([v[0] for v in events],sorted(v[0] for v in events))
+        self.assertTrue(u.hd_complete(128,verify=True))
+
+    def test_failed_hd(self):
+        path = next(iter(u.PATRIX_HD[256]))
+        self.enterContext(patch.object(u, 'PATRIX_HD', {256:{path:(2,u.sha(b'ab'))}}))
+        with patch.object(u, 'hd_memory', return_value=False):
+            self.assertFalse(u.missing_hd('R3'))
+        self.enterContext(patch.object(u, 'hd_memory', return_value=True))
+        for bad in (b'a', b'xx', b'abc'):
+            with patch.object(u.urllib.request, 'urlopen',return_value=io.BytesIO(bad)):
+                with self.assertRaises(ValueError):
+                    u.install_hd('R3',lambda event:None)
+            self.assertFalse((self.root/path).exists())
+        with patch.object(u.urllib.request,'urlopen',side_effect=OSError):
+            with self.assertRaisesRegex(ValueError,'Patreon'):
+                u.install_hd('R3',lambda event:None)
+        self.assertFalse((self.root/path).exists())
+
+    def test_visual_base(self):
+        raw = b'fixture'
+        with patch.dict(u.REALISM,{path:(path,len(raw),u.sha(raw)) for path in u.PATRIX}), \
+             patch.object(u,'TRIAL_SHA',u.sha(raw)),patch.object(u,'fetch',return_value=raw) as fetch:
+            u.install_visual_base(self.root,lambda msg:None)
+            self.assertEqual([c.args[0] for c in fetch.call_args_list],[*u.PATRIX,u.EC_URL])
+            u.install_visual_base(self.root,lambda msg:None)
+            self.assertEqual(fetch.call_count,5)
+
     def test_named_tiers(self):
         for name in ('run-dev', 'DEVELOPMENT.txt', 'java.template', 'visuals/trial-ec.jar'):
             u.atomic(self.root/name, b'fixture')
@@ -173,8 +255,8 @@ class Updates(unittest.TestCase):
             self.assertEqual(cfg['oceanRenderer'], int(key == "R3"))
             self.assertEqual(cfg['oceanPhysics'], key != "R1")
             self.assertIn(f"renderDistance:{u.TIERS[key][1]}", u.safe("game/options.txt").read_text().splitlines())
-        u.hd_complete.side_effect = lambda n: n == 64
-        self.assertEqual(u.tier_size("R2"), 64)
+        u.hd_complete.side_effect = lambda n: n == 128
+        self.assertEqual(u.tier_size("R2"), 128)
         u.hd_complete.side_effect = lambda n: False
         self.assertEqual(u.tier_size("R3"), 32)
 
@@ -187,7 +269,7 @@ class Updates(unittest.TestCase):
         u.atomic(self.root/'visuals'/u.PRO_FILE, b'pro')
         u.atomic(self.root/u.PHYSICS_CONFIG, b'{"bannerPhysics":false,"smokeMode":"OFF"}')
         def options(index, size):
-            return {'game/options.txt': b'preferredGraphicsBackend:"default"\nresourcePacks:["file/Patrix_26.3_64x_basic.zip"]\n'}
+            return {'game/options.txt': b'preferredGraphicsBackend:"default"\nresourcePacks:["file/Patrix_26.3_128x_basic.zip"]\n'}
         u.graphics_changes.side_effect = options
         for key in u.TRIALS:
             u.apply_graphics(5, key)
@@ -201,7 +283,7 @@ class Updates(unittest.TestCase):
             self.assertEqual('-Dcouchcraft.fullFrames=true' in u.java_options(self.root),key[1] in '46')
             self.assertEqual(u.read(u.safe(u.PHYSICS_CONFIG))['smokeMode'],
                              'VOLUMETRIC' if key[1] in '56' else 'PIXELATED')
-        u.apply_graphics(5, 64)
+        u.apply_graphics(5, 128)
         self.assertIsNone(u.selected_trial(self.root))
         self.assertEqual(u.read(u.safe(u.PHYSICS_CONFIG)), dict(bannerPhysics=False, smokeMode='OFF'))
 
@@ -255,8 +337,10 @@ class Updates(unittest.TestCase):
                 self.assertEqual(active[1:-2], ['file/' + Path(x).name for x in (*files, u.PATRIX[-1])])
                 self.assertEqual(u.active_patrix(self.root), n)
                 u.atomic(self.root / rel, b'x' * len(raw))
-                u.apply_graphics(5, n)
-                self.assertEqual(u.active_patrix(self.root), 32)
+                before = opts.read_bytes()
+                with self.assertRaisesRegex(ValueError,'modifié'):
+                    u.apply_graphics(5, n)
+                self.assertEqual(opts.read_bytes(), before)
                 self.assertEqual((self.root / rel).read_bytes(), b'x' * len(raw))
         u.apply_graphics(1)
         self.assertFalse(any(p.exists() for p in managed))
@@ -269,7 +353,7 @@ class Updates(unittest.TestCase):
         self.enterContext(patch.object(u, 'hd_memory', return_value=True))
         self.enterContext(patch.object(u, 'PATRIX_HD', {n: dict.fromkeys(files, (len(raw), u.sha(raw))) for n, files in u.PATRIX_HD.items()}))
         for n, files in u.PATRIX_HD.items():
-            self.assertEqual(len(files), 3 if n == 64 else 5)
+            self.assertEqual(len(files), 5)
             for rel in files:
                 self.assertFalse(u.hd_complete(n))
                 u.atomic(self.root / rel, raw)
@@ -277,7 +361,7 @@ class Updates(unittest.TestCase):
             self.assertIn('Patreon', dict(u.visual_status())[f'Patrix {n}×'])
             u.atomic(self.root / rel, b'x' * len(raw))
             self.assertFalse(u.hd_complete(n, verify=True))
-        for size, heap in [(32, 4096), (64, 10240), (128, 10240), (256, 10240)]:
+        for size, heap in [(32, 4096), (128, 10240), (256, 10240)]:
             (self.root/'game/options.txt').write_text(f'resourcePacks:["file/Patrix_26.3_{size}x_basic.zip"]')
             self.assertEqual(u.active_patrix(self.root), size)
             self.assertEqual(u.java_options(self.root), [f'-Xmx{heap}M'])

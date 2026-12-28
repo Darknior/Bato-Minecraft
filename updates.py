@@ -457,7 +457,7 @@ def atomic(p, data, *, durable=True):
 def safe(rel):
     p = Path(rel)
     require(
-        str(p) in REALISM or str(p) in (TRIAL_STATE, ALPINE, PHYSICS_CONFIG, PARTICLES, 'game/shaderpacks/Derivative.zip.txt', 'game/shaderpacks/Derivative-Pro.zip.txt', 'base.json', 'game/config/iris.properties', 'game/options.txt')
+        str(p) in REALISM or str(p) in (TRIAL_STATE, GIVRE, ALPINE, PHYSICS_CONFIG, PARTICLES, 'game/shaderpacks/Derivative.zip.txt', 'game/shaderpacks/Derivative-Pro.zip.txt', 'base.json', 'game/config/iris.properties', 'game/options.txt')
         or (p.parent == Path('game/resourcepacks') and re.fullmatch(r'Default HD 512x Demo [0-9.]+\.zip', p.name))
         or (p.parent == Path('game/mods') and p.suffix == '.jar')
         or (p.parent == Path('game/shaderpacks') and p.suffix == '.zip'), 'Fichier non géré')
@@ -548,11 +548,6 @@ PATRIX = (
 )
 
 PATRIX_HD = {
-    64: {
-        'game/resourcepacks/Patrix_26.3_64x_basic.zip': (211242263, '3dea1e72c2fb7d6febf1bc9e2a8a132259a5edc9ab6b577d3038081f5388ddfa'),
-        'game/resourcepacks/Patrix_26.3_64x_addon.zip': (44628833, '13f33188ce92cfff1187e8ee9097546d2acb82a8ff8a79d76495e1c5f77c47d7'),
-        'game/resourcepacks/Patrix_26.3_64x_bonus.zip': (9674498, '684897ddaff420a6a3c03cce5d2a391a66a0618a2d97585f2d1103d3f562f479'),
-    },
     128: {
         'game/resourcepacks/Patrix_26.3_128x_basic.zip': (502345938, 'adfa7bf8ee5db62420bd4b69b89cf885cc77eeac5f58c91d7deaadcf50385050'),
         'game/resourcepacks/Patrix_26.3_128x_addon.zip': (106660794, 'bae9adf578096cdcfde33c29021c80f2a9563f6205d48bc7f4619d8b652a6483'),
@@ -575,6 +570,81 @@ def hd_memory():
         return os.sysconf('SC_PHYS_PAGES') * os.sysconf('SC_PAGE_SIZE') >= 24 * 1024 * MiB
     except (ValueError, OSError, AttributeError):
         return False
+
+
+HD_TARGET = {'R1': 32, 'R2': 128, 'R3': 256}
+HD_RELEASE = 'https://github.com/Darknior/Bato-Minecraft/releases/download/patrix-26.3/'
+EC_URL = 'https://cdn.modrinth.com/data/NNAgCjsB/versions/kPeEL9g4/entityculling-fabric-1.12.3-mc26.4.jar'
+
+
+def missing_hd(choice):
+    size = HD_TARGET.get(choice, choice)
+    if size not in PATRIX_HD or not hd_memory():
+        return {}
+    result = {}
+    for rel, spec in PATRIX_HD[size].items():
+        path = under(ROOT, rel)
+        if path.exists():
+            require(path.is_file() and path.stat().st_size == spec[0], 'Vérifier ' + path.name)
+        else:
+            result[rel] = spec
+    return result
+
+
+def install_hd(choice, progress):
+    files = missing_hd(choice)
+    total = sum(size for size, _ in files.values())
+    require(shutil.disk_usage(ROOT).free >= total + 128*MiB, 'Espace disque insuffisant')
+    done = 0
+    for rel, (size, digest) in files.items():
+        dest = under(ROOT, rel)
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        progress((done, total, dest.name))
+        local = under(ROOT, 'visuals/' + dest.name)
+        try:
+            stream = local.open('rb') if local.is_file() else urllib.request.urlopen(
+                HD_RELEASE + dest.name, timeout=45)
+        except OSError as exc:
+            raise ValueError('HD indisponible · Importer les ZIP Patreon ou choisir Mini') from exc
+        with stream, tempfile.TemporaryDirectory(dir=dest.parent) as tmp:
+            part = Path(tmp)/'download'
+            check = hashlib.sha256()
+            written = 0
+            with part.open('xb') as out:
+                while chunk := stream.read(MiB):
+                    written += len(chunk)
+                    require(written <= size, 'Taille incorrecte · ' + dest.name)
+                    out.write(chunk)
+                    check.update(chunk)
+                    progress((done + written, total, dest.name))
+                out.flush()
+                os.fsync(out.fileno())
+            require(written == size and check.hexdigest() == digest, 'ZIP invalide · ' + dest.name)
+            require(not dest.exists(), 'Déjà installé · ' + dest.name)
+            os.replace(part, dest)
+            done += written
+    require(hd_complete(HD_TARGET.get(choice, choice)), 'Pack HD incomplet')
+
+
+def install_visual_base(root, report):
+    # The five HD files per tier are deliberately absent from the initial install.
+    for rel in PATRIX:
+        url, size, digest = REALISM[rel]
+        path = under(root, rel)
+        report(path.name)
+        checkpoint()
+        if path.exists():
+            require(sha(path.read_bytes()) == digest, 'Fichier modifié · ' + path.name)
+        else:
+            data = fetch(url, size+1, 90)
+            require(len(data) == size and sha(data) == digest, 'Pack invalide · ' + path.name)
+            atomic(path, data)
+    ec = under(root, 'visuals/trial-ec.jar')
+    if not ec.exists():
+        report('EntityCulling')
+        data = fetch(EC_URL, 2*MiB, 60)
+        require(sha(data) == TRIAL_SHA, 'EntityCulling invalide')
+        atomic(ec, data)
 
 
 def hd_complete(resolution, verify=False):
@@ -605,9 +675,34 @@ REALISM = {
 }
 
 
+GIVRE_VERSION = '1.0.0'
+GIVRE_SOURCE = f'textures/Bato-Givre-Village-{GIVRE_VERSION}.zip'
+GIVRE = 'game/resourcepacks/Bato-Givre-Village.zip'
+GIVRE_SHA = '7585b23dec1b0e88bf10353f9dedccf3eef396f2b6ba6137d7215b0887098084'
+
+
+def add_givre(packs, changes):
+    source = under(ROOT, GIVRE_SOURCE)
+    if not source.is_file():
+        return
+    data = source.read_bytes()
+    require(sha(data) == GIVRE_SHA, 'Givre & Village modifié')
+    target = safe(GIVRE)
+    if not target.is_file() or target.read_bytes() != data:
+        changes[GIVRE] = data
+    # Resource packs are listed from lowest to highest priority.
+    packs.append('file/' + target.name)
+
+
 def visual_status():
+    state = 'Absent'
+    if under(ROOT,GIVRE_SOURCE).is_file():
+        state = 'Disponible'
+    if safe(GIVRE).is_file() and sha(safe(GIVRE).read_bytes()) == GIVRE_SHA:
+        state = 'Installé'
+    yield 'Bato · Givre & Village', GIVRE_VERSION + ' · ' + state
     for resolution, files in PATRIX_HD.items():
-        yield f'Patrix {resolution}×', 'Patreon · Manuel uniquement · Repli gratuit 32×'
+        yield f'Patrix {resolution}×', 'Patreon · Import ou téléchargement sur demande · Mini 32×'
         for rel, (size, _) in files.items():
             path = under(ROOT, rel)
             state = 'Non installé' if not path.is_file() else 'Installé' if path.stat().st_size == size else 'à vérifier'
@@ -660,7 +755,9 @@ TRIALS = {api+str(i): ('Vulkan' if api == 'V' else 'OpenGL') + ' · ' + name
 
 
 def trial_enabled(root):
-    return (root/'run-dev').is_file() and (root/'DEVELOPMENT.txt').is_file() and (root/'visuals/trial-ec.jar').is_file()
+    return (root/'visuals/trial-ec.jar').is_file() and (
+        (root/'DEVELOPMENT.txt').is_file() or
+        ((root/'base.json').is_file() and read(root/'base.json').get('minecraft') == '26.4.1'))
 
 
 # Keep the old identifiers readable to migrate existing TEST installs.
@@ -668,7 +765,7 @@ TIERS = {'R1': ('1 · Mini', 12, 6), 'R2': ('2 · Équilibré', 16, 8), 'R3': ('
 
 
 def tier_size(key):
-    sizes = {'R1': (), 'R2': (128, 64), 'R3': (256, 128, 64)}
+    sizes = {'R1': (), 'R2': (128,), 'R3': (256, 128)}
     return next((n for n in sizes[key] if hd_complete(n)), 32)
 
 
@@ -678,7 +775,7 @@ def selected_trial(root):
         key = read(path).get('id')
         if key in TIERS and active_patrix(root) == read(path).get('size'):
             return key
-        if key in TRIALS and active_patrix(root) == 64:
+        if key in TRIALS and active_patrix(root) == 128:
             return key
     return None
 
@@ -702,21 +799,31 @@ def smoke_budget(key):
 
 def trial_changes(index, choice):
     key = choice if index == 5 and (choice in TRIALS or choice in TIERS) else None
-    if not key and not safe(TRIAL_STATE).exists() and not safe(TRIAL_MOD).exists():
-        return graphics_changes(index, choice)
-    require(trial_enabled(ROOT), 'Profils réservés à TEST')
+    enable_ec = (key in TIERS or (key and key[1]=='2') or
+                 (index == 0 and trial_enabled(ROOT)))
     if safe(TRIAL_MOD).exists():
         require(sha(safe(TRIAL_MOD).read_bytes()) == TRIAL_SHA, 'EntityCulling modifié')
-    state = read(safe(TRIAL_STATE)) if safe(TRIAL_STATE).exists() else {}
-    size = tier_size(key) if key in TIERS else 64
-    if key and key not in TIERS:
-        require(hd_complete(64), 'Patrix 64× requis')
-        require(under(ROOT, 'visuals/' + PRO_FILE).is_file(), 'Physics Pro requis')
-    if key:
+    if enable_ec:
         for path in (ROOT/'game/mods').glob('*.jar'):
             if path != safe(TRIAL_MOD) and modmeta(path).get('id') == 'entityculling':
                 raise ValueError('EntityCulling déjà présent · ' + path.name)
+    if key:
+        require(trial_enabled(ROOT), 'Composants Ultra absents')
+    state = read(safe(TRIAL_STATE)) if safe(TRIAL_STATE).exists() else {}
+    size = tier_size(key) if key in TIERS else 128
+    if key and key not in TIERS:
+        require(hd_complete(128), 'Patrix 128× requis')
+        require(under(ROOT, 'visuals/' + PRO_FILE).is_file(), 'Physics Pro requis')
     changes = graphics_changes(index, size if key else choice)
+    if enable_ec:
+        data = under(ROOT, 'visuals/trial-ec.jar').read_bytes()
+        require(sha(data) == TRIAL_SHA, 'EntityCulling invalide')
+        if not safe(TRIAL_MOD).exists():
+            changes[TRIAL_MOD] = data
+    elif safe(TRIAL_MOD).exists():
+        changes[TRIAL_MOD] = None
+    if not key and not state:
+        return changes
     opts = 'game/options.txt'
     raw = changes[opts].decode().splitlines()
     def setting(name):
@@ -770,12 +877,6 @@ def trial_changes(index, choice):
                 config[name] = value
         changes[TRIAL_STATE] = None
     changes[PHYSICS_CONFIG] = json.dumps(config, indent=2).encode()
-    if key in TIERS or (key and key[1]=='2'):
-        data = under(ROOT, 'visuals/trial-ec.jar').read_bytes()
-        require(sha(data) == TRIAL_SHA, 'EntityCulling invalide')
-        changes[TRIAL_MOD] = data
-    elif safe(TRIAL_MOD).exists():
-        changes[TRIAL_MOD] = None
     return changes
 
 
@@ -959,7 +1060,11 @@ def graphics_changes(index, resolution=32):
             changes[ALPINE] = data
         packs.extend(['file/' + Path(ALPINE).name, 'continuity:glass_pane_culling_fix'])
     elif index == 5:
-        layers = (*PATRIX_HD[resolution], PATRIX[-1]) if hd_complete(resolution, verify=True) else PATRIX
+        layers = PATRIX
+        if resolution in PATRIX_HD:
+            require(hd_complete(resolution, verify=True), 'Pack HD incomplet ou modifié')
+            layers = (*PATRIX_HD[resolution], PATRIX[-1])
+        add_givre(packs, changes)
         packs.extend('file/' + Path(path).name for path in layers)
         particle_layer(changes, layers)
         packs.extend(['file/' + Path(PARTICLES).name, 'continuity:glass_pane_culling_fix'])
