@@ -517,8 +517,8 @@ def show(restart, ready):
         if task == 'graphics':
             feedback = ('Erreur · ' + error[:70]) if error else 'Profil appliqué · ' + up.PRESETS[row][0]
             if not error and row == 5:
-                resolution = up.active_patrix(root) or 32
-                feedback += ' · Bato Alpine' if resolution == 'alpine' else f' · Patrix {resolution}×'
+                resolution = up.selected_trial(root) or up.active_patrix(root) or 32
+                feedback += ' · '+resolution if resolution in up.TRIALS else ' · Bato Alpine' if resolution == 'alpine' else f' · Patrix {resolution}×'
         elif error:
             notice = 'Erreur · ' + error
         elif task == 'install':
@@ -709,15 +709,24 @@ def show(restart, ready):
             p.draw.rect(canvas,'#e1e1e1',(519,109,702,401),3)
             if previews[idx]: canvas.blit(previews[idx],(526,116))
             else: txt(705,300,'Aperçu indisponible',22)
+            trial = idx == 5 and resolution in up.TRIALS
+            if trial:
+                desc = '<  ' + resolution + '  ·  ' + up.TRIALS[resolution] + '  >'
             txt(515,521,desc,20,width=710,center=True)
             patrix_label = f'< Patrix {resolution}× >' if len(resolutions) > 1 else 'Patrix 32×'
             if resolution == 'alpine':
                 patrix_label = '< Bato Alpine 128× · Preview >'
             style=patrix_label if idx==5 else 'Default HD 512×' if hd else 'Textures d’origine'
             light_label='Derivative 26.5' if idx==5 else 'Shaders activés' if light else 'Sans shaders'
-            txt(515,560,f'{style}   ·   {light_label}   ·   Simulation {sim} chunks',18,'#ffffaa',width=710,center=True)
+            detail = f'{style}   ·   {light_label}   ·   Simulation {sim} chunks'
+            if trial:
+                n = resolution[1]
+                detail = 'Patrix 64×  ·  ' + ('EC oui' if n=='2' else 'EC non') + ('  ·  Fixe' if n in '36' else '  ·  Adaptatif') + ('  ·  Cadres HD' if n in '46' else '  ·  Cadres auto') + ('  ·  Fumée 3D' if n in '56' else '  ·  Fumée pixel')
+            txt(515,560,detail,18,'#ffffaa',width=710,center=True)
             stone(58,516,425,57,'Retour',row==len(up.PRESETS))
             hint = 'Valider pour appliquer au prochain lancement.'
+            if row == 5 and 'V1' in resolutions:
+                hint = 'Gauche / Droite pour choisir le test · Valider pour appliquer'
             center(605,feedback or hint,17)
         else:
             mainlist = page=='updates'
@@ -1038,9 +1047,11 @@ def show(restart, ready):
                 feedback = ''
                 if row == 1:
                     resolutions = [32] + [n for n in up.PATRIX_HD if up.hd_complete(n)]
-                    if (root / up.ALPINE_SOURCE).is_file():
+                    if up.trial_enabled(root) and 64 in resolutions:
+                        resolutions = list(up.TRIALS) + resolutions
+                    elif (root / up.ALPINE_SOURCE).is_file():
                         resolutions.append('alpine')
-                    active = up.active_patrix(root)
+                    active = up.selected_trial(root) or up.active_patrix(root)
                     resolution = active if active in resolutions else 32
                 page, row = ('graphics' if row == 1 else 'updates'), 0
             elif page == 'graphics':

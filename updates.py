@@ -457,7 +457,7 @@ def atomic(p, data, *, durable=True):
 def safe(rel):
     p = Path(rel)
     require(
-        str(p) in REALISM or str(p) in (ALPINE, PHYSICS_CONFIG, PARTICLES, 'game/shaderpacks/Derivative.zip.txt', 'game/shaderpacks/Derivative-Pro.zip.txt', 'base.json', 'game/config/iris.properties', 'game/options.txt')
+        str(p) in REALISM or str(p) in (TRIAL_STATE, ALPINE, PHYSICS_CONFIG, PARTICLES, 'game/shaderpacks/Derivative.zip.txt', 'game/shaderpacks/Derivative-Pro.zip.txt', 'base.json', 'game/config/iris.properties', 'game/options.txt')
         or (p.parent == Path('game/resourcepacks') and re.fullmatch(r'Default HD 512x Demo [0-9.]+\.zip', p.name))
         or (p.parent == Path('game/mods') and p.suffix == '.jar')
         or (p.parent == Path('game/shaderpacks') and p.suffix == '.zip'), 'Fichier non géré')
@@ -649,11 +649,112 @@ def active_patrix(root):
     return None
 
 
+# Temporary TEST profiles. Keys are stable across launches and both login modes.
+TRIAL_STATE = 'game/config/bato-trial.json'
+TRIAL_MOD = 'game/mods/bato-trial-entityculling.jar'
+TRIAL_SHA = 'ce40ab8cf4142025e9fcfcb37e3e1f1d6610173c9ad8a2fa12e9ca71467c09b4'
+TRIAL_NAMES = ('Optimisé', 'EntityCulling activé', 'Bannières fixes 12 blocs',
+               'Cadres en détail complet', 'Fumée volumétrique', 'Référence')
+TRIALS = {api+str(i): ('Vulkan' if api == 'V' else 'OpenGL') + ' · ' + name
+          for api in 'VG' for i, name in enumerate(TRIAL_NAMES, 1)}
+
+
+def trial_enabled(root):
+    return (root/'run-dev').is_file() and (root/'DEVELOPMENT.txt').is_file() and (root/'visuals/trial-ec.jar').is_file()
+
+
+def selected_trial(root):
+    path = root / TRIAL_STATE
+    if trial_enabled(root) and path.is_file() and active_patrix(root) == 64:
+        key = read(path).get('id')
+        if key in TRIALS:
+            return key
+    return None
+
+
+def trial_flags(key):
+    return [arg for numbers, arg in [('36', '-Dcouchcraft.fixedCloth=true'),
+                                     ('46', '-Dcouchcraft.fullFrames=true')] if key and key[1] in numbers]
+
+
+def smoke_budget(key):
+    # V6 remains the unmodified high-cost comparison.
+    if key[1] == '6':
+        return {}
+    if key[1] == '5':
+        return dict(smokePhysicsRange=12., smokeParticleLimit=700,
+                    smokeVolumeShadow=False, smokeVolumeQuality2=1,
+                    particleLifetimeSmokeVolumetric=30.)
+    return dict(smokePhysicsRange=24., smokeParticleLimit=1600, smokeDensity=1.15,
+                smokeColorRed=.72, smokeColorGreen=.72, smokeColorBlue=.72, smokeCampfire=.45)
+
+
+def trial_changes(index, choice):
+    key = choice if index == 5 and choice in TRIALS else None
+    if not key and not safe(TRIAL_STATE).exists() and not safe(TRIAL_MOD).exists():
+        return graphics_changes(index, choice)
+    require(trial_enabled(ROOT), 'Profils réservés à TEST')
+    if safe(TRIAL_MOD).exists():
+        require(sha(safe(TRIAL_MOD).read_bytes()) == TRIAL_SHA, 'EntityCulling modifié')
+    state = read(safe(TRIAL_STATE)) if safe(TRIAL_STATE).exists() else {}
+    if key:
+        require(hd_complete(64), 'Patrix 64× requis')
+        require(under(ROOT, 'visuals/' + PRO_FILE).is_file(), 'Physics Pro requis')
+        for path in (ROOT/'game/mods').glob('*.jar'):
+            if path != safe(TRIAL_MOD) and modmeta(path).get('id') == 'entityculling':
+                raise ValueError('EntityCulling déjà présent · ' + path.name)
+    changes = graphics_changes(index, 64 if key else choice)
+    opts = 'game/options.txt'
+    raw = changes[opts].decode().splitlines()
+    def setting(name):
+        return next((s.split(':',1)[1] for s in raw if s.startswith(name+':')), None)
+    if key:
+        require('file/Patrix_26.3_64x_basic.zip' in setting('resourcePacks'), 'Patrix 64× invalide')
+    current = read(safe(PHYSICS_CONFIG)) if safe(PHYSICS_CONFIG).exists() else {}
+    config = json.loads(changes[PHYSICS_CONFIG]) if PHYSICS_CONFIG in changes else current.copy()
+    fields = ('smokeMode', 'bannerPhysics', 'bannerPhysicsRange')
+    if not state:
+        state = dict(backend=setting('preferredGraphicsBackend'), original={k:current.get(k) for k in fields})
+    # Migrate existing trials once. Restore every field before changing modes.
+    for name in sorted(smoke_budget('V1').keys() | smoke_budget('V5').keys()):
+        value = state['original'].setdefault(name, current.get(name))
+        if value is None:
+            config.pop(name, None)
+        else:
+            config[name] = value
+    backend = json.dumps('vulkan' if key[0]=='V' else 'opengl') if key else state['backend']
+    raw = [s for s in raw if not s.startswith('preferredGraphicsBackend:')]
+    if backend is not None:
+        raw.append('preferredGraphicsBackend:' + backend)
+    changes[opts] = ('\n'.join(raw)+'\n').encode()
+    if key:
+        config.update(**smoke_budget(key), smokeMode='VOLUMETRIC' if key[1] in '56' else 'PIXELATED',
+                      bannerPhysics=True, bannerPhysicsRange=12.0)
+        state['id'] = key
+        changes[TRIAL_STATE] = json.dumps(state).encode()
+    else:
+        for name in fields:
+            value = state['original'].get(name)
+            if value is None:
+                config.pop(name, None)
+            else:
+                config[name] = value
+        changes[TRIAL_STATE] = None
+    changes[PHYSICS_CONFIG] = json.dumps(config, indent=2).encode()
+    if key and key[1]=='2':
+        data = under(ROOT, 'visuals/trial-ec.jar').read_bytes()
+        require(sha(data) == TRIAL_SHA, 'EntityCulling invalide')
+        changes[TRIAL_MOD] = data
+    elif safe(TRIAL_MOD).exists():
+        changes[TRIAL_MOD] = None
+    return changes
+
+
 def java_options(root):
     args = shlex.split((root / 'java.template').read_text())
     if hd_memory() and active_patrix(root) in PATRIX_HD:
         args = ['-Xmx10240M' if arg in ('-Xmx4096M', '-Xmx4G') else arg for arg in args]
-    return args
+    return args + trial_flags(selected_trial(root))
 
 
 def realism_changes(enabled, patrix=True):
@@ -868,7 +969,7 @@ def graphics_changes(index, resolution=32):
 
 def apply_graphics(index, resolution=32):
     require(not JOURNAL.exists(), 'Restauration nécessaire')
-    changes = graphics_changes(index, resolution)
+    changes = trial_changes(index, resolution)
     before = snapshot(changes)
     atomic(JOURNAL, json.dumps(dict(before=before, prior=read(LAST) if LAST.exists() else None)).encode())
     try:

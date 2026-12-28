@@ -152,6 +152,33 @@ class Updates(unittest.TestCase):
         self.assertNotIn('Patrix', (self.root / 'game/options.txt').read_text())
         self.assertFalse(any((self.root / p).exists() for p in u.PATRIX))
 
+    def test_temporary_profiles(self):
+        for name in ('run-dev', 'DEVELOPMENT.txt', 'java.template', 'visuals/trial-ec.jar'):
+            u.atomic(self.root/name, b'fixture')
+        self.enterContext(patch.object(u, 'TRIAL_SHA', u.sha(b'fixture')))
+        self.enterContext(patch.object(u, 'hd_complete', return_value=True))
+        self.enterContext(patch.object(u, 'graphics_changes', return_value={}))
+        u.atomic(self.root/'visuals'/u.PRO_FILE, b'pro')
+        u.atomic(self.root/u.PHYSICS_CONFIG, b'{"bannerPhysics":false,"smokeMode":"OFF"}')
+        def options(index, size):
+            return {'game/options.txt': b'preferredGraphicsBackend:"default"\nresourcePacks:["file/Patrix_26.3_64x_basic.zip"]\n'}
+        u.graphics_changes.side_effect = options
+        for key in u.TRIALS:
+            u.apply_graphics(5, key)
+            self.assertEqual(u.selected_trial(self.root), key)
+            cfg = u.read(u.safe(u.PHYSICS_CONFIG))
+            self.assertEqual(cfg.get('smokeParticleLimit'), {'5':700,'6':None}.get(key[1],1600))
+            self.assertEqual(cfg.get('smokeVolumeShadow'), False if key[1]=='5' else None)
+            self.assertEqual(cfg.get('smokeDensity'), None if key[1] in '56' else 1.15)
+            self.assertEqual(u.safe(u.TRIAL_MOD).exists(), key[1]=='2')
+            self.assertEqual('-Dcouchcraft.fixedCloth=true' in u.java_options(self.root),key[1] in '36')
+            self.assertEqual('-Dcouchcraft.fullFrames=true' in u.java_options(self.root),key[1] in '46')
+            self.assertEqual(u.read(u.safe(u.PHYSICS_CONFIG))['smokeMode'],
+                             'VOLUMETRIC' if key[1] in '56' else 'PIXELATED')
+        u.apply_graphics(5, 64)
+        self.assertIsNone(u.selected_trial(self.root))
+        self.assertEqual(u.read(u.safe(u.PHYSICS_CONFIG)), dict(bannerPhysics=False, smokeMode='OFF'))
+
     def test_graphics_profiles(self):
         self.enterContext(patch.object(u, "base", return_value=("26.4.1", "0.20.1")))
         opts = self.root / 'game/options.txt'
