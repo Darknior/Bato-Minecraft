@@ -515,10 +515,11 @@ def show(restart, ready):
         data, error = results.get()
         task, busy = busy, ''
         if task == 'graphics':
-            feedback = ('Erreur · ' + error[:70]) if error else 'Profil appliqué · ' + up.PRESETS[row][0]
-            if not error and row == 5:
+            feedback = ('Erreur · ' + error[:70]) if error else 'Profil appliqué · ' + up.PRESETS[5 if 'R1' in resolutions else row][0]
+            if not error and (row == 5 or 'R1' in resolutions):
                 resolution = up.selected_trial(root) or up.active_patrix(root) or 32
-                feedback += ' · '+resolution if resolution in up.TRIALS else ' · Bato Alpine' if resolution == 'alpine' else f' · Patrix {resolution}×'
+                if "R1" in resolutions and resolution not in resolutions: resolution = "R2"
+                feedback += ' · '+up.TIERS[resolution][0] if resolution in up.TIERS else ' · '+resolution if resolution in up.TRIALS else ' · Bato Alpine' if resolution == 'alpine' else f' · Patrix {resolution}×'
         elif error:
             notice = 'Erreur · ' + error
         elif task == 'install':
@@ -594,6 +595,8 @@ def show(restart, ready):
                     language_row(),
                     ('Quitter', 'Retour à EmulationStation')]
         if page == 'graphics':
+            if 'R1' in resolutions:
+                return [(v[0], '') for v in up.TIERS.values()] + [('Autres réglages', ''), ('Retour', '')]
             return [(v[0], v[-1]) for v in up.PRESETS] + [('Retour', '')]
         if page == 'visuals':
             return visual_rows + [('Retour', '')]
@@ -693,40 +696,43 @@ def show(restart, ready):
             center(593,feedback or 'Suivre la langue d’EmulationStation',18,'#ffffaa')
         elif page == 'graphics':
             center(39,'Profils graphiques',33)
+            tiers = 'R1' in resolutions
             for i,(label,_) in enumerate(data[:-1]):
-                y=116+i*66
+                y=116+i*(92 if tiers else 66)
                 scene.button(canvas,(58,y,425,56),row==i)
                 txt(78,y+14,label,23,'#ffffaa' if row==i else 'white',width=244)
-                txt(330,y+16,str(up.PRESETS[i][1])+' chunks',18,width=142)
-            idx=min(row,len(up.PRESETS)-1)
+                if tiers and i >= len(resolutions): continue
+                chunks = up.TIERS[resolutions[i]][1] if tiers else up.PRESETS[i][1]
+                txt(330,y+16,str(chunks)+' chunks',18,width=142)
+            idx=5 if tiers else min(row,len(up.PRESETS)-1)
             _,view,sim,hd,light,desc=up.PRESETS[idx]
-            if idx not in previews:
+            tier = resolution if idx == 5 and resolution in up.TIERS else None
+            preview = tier or str(idx+1)
+            if preview not in previews:
                 try:
-                    src = str(root/'ui/previews'/f'{idx+1}.jpg')
-                    previews[idx]=p.transform.smoothscale(p.image.load(src).convert(),(688,387))
+                    src = root/'ui/previews'/f'{preview}.jpg'
+                    if not src.exists(): src = root/'ui/previews'/f'{idx+1}.jpg'
+                    previews[preview]=p.transform.smoothscale(p.image.load(str(src)).convert(),(688,387))
                 except (OSError,p.error):
-                    previews[idx]=None
+                    previews[preview]=None
             p.draw.rect(canvas,'#e1e1e1',(519,109,702,401),3)
-            if previews[idx]: canvas.blit(previews[idx],(526,116))
+            if previews[preview]: canvas.blit(previews[preview],(526,116))
             else: txt(705,300,'Aperçu indisponible',22)
-            trial = idx == 5 and resolution in up.TRIALS
-            if trial:
-                desc = '<  ' + resolution + '  ·  ' + up.TRIALS[resolution] + '  >'
+            if tier:
+                label, view, sim = up.TIERS[tier]
+                size = up.tier_size(tier)
+                desc = f'<  {label}  ·  Patrix {size}×  ·  {view} chunks  >'
+                wave = 'Eau simple' if tier=='R1' or not (root/'visuals'/up.PRO_FILE).exists() else ('FFT auto' if tier=='R3' else 'Vagues Pro')
+                detail = f'Vulkan · Simulation {sim} · {wave} · ' + ('128× → 64× et moins' if size==128 else 'Détail adaptatif')
+            else:
+                style = ('< Bato Alpine >' if resolution=='alpine' else f'< Patrix {resolution}× >') if idx==5 else 'Default HD 512×' if hd else 'Textures d’origine'
+                detail = style + (' · Shaders' if light else ' · Sans shaders') + f' · Simulation {sim} chunks'
             txt(515,521,desc,20,width=710,center=True)
-            patrix_label = f'< Patrix {resolution}× >' if len(resolutions) > 1 else 'Patrix 32×'
-            if resolution == 'alpine':
-                patrix_label = '< Bato Alpine 128× · Preview >'
-            style=patrix_label if idx==5 else 'Default HD 512×' if hd else 'Textures d’origine'
-            light_label='Derivative 26.5' if idx==5 else 'Shaders activés' if light else 'Sans shaders'
-            detail = f'{style}   ·   {light_label}   ·   Simulation {sim} chunks'
-            if trial:
-                n = resolution[1]
-                detail = 'Patrix 64×  ·  ' + ('EC oui' if n=='2' else 'EC non') + ('  ·  Fixe' if n in '36' else '  ·  Adaptatif') + ('  ·  Cadres HD' if n in '46' else '  ·  Cadres auto') + ('  ·  Fumée 3D' if n in '56' else '  ·  Fumée pixel')
             txt(515,560,detail,18,'#ffffaa',width=710,center=True)
-            stone(58,516,425,57,'Retour',row==len(up.PRESETS))
+            stone(58,516,425,57,'Retour',row==len(data)-1)
             hint = 'Valider pour appliquer au prochain lancement.'
-            if row == 5 and 'V1' in resolutions:
-                hint = 'Gauche / Droite pour choisir le test · Valider pour appliquer'
+            if tiers and row < len(resolutions):
+                hint = 'Gauche / Droite pour choisir la qualité · Valider pour appliquer'
             center(605,feedback or hint,17)
         else:
             mainlist = page=='updates'
@@ -884,7 +890,7 @@ def show(restart, ready):
             if e.type == p.QUIT and busy != 'install':
                 if login: login.cancel()
                 return False
-            if ((page == 'graphics' and row == 5 and len(resolutions) > 1) or page == 'language' or (page=='main' and current and row>=2)) and not (prepared or offers or login or removing):
+            if ((page == 'graphics' and (row == 5 or 'R1' in resolutions) and len(resolutions) > 1) or page == 'language' or (page=='main' and current and row>=2)) and not (prepared or offers or login or removing):
                 step = 0
                 if e.type == p.KEYDOWN:
                     step = int(e.key == p.K_RIGHT) - int(e.key == p.K_LEFT)
@@ -900,6 +906,8 @@ def show(restart, ready):
                 if step:
                     if page=='graphics':
                         resolution = resolutions[(resolutions.index(resolution) + step) % len(resolutions)]
+                        if 'R1' in resolutions: row = resolutions.index(resolution)
+                        feedback = ""
                     elif page=='main':
                         row = row ^ 1
                     elif 1 <= row < len(LANGUAGES):
@@ -999,6 +1007,8 @@ def show(restart, ready):
                         row=last if not row else last-1 if row==last else max(0,row-2)
                 else:
                     row = (row + move) % len(rows())
+                    if page == 'graphics' and 'R1' in resolutions and row < len(resolutions):
+                        resolution = resolutions[row]
             elif page == 'accounts':
                 try:
                     if back or row == len(entries)+2:
@@ -1047,21 +1057,31 @@ def show(restart, ready):
                 feedback = ''
                 if row == 1:
                     resolutions = [32] + [n for n in up.PATRIX_HD if up.hd_complete(n)]
-                    if up.trial_enabled(root) and 64 in resolutions:
-                        resolutions = list(up.TRIALS) + resolutions
+                    if up.trial_enabled(root):
+                        resolutions = list(up.TIERS)
                     elif (root / up.ALPINE_SOURCE).is_file():
                         resolutions.append('alpine')
                     active = up.selected_trial(root) or up.active_patrix(root)
+                    if 'R1' in resolutions and active not in up.TIERS:
+                        active = {32:'R1',256:'R3'}.get(active,'R2')
                     resolution = active if active in resolutions else 32
                 page, row = ('graphics' if row == 1 else 'updates'), 0
+                if page == "graphics" and "R1" in resolutions: row = resolutions.index(resolution)
             elif page == 'graphics':
-                if back or row == len(up.PRESETS):
+                if back or row == len(rows())-1:
                     page, row = 'main', 1
                 else:
                     if busy:
                         feedback = 'Vérification GitHub…'
                     else:
-                        start('graphics', row)
+                        if 'R1' in resolutions and row == len(resolutions):
+                            resolutions = [32] + [n for n in up.PATRIX_HD if up.hd_complete(n)]
+                            if (root / up.ALPINE_SOURCE).is_file(): resolutions.append('alpine')
+                            resolution = up.active_patrix(root)
+                            if resolution not in resolutions: resolution = 32
+                            row, feedback = 0, ""
+                        else:
+                            start('graphics', 5 if 'R1' in resolutions else row)
             elif back or row == len(rows()) - 1:
                 if page == 'updates': page, row = 'main', 3
                 else: page, row = 'updates', previous_row

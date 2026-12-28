@@ -663,18 +663,29 @@ def trial_enabled(root):
     return (root/'run-dev').is_file() and (root/'DEVELOPMENT.txt').is_file() and (root/'visuals/trial-ec.jar').is_file()
 
 
+# Keep the old identifiers readable to migrate existing TEST installs.
+TIERS = {'R1': ('1 · Mini', 12, 6), 'R2': ('2 · Équilibré', 16, 8), 'R3': ('3 · Max', 32, 12)}
+
+
+def tier_size(key):
+    sizes = {'R1': (), 'R2': (128, 64), 'R3': (256, 128, 64)}
+    return next((n for n in sizes[key] if hd_complete(n)), 32)
+
+
 def selected_trial(root):
     path = root / TRIAL_STATE
-    if trial_enabled(root) and path.is_file() and active_patrix(root) == 64:
+    if trial_enabled(root) and path.is_file():
         key = read(path).get('id')
-        if key in TRIALS:
+        if key in TIERS and active_patrix(root) == read(path).get('size'):
+            return key
+        if key in TRIALS and active_patrix(root) == 64:
             return key
     return None
 
 
 def trial_flags(key):
     return [arg for numbers, arg in [('36', '-Dcouchcraft.fixedCloth=true'),
-                                     ('46', '-Dcouchcraft.fullFrames=true')] if key and key[1] in numbers]
+                                     ('46', '-Dcouchcraft.fullFrames=true')] if key in TRIALS and key[1] in numbers]
 
 
 def smoke_budget(key):
@@ -690,26 +701,28 @@ def smoke_budget(key):
 
 
 def trial_changes(index, choice):
-    key = choice if index == 5 and choice in TRIALS else None
+    key = choice if index == 5 and (choice in TRIALS or choice in TIERS) else None
     if not key and not safe(TRIAL_STATE).exists() and not safe(TRIAL_MOD).exists():
         return graphics_changes(index, choice)
     require(trial_enabled(ROOT), 'Profils réservés à TEST')
     if safe(TRIAL_MOD).exists():
         require(sha(safe(TRIAL_MOD).read_bytes()) == TRIAL_SHA, 'EntityCulling modifié')
     state = read(safe(TRIAL_STATE)) if safe(TRIAL_STATE).exists() else {}
-    if key:
+    size = tier_size(key) if key in TIERS else 64
+    if key and key not in TIERS:
         require(hd_complete(64), 'Patrix 64× requis')
         require(under(ROOT, 'visuals/' + PRO_FILE).is_file(), 'Physics Pro requis')
+    if key:
         for path in (ROOT/'game/mods').glob('*.jar'):
             if path != safe(TRIAL_MOD) and modmeta(path).get('id') == 'entityculling':
                 raise ValueError('EntityCulling déjà présent · ' + path.name)
-    changes = graphics_changes(index, 64 if key else choice)
+    changes = graphics_changes(index, size if key else choice)
     opts = 'game/options.txt'
     raw = changes[opts].decode().splitlines()
     def setting(name):
         return next((s.split(':',1)[1] for s in raw if s.startswith(name+':')), None)
     if key:
-        require('file/Patrix_26.3_64x_basic.zip' in setting('resourcePacks'), 'Patrix 64× invalide')
+        require(f'file/Patrix_26.3_{size}x_basic.zip' in setting('resourcePacks'), f'Patrix {size}× invalide')
     current = read(safe(PHYSICS_CONFIG)) if safe(PHYSICS_CONFIG).exists() else {}
     config = json.loads(changes[PHYSICS_CONFIG]) if PHYSICS_CONFIG in changes else current.copy()
     fields = ('smokeMode', 'bannerPhysics', 'bannerPhysicsRange')
@@ -722,7 +735,21 @@ def trial_changes(index, choice):
             config.pop(name, None)
         else:
             config[name] = value
-    backend = json.dumps('vulkan' if key[0]=='V' else 'opengl') if key else state['backend']
+    for name in ('oceanPhysics', 'oceanRainDropParticles','oceanRenderer'):
+        if name in state['original'] or key in TIERS:
+            value = state['original'].setdefault(name,current.get(name))
+            if value is None:
+                config.pop(name, None)
+            else:
+                config[name] = value
+    if key in TIERS:
+        _, view, sim = TIERS[key]
+        raw = [v for v in raw if not v.startswith(('renderDistance:', 'simulationDistance:'))]
+        raw += [f'renderDistance:{view}', f'simulationDistance:{sim}']
+        waves = key != 'R1' and under(ROOT, 'visuals/' + PRO_FILE).is_file()
+        config.update(oceanPhysics=waves, oceanRainDropParticles=waves, oceanRenderer=1 if key=='R3' and waves else 0)
+        state['size'] = size
+    backend = json.dumps('vulkan' if key[0] in 'VR' else 'opengl') if key else state['backend']
     raw = [s for s in raw if not s.startswith('preferredGraphicsBackend:')]
     if backend is not None:
         raw.append('preferredGraphicsBackend:' + backend)
@@ -730,6 +757,8 @@ def trial_changes(index, choice):
     if key:
         config.update(**smoke_budget(key), smokeMode='VOLUMETRIC' if key[1] in '56' else 'PIXELATED',
                       bannerPhysics=True, bannerPhysicsRange=12.0)
+        if key == 'R1':
+            config.update(smokePhysicsRange=12., smokeParticleLimit=800, bannerPhysicsRange=6.)
         state['id'] = key
         changes[TRIAL_STATE] = json.dumps(state).encode()
     else:
@@ -741,7 +770,7 @@ def trial_changes(index, choice):
                 config[name] = value
         changes[TRIAL_STATE] = None
     changes[PHYSICS_CONFIG] = json.dumps(config, indent=2).encode()
-    if key and key[1]=='2':
+    if key in TIERS or (key and key[1]=='2'):
         data = under(ROOT, 'visuals/trial-ec.jar').read_bytes()
         require(sha(data) == TRIAL_SHA, 'EntityCulling invalide')
         changes[TRIAL_MOD] = data

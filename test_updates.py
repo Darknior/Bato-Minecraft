@@ -152,6 +152,32 @@ class Updates(unittest.TestCase):
         self.assertNotIn('Patrix', (self.root / 'game/options.txt').read_text())
         self.assertFalse(any((self.root / p).exists() for p in u.PATRIX))
 
+    def test_named_tiers(self):
+        for name in ('run-dev', 'DEVELOPMENT.txt', 'java.template', 'visuals/trial-ec.jar'):
+            u.atomic(self.root/name, b'fixture')
+        self.enterContext(patch.object(u, 'TRIAL_SHA', u.sha(b'fixture')))
+        self.enterContext(patch.object(u, 'hd_complete', return_value=True))
+        self.enterContext(patch.object(u, 'graphics_changes', return_value={}))
+        u.atomic(self.root/'visuals'/u.PRO_FILE, b'pro')
+        u.atomic(self.root/u.PHYSICS_CONFIG, b'{"bannerPhysics":false,"smokeMode":"OFF"}')
+        def options(index, size):
+            return {'game/options.txt': f'preferredGraphicsBackend:"default"\nresourcePacks:["file/Patrix_26.3_{size}x_basic.zip"]\n'.encode()}
+        u.graphics_changes.side_effect = options
+
+        for key, n in zip(u.TIERS, (32,128,256)):
+            u.apply_graphics(5, key)
+            self.assertEqual(u.selected_trial(self.root), key)
+            self.assertEqual(u.active_patrix(self.root), n)
+            self.assertTrue(u.safe(u.TRIAL_MOD).exists())
+            cfg = u.read(u.safe(u.PHYSICS_CONFIG))
+            self.assertEqual(cfg['oceanRenderer'], int(key == "R3"))
+            self.assertEqual(cfg['oceanPhysics'], key != "R1")
+            self.assertIn(f"renderDistance:{u.TIERS[key][1]}", u.safe("game/options.txt").read_text().splitlines())
+        u.hd_complete.side_effect = lambda n: n == 64
+        self.assertEqual(u.tier_size("R2"), 64)
+        u.hd_complete.side_effect = lambda n: False
+        self.assertEqual(u.tier_size("R3"), 32)
+
     def test_temporary_profiles(self):
         for name in ('run-dev', 'DEVELOPMENT.txt', 'java.template', 'visuals/trial-ec.jar'):
             u.atomic(self.root/name, b'fixture')
