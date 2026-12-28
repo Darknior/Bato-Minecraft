@@ -17,12 +17,12 @@
       "digest": "a4dd92aad49c96db70c12e5958febb45aea39db9d05705b9e7cab564c3e24c7b41ed39ce900a955747f2505728198b996320117429a26854781ec47264dbad02"
     },
     "iris": {
-      "package": "iris-1.12.5_mc26.4.1.lab.2.jar",
-      "digest": "8686348e6777ca705dbb7c09624c20da6bd2bd95d5dcbf39a3e12ec624eedb06"
+      "package": "iris-1.12.5_mc26.4.1.lab.3.jar",
+      "digest": "bf3d8a8f722abfcd65c5e4ec4e66beadade52f601a900ce57424913e8966b298"
     },
     "couchcraft_omega": {
-      "package": "couchcraft-omega-0.2.0_lab.17.jar",
-      "digest": "a97cfc7f72ada31950026ccfce51dd7e9c205eb4d68e72df21fe66a80b485d12"
+      "package": "couchcraft-omega-0.2.0_lab.18.jar",
+      "digest": "9470a328eb9287d30a326936b840d967976807ee9201f9d83ea33615b0cbbdb4"
     },
     "default-hd": {
       "url": "https://cdn.modrinth.com/data/Vo7pxueF/versions/l4pMNHhl/Default%20HD%20512x%20Demo%201.5.2.7.zip",

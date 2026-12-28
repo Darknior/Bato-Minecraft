@@ -425,6 +425,7 @@ def show(restart, ready):
     previews = {}
     feedback = ''
     page = 'main'
+    manual = False
     resolutions, resolution = [32], 32
     entries = accounts.profiles()
     chosen = accounts.active(entries)
@@ -596,7 +597,7 @@ def show(restart, ready):
                     ('Quitter', 'Retour à EmulationStation')]
         if page == 'graphics':
             if 'R1' in resolutions:
-                return [(v[0], '') for v in up.TIERS.values()] + [('Autres réglages', ''), ('Retour', '')]
+                return [(v[0], '') for v in up.TIERS.values()] + [('Choix manuel', ''), ('Retour', '')]
             return [(v[0], v[-1]) for v in up.PRESETS] + [('Retour', '')]
         if page == 'visuals':
             return visual_rows + [('Retour', '')]
@@ -695,13 +696,16 @@ def show(restart, ready):
             stone(410,522,460,54,'Retour',row==len(LANGUAGES))
             center(593,feedback or 'Suivre la langue d’EmulationStation',18,'#ffffaa')
         elif page == 'graphics':
-            center(39,'Profils graphiques',33)
+            center(39,'Ultra réaliste' if 'R1' in resolutions else 'Profils graphiques',33)
             tiers = 'R1' in resolutions
             for i,(label,_) in enumerate(data[:-1]):
                 y=116+i*(92 if tiers else 66)
                 scene.button(canvas,(58,y,425,56),row==i)
                 txt(78,y+14,label,23,'#ffffaa' if row==i else 'white',width=244)
                 if tiers and i >= len(resolutions): continue
+                if i == 5 and not tiers and up.trial_enabled(root) and not manual:
+                    txt(330,y+16,'Choisir >',18,width=142)
+                    continue
                 chunks = up.TIERS[resolutions[i]][1] if tiers else up.PRESETS[i][1]
                 txt(330,y+16,str(chunks)+' chunks',18,width=142)
             idx=5 if tiers else min(row,len(up.PRESETS)-1)
@@ -727,10 +731,16 @@ def show(restart, ready):
             else:
                 style = ('< Bato Alpine >' if resolution=='alpine' else f'< Patrix {resolution}× >') if idx==5 else 'Default HD 512×' if hd else 'Textures d’origine'
                 detail = style + (' · Shaders' if light else ' · Sans shaders') + f' · Simulation {sim} chunks'
+            if idx == 5 and not tiers and up.trial_enabled(root) and not manual:
+                desc = 'Ultra réaliste · Très gourmand en ressources'
+                detail = 'Valider pour choisir Mini, Équilibré ou Max'
+            if tier and size < {'R1':32,'R2':128,'R3':256}[tier]:
+                detail = 'Repli ' + str(size) + '× · ' + ('Moins de 24 Gio de RAM' if not up.hd_memory() else 'Pack HD absent ou incomplet')
             txt(515,521,desc,20,width=710,center=True)
             txt(515,560,detail,18,'#ffffaa',width=710,center=True)
             stone(58,516,425,57,'Retour',row==len(data)-1)
             hint = 'Valider pour appliquer au prochain lancement.'
+            if row == 5 and not tiers and up.trial_enabled(root) and not manual: hint = 'Valider pour ouvrir les options Ultra réaliste'
             if tiers and row < len(resolutions):
                 hint = 'Gauche / Droite pour choisir la qualité · Valider pour appliquer'
             center(605,feedback or hint,17)
@@ -1056,32 +1066,36 @@ def show(restart, ready):
                     return ('prism', False, detected if choice == 'auto' else choice)
                 feedback = ''
                 if row == 1:
-                    resolutions = [32] + [n for n in up.PATRIX_HD if up.hd_complete(n)]
-                    if up.trial_enabled(root):
-                        resolutions = list(up.TIERS)
-                    elif (root / up.ALPINE_SOURCE).is_file():
-                        resolutions.append('alpine')
-                    active = up.selected_trial(root) or up.active_patrix(root)
-                    if 'R1' in resolutions and active not in up.TIERS:
-                        active = {32:'R1',256:'R3'}.get(active,'R2')
+                    manual = False
+                    resolutions = [32]
+                    if not up.trial_enabled(root):
+                        resolutions += [n for n in up.PATRIX_HD if up.hd_complete(n)]
+                        if (root / up.ALPINE_SOURCE).is_file(): resolutions.append('alpine')
+                    active = up.active_patrix(root)
                     resolution = active if active in resolutions else 32
                 page, row = ('graphics' if row == 1 else 'updates'), 0
-                if page == "graphics" and "R1" in resolutions: row = resolutions.index(resolution)
             elif page == 'graphics':
                 if back or row == len(rows())-1:
-                    page, row = 'main', 1
-                else:
-                    if busy:
-                        feedback = 'Vérification GitHub…'
+                    if 'R1' in resolutions or manual:
+                        manual, resolutions, resolution, row, feedback = False, [32], 32, 5, ''
                     else:
-                        if 'R1' in resolutions and row == len(resolutions):
-                            resolutions = [32] + [n for n in up.PATRIX_HD if up.hd_complete(n)]
-                            if (root / up.ALPINE_SOURCE).is_file(): resolutions.append('alpine')
-                            resolution = up.active_patrix(root)
-                            if resolution not in resolutions: resolution = 32
-                            row, feedback = 0, ""
-                        else:
-                            start('graphics', 5 if 'R1' in resolutions else row)
+                        page, row = 'main', 1
+                elif busy:
+                    feedback = 'Vérification GitHub…'
+                elif row == 5 and not manual and up.trial_enabled(root):
+                    resolutions = list(up.TIERS)
+                    active = up.selected_trial(root)
+                    resolution = active if active in resolutions else {32:'R1',256:'R3'}.get(up.active_patrix(root),'R2')
+                    row, feedback = resolutions.index(resolution), ''
+                elif 'R1' in resolutions and row == len(resolutions):
+                    manual = True
+                    resolutions = [32] + [n for n in up.PATRIX_HD if up.hd_complete(n)]
+                    if (root / up.ALPINE_SOURCE).is_file(): resolutions.append('alpine')
+                    active = up.active_patrix(root)
+                    resolution = active if active in resolutions else 32
+                    row, feedback = 5, ''
+                else:
+                    start('graphics', 5 if 'R1' in resolutions else row)
             elif back or row == len(rows()) - 1:
                 if page == 'updates': page, row = 'main', 3
                 else: page, row = 'updates', previous_row
