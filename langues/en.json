@@ -234,6 +234,15 @@
     "Appliquer depuis les profils graphiques": "Apply in graphics presets",
     "Installé": "Installed",
     "Repli gratuit 32×": "Free 32× fallback",
-    "Physics Mod gratuit": "Free Physics Mod"
+    "Physics Mod gratuit": "Free Physics Mod",
+    "Équilibré": "Balanced",
+    "Ressources manquantes": "Missing resources",
+    "Scannez les codes Patreon et installez les fichiers manquants à la main.": "Scan the Patreon codes and install the missing files manually.",
+    "Déjà installé": "Already installed",
+    "Absent ou incomplet": "Missing or incomplete",
+    "5 ZIP sans les décompresser": "5 ZIP files, leave compressed",
+    "Configuration disponible": "Available settings",
+    "Physics Mod public": "Public Physics Mod",
+    "Continuer": "Continue"
   }
 }

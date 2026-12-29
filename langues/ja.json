@@ -234,6 +234,15 @@
     "Appliquer depuis les profils graphiques": "グラフィック設定から適用",
     "Installé": "インストール済み",
     "Repli gratuit 32×": "無料の代替版 32×",
-    "Physics Mod gratuit": "無料版 Physics Mod"
+    "Physics Mod gratuit": "無料版 Physics Mod",
+    "Équilibré": "バランス",
+    "Ressources manquantes": "リソースが不足しています",
+    "Scannez les codes Patreon et installez les fichiers manquants à la main.": "Patreon のコードを読み取り、不足しているファイルを手動でインストールしてください。",
+    "Déjà installé": "インストール済み",
+    "Absent ou incomplet": "未導入または不完全",
+    "5 ZIP sans les décompresser": "ZIP ファイル 5 個（解凍不要）",
+    "Configuration disponible": "使用可能な設定",
+    "Physics Mod public": "Physics Mod 公開版",
+    "Continuer": "続行"
   }
 }

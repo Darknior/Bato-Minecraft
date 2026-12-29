@@ -414,6 +414,7 @@ def show(restart, ready):
     migration = bool(profile and profile[0] == '26.3')
     current = up.installed() if profile and not migration and up.client_ready(profile[0]) else None
     progress = Queue()
+    warning = None
     hd_prompt = None
     private_code = None
     cursor = 0
@@ -665,6 +666,44 @@ def show(restart, ready):
     def center(y, label, size=24, color='white', width=1100):
         txt((1280-width)//2,y,label,size,color,width=width,center=True)
 
+    # Offline public Patreon links. Generate PNGs with qrencode -l Q -s 1 -m 4.
+    @lru_cache(maxsize=2)
+    def creator_qr(i):
+        import io
+        url, encoded = (
+            ('https://www.patreon.com/patrix',
+             'iVBORw0KGgoAAAANSUhEUgAAACUAAAAlAQMAAAD/ULJAAAAABlBMVEUAAAD///+l2Z/dAAAAAnRSTlP//8i138cAAAAJcEhZcwAACxIAAAsSAdLdfvwAAACzSURBVAiZY/gPAgyY5AfJew71DN8vbI2vZ/gSFBIIJON+gsh4potA8ftaQPEPoqFANf//XAKq/zHnQ81/hk9/JRjrGX7zXb30n+GPybzn9Qz/Gn7r1DN83BhyEijOc02pnuGz2bHi/wzf+VqTgHZlfM39z/ClX/Xsf4a/BbN56xl+3Z7BABT/alAENF8qKgSo8sr/cqCaOF2g+JfAT5+AZPDxTKAbLokFAd0px8KHzf1gEgBycoKN5DZhegAAAABJRU5ErkJggg=='),
+            ('https://www.patreon.com/Haubna',
+             'iVBORw0KGgoAAAANSUhEUgAAACUAAAAlAQMAAAD/ULJAAAAABlBMVEUAAAD///+l2Z/dAAAAAnRSTlP//8i138cAAAAJcEhZcwAACxIAAAsSAdLdfvwAAACySURBVAiZY/gPAgyY5AdhzQP1DN8vSsfXM3yJaQ8EkpEHLwLJqC1A9vfbD4HiH0RDHeqB6kPq/zP8PuBtV8/wTbHh0X+Gj96vOf8zfN4We/o/ww/vabOA7D+bgusZ/slo+/9n+LPrz4R6hr8HN+/8z/B9tYwj0JwQj2qgXgvb6fUMX2OcWIFmfucpBLlhTThQzT2zYqC9sQ1sQDLiS8Z/IFuGBSh+Rd8QqFdq01Vs7geTAIQWf6lULAJNAAAAAElFTkSuQmCC'),
+        )[i]
+        tile = p.image.load(io.BytesIO(base64.b64decode(encoded)), 'qr.png')
+        side = tile.get_width() * (210 // tile.get_width())
+        return url, p.transform.scale(tile, (side, side))
+
+    def show_warning():
+        size, textures, physics, actual = warning
+        panel(48,24,1184,672)
+        center(50, up.TIERS[resolution][0] + ' · Ressources manquantes', 31, '#ffdc83')
+        center(100, 'Scannez les codes Patreon et installez les fichiers manquants à la main.', 21)
+        for i, (name, ready, hint, folder) in enumerate((
+            (f'Patrix 26.3 · {size}×', textures, '5 ZIP sans les décompresser', 'game/resourcepacks/'),
+            ('Physics Mod Pro', physics, 'JAR Fabric v190b · Minecraft 26.4', 'visuals/'),
+        )):
+            x = 90 + 560*i
+            def line(y, text, n=20, color='white'):
+                txt(x,y,text,n,color,width=540,center=True)
+            line(150, name, 25)
+            line(187, 'Déjà installé' if ready else 'Absent ou incomplet', 20, '#a5f2d4' if ready else '#ffbc87')
+            url, tile = creator_qr(i)
+            canvas.blit(tile, tile.get_rect(center=(x+270,328)))
+            line(438, url, 19, '#a5f2d4')
+            line(476, hint)
+            line(508, folder, 20, '#ffdc83')
+        fallback = 'Physics Mod Pro' if physics else 'Physics Mod public'
+        center(558, f'Configuration disponible · Patrix {actual}× · {fallback}', 22, '#a5f2d4')
+        for i, label in enumerate(('Retour', 'Continuer')):
+            stone(104+i*548,610,524,57,label,i==button,22)
+
     def draw():
         p.mouse.set_visible(private_code is not None or page in ('main', 'graphics'))
         scene.paint(canvas, page!='main')
@@ -835,7 +874,9 @@ def show(restart, ready):
             center(529,'Appliquer depuis les profils graphiques' if page=='visuals' else msg or ('Choisir un composant pour voir ses versions.' if mainlist else
                               'Choisir une version pour vérifier sa compatibilité.'),17,'#ffffaa')
             stone(408,570,464,48,'Retour',row==len(data)-1)
-        if private_code is not None:
+        if warning:
+            show_warning()
+        elif private_code is not None:
             panel(220,64,840,576)
             center(92,'Mot de passe privé · Patrix HD et Physics Pro',28)
             hidden = ' '.join('•' * len(private_code[i:i+4]) for i in range(0,len(private_code),4))
@@ -1043,7 +1084,11 @@ def show(restart, ready):
                 continue
             if e.type == p.MOUSEBUTTONDOWN and e.button == 1 and not (prepared or offers or login or removing or busy):
                 pos = mouse_pos(e)
-                if hd_prompt:
+                if warning:
+                    for i in range(2):
+                        if p.Rect(104+i*548,610,524,57).collidepoint(pos):
+                            button, ok = i, True
+                elif hd_prompt:
                     for i in range(2):
                         if p.Rect(205+i*445,410,425,57).collidepoint(pos):
                             button, ok = i, True
@@ -1061,7 +1106,7 @@ def show(restart, ready):
                             elif tiers and i == len(resolutions)+1 and pos[0] >= 330:
                                 resolution = resolutions[(resolutions.index(resolution)+1)%len(resolutions)]
                                 ok = False
-            if ((page == 'graphics' and (row == 5 or 'R1' in resolutions) and len(resolutions) > 1) or page == 'language' or (page=='main' and current and row>=2)) and not (prepared or offers or login or removing or hd_prompt):
+            if ((page == 'graphics' and (row == 5 or 'R1' in resolutions) and len(resolutions) > 1) or page == 'language' or (page=='main' and current and row>=2)) and not (prepared or offers or login or removing or warning or hd_prompt):
                 step = 0
                 if e.type == p.KEYDOWN:
                     step = int(e.key == p.K_RIGHT) - int(e.key == p.K_LEFT)
@@ -1086,7 +1131,7 @@ def show(restart, ready):
                         if next_row<len(LANGUAGES): row = next_row
                     feedback = ''
                     continue
-            if prepared or offers or removing or hd_prompt:
+            if prepared or offers or removing or warning or hd_prompt:
                 if e.type == p.KEYDOWN and e.key in (p.K_LEFT, p.K_RIGHT): move = 1
                 elif e.type == p.JOYAXISMOTION and e.axis == 0:
                     horizontal = abs(e.value) > .65
@@ -1125,6 +1170,14 @@ def show(restart, ready):
                     login.cancel()
                     Thread(target=login.proc.wait,daemon=True).start()
                     login = qr = None
+                continue
+            if warning:
+                if move:
+                    button = 1-button
+                if ok or back:
+                    warning = None
+                    if ok and button == 1:
+                        start('graphics', 5)
                 continue
             if hd_prompt:
                 if move:
@@ -1272,7 +1325,11 @@ def show(restart, ready):
                 else:
                     index = 5 if 'R1' in resolutions else row
                     # A normal preset never requires a password or a private server.
-                    start('graphics', index)
+                    warning = up.tier_warning(resolution) if index == 5 else None
+                    if warning:
+                        button = 0
+                    else:
+                        start('graphics', index)
             elif back or row == len(rows()) - 1:
                 if page == 'updates': page, row = 'main', 3
                 else: page, row = 'updates', previous_row

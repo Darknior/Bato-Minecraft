@@ -695,8 +695,28 @@ def install_visual_base(root, report):
         atomic(ec, data)
 
 
+def pro_available():
+    path = under(ROOT, 'visuals/' + PRO_FILE)
+    return path.is_file() and path.stat().st_size == PRO_SIZE
+
+
+def tier_warning(key):
+    """Check local files without hashing gigabytes on the menu thread."""
+    if key not in ('R2', 'R3'):
+        return None
+    size = HD_TARGET[key]
+    textures = hd_present(size)
+    physics = pro_available()
+    if not (textures and physics):
+        return size, textures, physics, tier_size(key)
+
+
 def hd_complete(resolution, verify=False):
-    if resolution not in PATRIX_HD or not hd_memory():
+    return hd_memory() and hd_present(resolution, verify)
+
+
+def hd_present(resolution, verify=False):
+    if resolution not in PATRIX_HD:
         return False
     for rel, (size, digest) in PATRIX_HD[resolution].items():
         path = under(ROOT, rel)
@@ -879,7 +899,7 @@ def trial_changes(index, choice):
     size = tier_size(key) if key in TIERS else 128
     if key and key not in TIERS:
         require(hd_complete(128), 'Patrix 128× requis')
-        require(under(ROOT, 'visuals/' + PRO_FILE).is_file(), 'Physics Pro requis')
+        require(pro_available(), 'Physics Pro requis')
     changes = graphics_changes(index, size if key else choice)
     if enable_ec:
         data = under(ROOT, 'visuals/trial-ec.jar').read_bytes()
@@ -919,7 +939,7 @@ def trial_changes(index, choice):
         _, view, sim = TIERS[key]
         raw = [v for v in raw if not v.startswith(('renderDistance:', 'simulationDistance:'))]
         raw += [f'renderDistance:{view}', f'simulationDistance:{sim}']
-        waves = key != 'R1' and under(ROOT, 'visuals/' + PRO_FILE).is_file()
+        waves = key != 'R1' and pro_available()
         config.update(oceanPhysics=waves, oceanRainDropParticles=waves, oceanRenderer=1 if key=='R3' and waves else 0)
         state['size'] = size
     backend = json.dumps('vulkan' if key[0] in 'VR' else 'opengl') if key else state['backend']
@@ -987,7 +1007,7 @@ def realism_changes(enabled, patrix=True):
             continue
         if rel == PHYSICS:
             local = under(ROOT, 'visuals/' + PRO_FILE)
-            if local.is_file():
+            if pro_available():
                 cache, size, digest = local, PRO_SIZE, PRO_SHA256
                 url = None
                 config = safe(PHYSICS_CONFIG)
@@ -1150,7 +1170,7 @@ def graphics_changes(index, resolution=32):
                     particles='0', renderClouds='"true"')
     iris = dict(enableShaders='true' if light else 'false')
     if index == 5:
-        pro = under(ROOT, 'visuals/' + PRO_FILE).is_file()
+        pro = pro_available()
         iris['shaderPack'] = pro_shader(changes) if pro else 'Derivative.zip'
         config = 'game/shaderpacks/' + iris['shaderPack'] + '.txt'
         source = safe(config) if safe(config).exists() else safe('game/shaderpacks/Derivative.zip.txt')

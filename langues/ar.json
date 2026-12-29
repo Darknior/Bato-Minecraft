@@ -234,6 +234,15 @@
     "Appliquer depuis les profils graphiques": "طبّق من إعدادات الرسومات",
     "Installé": "المثبت",
     "Repli gratuit 32×": "البديل المجاني 32×",
-    "Physics Mod gratuit": "Physics Mod مجاني"
+    "Physics Mod gratuit": "Physics Mod مجاني",
+    "Équilibré": "متوازن",
+    "Ressources manquantes": "موارد مفقودة",
+    "Scannez les codes Patreon et installez les fichiers manquants à la main.": "امسح رمزي باتريون وثبّت الملفات المفقودة يدويًا.",
+    "Déjà installé": "مثبّت بالفعل",
+    "Absent ou incomplet": "مفقود أو غير مكتمل",
+    "5 ZIP sans les décompresser": "5 ملفات ZIP دون فك الضغط",
+    "Configuration disponible": "الإعدادات المتاحة",
+    "Physics Mod public": "Physics Mod العام",
+    "Continuer": "متابعة"
   }
 }

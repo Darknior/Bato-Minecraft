@@ -234,6 +234,15 @@
     "Appliquer depuis les profils graphiques": "从画质预设中应用",
     "Installé": "已安装",
     "Repli gratuit 32×": "免费备用版 32×",
-    "Physics Mod gratuit": "免费版 Physics Mod"
+    "Physics Mod gratuit": "免费版 Physics Mod",
+    "Équilibré": "均衡",
+    "Ressources manquantes": "缺少资源",
+    "Scannez les codes Patreon et installez les fichiers manquants à la main.": "请扫描 Patreon 二维码并手动安装缺失的文件。",
+    "Déjà installé": "已安装",
+    "Absent ou incomplet": "缺失或不完整",
+    "5 ZIP sans les décompresser": "5 个 ZIP 文件，无需解压",
+    "Configuration disponible": "可用配置",
+    "Physics Mod public": "Physics Mod 公开版",
+    "Continuer": "继续"
   }
 }

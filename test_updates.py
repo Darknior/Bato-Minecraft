@@ -270,12 +270,28 @@ class Updates(unittest.TestCase):
             u.install_visual_base(self.root,lambda msg:None)
             self.assertEqual(fetch.call_count,5)
 
+    def test_tier_warning(self):
+        self.enterContext(patch.object(u, 'PRO_SIZE', 3))
+        self.enterContext(patch.object(u, 'hd_memory', return_value=True))
+        self.enterContext(patch.dict(u.PATRIX_HD, {128: {'pack.zip': (1, '')}}))
+        self.assertIsNone(u.tier_warning('R1'))
+        self.assertEqual(u.tier_warning('R2'), (128, False, False, 32))
+        u.atomic(self.root/'pack.zip', b'x')
+        self.assertEqual(u.tier_warning('R2'), (128, True, False, 128))
+        u.atomic(self.root/'visuals'/u.PRO_FILE, b'pro')
+        self.assertIsNone(u.tier_warning('R2'))
+        self.assertEqual(u.tier_warning('R3'), (256, False, True, 128))
+        u.hd_memory.return_value = False
+        self.assertIsNone(u.tier_warning('R2'))
+        self.assertEqual(u.tier_warning('R3'), (256, False, True, 32))
+
     def test_named_tiers(self):
         for name in ('run-dev', 'DEVELOPMENT.txt', 'java.template', 'visuals/trial-ec.jar'):
             u.atomic(self.root/name, b'fixture')
         self.enterContext(patch.object(u, 'TRIAL_SHA', u.sha(b'fixture')))
         self.enterContext(patch.object(u, 'hd_complete', return_value=True))
         self.enterContext(patch.object(u, 'graphics_changes', return_value={}))
+        self.enterContext(patch.object(u, 'PRO_SIZE', 3))
         u.atomic(self.root/'visuals'/u.PRO_FILE, b'pro')
         u.atomic(self.root/u.PHYSICS_CONFIG, b'{"bannerPhysics":false,"smokeMode":"OFF"}')
         def options(index, size):
@@ -305,6 +321,7 @@ class Updates(unittest.TestCase):
         self.enterContext(patch.object(u, 'TRIAL_SHA', u.sha(b'fixture')))
         self.enterContext(patch.object(u, 'hd_complete', return_value=True))
         self.enterContext(patch.object(u, 'graphics_changes', return_value={}))
+        self.enterContext(patch.object(u, 'PRO_SIZE', 3))
         u.atomic(self.root/'visuals'/u.PRO_FILE, b'pro')
         u.atomic(self.root/u.PHYSICS_CONFIG, b'{"bannerPhysics":false,"smokeMode":"OFF"}')
         def options(index, size):
