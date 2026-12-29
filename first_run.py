@@ -92,11 +92,60 @@ def install_client(version, report):
     u.minecraft(version, data, report)
 
 
+LEGACY_VISUALS = {
+    "game/mods/bato-continuity.jar": "429fb0946118e86cce8ace8b57d07e1971088fb3f8115439bb0f2f12df14f511",
+    "game/mods/bato-lithium.jar": "1105ac94bed633f32e5d79de00139dd2425dca322ba6da74550aceaa889695af",
+    "game/mods/bato-physics.jar": "f4bdcdb66dc49bc31b8ffa69ea9732fcfa909bfdbe961e67dc20e87bc949bbf6",
+    "game/mods/bato-etf.jar": "ed840e36d6135f2d62dfbe19c3c68bd02287aef6805d19ed370bfd7636e54233",
+    "game/mods/bato-emf.jar": "d4e78270aedaf20fe8756f43533f6c768f08de4b41b9be8d5855a75a3c191bbd"
+}
+
+
+def migrate_263(report):
+    """Prepare a matched client and mod set before touching the active profile."""
+    root = u.ROOT
+    u.require(u.base() == ('26.3', LOADER), 'Profil de départ incompatible')
+    lock = u.read(root / 'install-lock.json')['files']
+    mods = u.paths()
+    changes = {}
+    for key in u.MODS:
+        report(key)
+        data = checked(**lock[key])
+        u.require(u.modmeta(data)['id'] == key, 'Mod incorrect · ' + key)
+        dest = mods.get(key, root / 'game/mods' / (key + '.jar'))
+        u.require(key in mods or not dest.exists(), 'Fichier déjà utilisé · ' + dest.name)
+        changes[str(dest.relative_to(root))] = data
+    # Retire only known 26.3 add-ons. Leave private archives in the backup.
+    for rel, digest in LEGACY_VISUALS.items():
+        path = u.safe(rel)
+        if path.exists():
+            u.require(u.sha(path.read_bytes()) == digest, 'Extension personnalisée · ' + path.name)
+            changes[rel] = None
+    if not u.client_ready(MC):
+        install_client(MC, report)
+    u.classpath(MC, LOADER)
+    u.install_visual_base(root, report)
+    report('Sauvegarde des mondes')
+    saves = (root / 'worlds').resolve(strict=True)
+    backup = root / 'backups'
+    u.require(saves.is_dir() and not backup.resolve().is_relative_to(saves), 'Mondes indisponibles')
+    backup.mkdir(exist_ok=True)
+    dest = Path(tempfile.mkdtemp(dir=backup, prefix='worlds-'))
+    shutil.copytree(saves, dest / 'saves', symlinks=True)
+    meta = u.read(root / 'base.json')
+    meta['minecraft'] = MC
+    changes['base.json'] = json.dumps(meta).encode()
+    u.checkpoint()
+    u.transaction(changes, 'minecraft', MC)
+
+
 def install(report):
     root = u.ROOT
     u.require(platform.system() == 'Linux' and platform.machine() == 'x86_64', 'Linux x86_64 requis')
     if (root / 'base.json').exists():
         version, loader = u.base()
+        if version == '26.3':
+            return migrate_263(report)
         u.require(not u.client_ready(version), 'Profil déjà installé')
         install_client(version, report)
         u.classpath(version, loader)

@@ -71,6 +71,21 @@ class FirstRun(unittest.TestCase):
                 first.checked('sample', u.sha(data), local)
             fetch.assert_called_once()
 
+    def test_public_dependencies(self):
+        lock = u.read(package_ports.ROOT / 'install-lock.json')
+        for key in u.MODS:
+            self.assertTrue(lock['files'][key]['url'].startswith('https://'))
+            self.assertNotIn('package', lock['files'][key])
+
+    def test_migration_rejects_bad_download_before_switch(self):
+        original = b'{"minecraft":"26.3","fabricloader":"0.20.1"}'
+        (self.root / 'base.json').write_bytes(original)
+        (self.root / 'install-lock.json').write_bytes((package_ports.ROOT / 'install-lock.json').read_bytes())
+        with patch.object(u, 'fetch', return_value=b'damaged'), self.assertRaisesRegex(ValueError, 'Empreinte'):
+            first.install(lambda message: None)
+        self.assertEqual((self.root / 'base.json').read_bytes(), original)
+        self.assertFalse((self.root / 'game/mods').exists())
+
     def test_ports_archive(self):
         output = self.root / 'ports.zip'
         package_ports.package(output)

@@ -1,4 +1,4 @@
-> **Development branch for Minecraft 26.4.1.** See the [TV test report](docs/port-26.4.1.md) and [local build instructions](tools/iris/README.md). The public installer below still targets the stable release.
+> **0.6.0 · Minecraft Java 26.4.1** — [TV measurements](docs/port-26.4.1.md) · [Local builds](tools/iris/README.md) · [Avatar gallery](docs/test-264/test-264-package.md)
 
 <p align="center">
   <img src="ui/assets/title.png" width="900" alt="Bato Minecraft • Java Edition">
@@ -14,6 +14,7 @@
   <a href="#install-from-ports">Install</a> ·
   <a href="#release-history">Releases</a> ·
   <a href="#compare-six-graphics-profiles">Graphics</a> ·
+  <a href="docs/givre-village/">Givre &amp; Village</a> · <a href="docs/givre-village/decors.md">Blocks</a> · <a href="textures/">Texture packs</a> ·
   <a href="#four-player-performance">Benchmarks</a> ·
   <a href="#menu-language">Languages</a> ·
   <a href="#contribute">Contribute</a></strong>
@@ -52,6 +53,7 @@ Bato Minecraft starts one native Java installation for one to four local players
 
 | Launcher | Highlights | Explore |
 | --- | --- | --- |
+| 0.6.0 | Local parties, controller guide, progression, avatar editor and Ultra Realistic tiers | [Co-op](https://github.com/Darknior/CouchcraftOmegaIris/pull/6) · [Graphics](docs/test-264/test-264-graphics.md) |
 | [0.5.1](docs/ultra-realism.md) | Ultra Realistic, native 32-chunk terrain, animal models and water fixes | [Six views](#compare-six-graphics-profiles) |
 | [0.5.0](docs/menu-0.5.0.md) | Animated menu, local music, adaptive controls and manual runtime updates | [Gallery](docs/interface/README.md) · [Runtime safety](#prism-and-java) · [Translations](langues/README.md) |
 | [0.4.1](https://github.com/Darknior/Bato-Minecraft/releases/tag/v0.4.1) | One-click compatible updates and server resource pack preferences | [Updates](#updates) · [Pack settings](https://github.com/Darknior/CouchcraftOmegaIris/blob/lab-v0.4.1/docs/network/README.md#server-resource-packs) |
@@ -84,10 +86,10 @@ curl -fsSL https://raw.githubusercontent.com/Darknior/Bato-Minecraft/codex/share
 
 ![First launch before Minecraft assets are available](docs/interface/first-launch.png)
 
-Refresh the game lists in EmulationStation, open **Ports → Bato Minecraft** and select **Install Minecraft Java 26.3**. The first run requires Internet access. During installation, press **B** or **Escape**, or choose **Cancel and quit**. At the next launch, choose **Resume installation**. The installer checks cached resources and downloads missing or damaged objects.
-Wait for **Play Minecraft 26.3**, then open a world. After checking the launcher, the menu verifies the selected client, asset index and game libraries before checking modules. If the client is missing or damaged, choose **Repair** to fetch the selected version again.
+Refresh the game lists in EmulationStation, open **Ports → Bato Minecraft** and select **Install Minecraft Java 26.4.1**. The first run requires Internet access. During installation, press **B** or **Escape**, or choose **Cancel and quit**. At the next launch, choose **Resume installation**. The installer checks cached resources and downloads missing or damaged objects.
+Wait for **Play Minecraft 26.4.1**, then open a world. After checking the launcher, the menu verifies the selected client, asset index and game libraries before checking modules. If the client is missing or damaged, choose **Repair** to fetch the selected version again.
 
-The menu selects **release 26.3** from [Mojang's version manifest](https://piston-meta.mojang.com/mc/game/version_manifest_v2.json). It verifies downloads and places the client at `shared/versions/26.3/26.3.jar` alongside its JSON and libraries. It also downloads the matching assets. There is no manual JAR copy. In the official launcher, the equivalent selection is **Java Edition → Installations → New installation → release 26.3**.
+The menu selects **release 26.4.1** from [Mojang's version manifest](https://piston-meta.mojang.com/mc/game/version_manifest_v2.json). It verifies downloads and places the client at `shared/versions/26.4.1/26.4.1.jar` alongside its JSON and libraries. It also downloads the matching assets. There is no manual JAR copy. In the official launcher, the equivalent selection is **Java Edition → Installations → New installation → release 26.4.1**.
 
 ### Menu language
 
@@ -105,13 +107,13 @@ The launcher includes Arabic, English, French, German, Italian, Japanese, Portug
 | --- | --- |
 | Java 25 for Linux x64 | [Eclipse Temurin](https://adoptium.net/temurin/releases/?version=25) |
 | Fabric Loader 0.20.1 | [Fabric](https://fabricmc.net/) |
-| Fabric API 0.170.0 | [Fabric API](https://modrinth.com/mod/fabric-api) on Modrinth |
-| Sodium 0.9.4 with the shared terrain patch | [Bato build](https://github.com/Darknior/Bato-Minecraft/releases/tag/v0.2.0) based on [Sodium](https://modrinth.com/mod/sodium) |
-| CouchcraftOmegaIris and Iris | [Couchcraft build](https://github.com/Darknior/CouchcraftOmegaIris/releases/tag/lab-v0.4.1) and [Iris build](https://github.com/Darknior/Iris/releases/tag/lab-v0.2.0) |
+| Fabric API 0.170.1 | [Fabric API](https://modrinth.com/mod/fabric-api) on Modrinth |
+| Sodium 0.9.4 lab.1, Couchcraft lab.24 and Iris 1.12.5 lab.3 | [Verified release files](https://github.com/Darknior/Bato-Minecraft/releases/tag/v0.6.0) |
+| ViaFabricPlus 5.2.2 | [Modrinth](https://modrinth.com/mod/viafabricplus) |
 | Default HD 512× Demo 1.5.2.7 | [Modrinth](https://modrinth.com/resourcepack/default-hd-512x) |
 | Complementary Unbound r5.10.1 | [Modrinth](https://modrinth.com/shader/complementary-unbound) |
 
-**Upgrading an existing install.** Launch from Ports and let the launcher restart. Choose **Update** for compatible modules. The installer pins lab.5. The [lab.6 update](https://github.com/Darknior/CouchcraftOmegaIris/releases/tag/lab-v0.4.2) includes the online controller fix. Keep Minecraft 26.3, Iris lab.2 and Sodium lab.2. If startup checks are off, choose **Updates → Check now**. TEST accounts stay separate. Pair once on each device to play online.
+**Upgrading from 0.5.1.** Start Ports, let the launcher restart and choose the Minecraft 26.3 → 26.4.1 update. Keep enough space for a full copy of your worlds. The launcher backs them up under `backups/worlds-*` and updates the client and mods together. Reapply your Ultra Realistic preset to load the new optional mods. Restore the saved world copy before opening an upgraded world in 26.3.
 
 ## Graphics on first launch
 

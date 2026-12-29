@@ -158,7 +158,7 @@ class Updates(unittest.TestCase):
         self.assertEqual(u.sha(data), u.GIVRE_SHA)
         with zipfile.ZipFile(io.BytesIO(data)) as z:
             self.assertIsNone(z.testzip())
-            self.assertTrue(all(n == 'pack.mcmeta' or n.startswith('assets/minecraft/textures/')
+            self.assertTrue(all(n in ('pack.mcmeta', 'assets/minecraft/models/block/jukebox.json') or n.startswith(('assets/minecraft/textures/', 'assets/minecraft/optifine/ctm/givre/', 'assets/minecraft/optifine/random/entity/villager/'))
                                 for n in z.namelist()))
         changes = {}
         packs = ['vanilla']
@@ -333,13 +333,18 @@ class Updates(unittest.TestCase):
         self.assertTrue(all(p.exists() for p in managed))
         raw = archive({})
         sets = {n: dict.fromkeys(files, (len(raw), u.sha(raw))) for n, files in u.PATRIX_HD.items()}
+        for size in sets:
+            name = f'textures/Bato-Givre-Village-{size}x.zip'
+            u.atomic(self.root / name, (Path(__file__).parent / name).read_bytes())
         with patch.object(u, 'hd_memory', return_value=True), patch.object(u, 'PATRIX_HD', sets):
             for n, files in sets.items():
                 for rel in files:
                     u.atomic(self.root / rel, raw)
                 u.apply_graphics(5, n)
                 active = json.loads(dict(line.split(':', 1) for line in opts.read_text().splitlines())['resourcePacks'])
-                self.assertEqual(active[1:-2], ['file/' + Path(x).name for x in (*files, u.PATRIX[-1])])
+                self.assertEqual(active[1:-3], ['file/' + Path(x).name for x in (*files, u.PATRIX[-1])])
+                self.assertEqual(active[-3], 'file/Bato-Givre-Village.zip')
+                self.assertEqual(u.sha(u.safe(u.GIVRE).read_bytes()), u.GIVRE_HASHES[str(n)])
                 self.assertEqual(u.active_patrix(self.root), n)
                 u.atomic(self.root / rel, b'x' * len(raw))
                 before = opts.read_bytes()
