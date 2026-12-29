@@ -11,6 +11,10 @@ Complément pour Minecraft Java 26.4.1. Choisis une seule archive, place-la sans
 | [128×](Bato-Givre-Village-128x.zip) | 128 × 128 | 512 × 512 |
 | [256×](Bato-Givre-Village-256x.zip) | 256 × 256 | 1024 × 1024 |
 
-Les blocs et objets viennent des dessins 64×. Les variantes 128× et 256× les agrandissent sans ajouter de détails natifs. Les planches de personnages proviennent des originaux 1024 × 1024. Les particules, effets et masques conservent leurs dimensions d’origine.
+Les quatre packs sont générés depuis les sources les plus détaillées. Les blocs et objets retravaillés en 256×, les six particules de gel et leur icône suivent la résolution du pack. Les personnages utilisent des planches quatre fois plus larges. Les cartes de normales et de reflets accompagnent les blocs, objets et personnages. Les effets de gel utilisent uniquement la couleur et la transparence.
 
-Les captures ont été réalisées avec les blocs 64× et les personnages 1024 × 1024 du projet de travail. Les quatre archives ont été vérifiées hors jeu.
+### Insignes de métier
+
+Les 13 métiers partagent un écu de tissu sur la poitrine. Le jeu sélectionne la pierre selon le rang dans `textures/entity/villager/profession_level/`. Les cinq calques sont indépendants des tenues. Aucune règle ETF n’est requise pour le placement. Le [générateur des couleurs](../tools/givre-village/shield.cjs) lit les [coordonnées et couleurs](../tools/givre-village/shield.json) pendant la fabrication du pack. Minecraft lit les PNG exportés.
+
+Les images en jeu proviennent des captures de travail. Le sélecteur de rang superpose les nouveaux insignes sur ces captures. Les quatre archives ont été vérifiées hors jeu.

@@ -6,6 +6,14 @@
 
 Pour utiliser le sélecteur et les flèches du clavier, ouvre [validation.html](validation.html) dans ton navigateur après avoir téléchargé le dossier avec ses captures. Clique sur une vue pour voir la capture en 1080p.
 
+### Insignes de rang
+
+Dans la galerie interactive, choisis un métier puis un rang. La vue de face simule l’écu de poitrine sur la capture existante. Les aperçus ci-dessous montrent le rang novice. Les enfants, le Simplet et les adultes sans métier ne portent pas cet insigne.
+
+| Novice | Apprenti | Compagnon | Expert | Maître |
+| --- | --- | --- | --- | --- |
+| Pierre | Fer | Or | Émeraude | Diamant |
+
 ## Métiers et Simplet
 
 ### Armurier
