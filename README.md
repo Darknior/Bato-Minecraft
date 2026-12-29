@@ -148,6 +148,8 @@ Essential reproduces the distances observed in our VM. Try Horizon for longer vi
 
 Applying a profile replaces the active texture selection and resets common visual effects. It leaves the graphics backend, screen mode, frame limit, FOV, controls and worlds alone. The launcher backs up the previous options and Iris settings under `backups/updates/` before writing either file. These settings are local to the installation even when worlds live on a shared drive.
 
+**Optional private access (0.6.1).** Patrix 32× and public Physics work without a password. Install licensed HD packs and Physics Pro manually, or choose **Forcer l’installation Pro** under Ultra Realistic if you have a private code. Select the tier with Left or Right and enter the code once per device. Use X or Delete on this row to replace or forget access. Treat the derived key and private URLs as confidential.
+
 ### Activate a pack manually
 
 1. **HD textures** — Open **Options → Resource Packs**. Hover over **Default HD 512× Demo** and click the arrow to move it from **Available** to **Selected**. Choose **Done**. Move it back to restore the original textures.

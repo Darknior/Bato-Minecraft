@@ -573,15 +573,62 @@ def hd_memory():
 
 
 HD_TARGET = {'R1': 32, 'R2': 128, 'R3': 256}
-HD_RELEASE = 'https://github.com/Darknior/Bato-Minecraft/releases/download/patrix-26.3/'
+PRIVATE_ROOT = 'https://files.forgez.com/private/Minecraft/'
+PRIVATE_KEY = 'private-resources.key'
+
+
+def private_folder():
+    path = under(ROOT, PRIVATE_KEY)
+    if path.is_file():
+        value = path.read_text().strip()
+        if re.fullmatch('[a-f0-9]{64}', value):
+            return value
+    return ''
+
+
+class DirectOnly(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *args, **kwargs):
+        raise ValueError('Redirection du serveur privé refusée')
+
+
+def private_open(folder, name):
+    require(re.fullmatch('[a-f0-9]{64}', folder), 'Code privé requis')
+    require(re.fullmatch('[a-zA-Z0-9_.-]+', name), 'Nom de ressource invalide')
+    try:
+        return urllib.request.build_opener(DirectOnly).open(
+            PRIVATE_ROOT + folder + '/' + name, timeout=45)
+    except OSError:
+        raise ValueError('Code incorrect ou serveur privé indisponible') from None
+
+
+def activate_private(code):
+    value = code.strip().replace('-', '').upper()
+    require(re.fullmatch('[0-9A-Z]{8,32}', value), '8 à 32 lettres ou chiffres')
+    folder = sha(('bato-minecraft-v1:' + value).encode())
+    with private_open(folder, 'ready.txt') as response:
+        require(response.read(64) == b'Bato-Minecraft-v1\n', 'Code incorrect')
+    atomic(under(ROOT, PRIVATE_KEY), folder.encode())
+
+
+def private_files(choice):
+    size = HD_TARGET.get(choice, choice)
+    if not private_folder() or size == 'alpine':
+        return {}
+    files = {'visuals/' + PRO_FILE: (PRO_SIZE, PRO_SHA256)}
+    for rel in PATRIX:
+        _, length, digest = REALISM[rel]
+        files[rel] = length, digest
+    return {rel: spec for rel, spec in files.items() if not under(ROOT, rel).is_file()}
+
+
 EC_URL = 'https://cdn.modrinth.com/data/NNAgCjsB/versions/kPeEL9g4/entityculling-fabric-1.12.3-mc26.4.jar'
 
 
 def missing_hd(choice):
     size = HD_TARGET.get(choice, choice)
+    result = private_files(choice)
     if size not in PATRIX_HD or not hd_memory():
-        return {}
-    result = {}
+        return result
     for rel, spec in PATRIX_HD[size].items():
         path = under(ROOT, rel)
         if path.exists():
@@ -601,11 +648,10 @@ def install_hd(choice, progress):
         dest.parent.mkdir(parents=True, exist_ok=True)
         progress((done, total, dest.name))
         local = under(ROOT, 'visuals/' + dest.name)
-        try:
-            stream = local.open('rb') if local.is_file() else urllib.request.urlopen(
-                HD_RELEASE + dest.name, timeout=45)
-        except OSError as exc:
-            raise ValueError('HD indisponible · Importer les ZIP Patreon ou choisir Mini') from exc
+        if local != dest and local.is_file():
+            stream = local.open('rb')
+        else:
+            stream = private_open(private_folder(), dest.name)
         with stream, tempfile.TemporaryDirectory(dir=dest.parent) as tmp:
             part = Path(tmp)/'download'
             check = hashlib.sha256()
@@ -623,7 +669,9 @@ def install_hd(choice, progress):
             require(not dest.exists(), 'Déjà installé · ' + dest.name)
             os.replace(part, dest)
             done += written
-    require(hd_complete(HD_TARGET.get(choice, choice)), 'Pack HD incomplet')
+    resolution = HD_TARGET.get(choice, choice)
+    if resolution in PATRIX_HD and hd_memory():
+        require(hd_complete(resolution), 'Pack HD incomplet')
 
 
 def install_visual_base(root, report):
@@ -728,7 +776,7 @@ def visual_status():
             yield f'Patrix {layer} {resolution}×', '26.3 · ' + state
     if not hd_memory():
         yield 'Patrix HD RAM', '24 GiB · Repli gratuit 32×'
-    yield 'Physics Mod Pro (v190b)', 'Patreon · Manuel uniquement · Physics Mod gratuit'
+    yield 'Patrix HD et Physics Pro', 'Installation manuelle · Accès privé facultatif'
     for (name, version), (rel, (_, size, _)) in zip(VISUAL_VERSIONS, REALISM.items(), strict=True):
         target = safe(rel)
         cache = under(ROOT, 'visuals/' + target.name)

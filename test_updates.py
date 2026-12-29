@@ -184,6 +184,40 @@ class Updates(unittest.TestCase):
                     self.assertFalse(u.safe(u.TRIAL_STATE).exists())
                     self.assertTrue((self.root/'visuals/trial-ec.jar').is_file())
 
+    def test_optional_private_code(self):
+        key = self.root / u.PRIVATE_KEY
+        self.assertFalse(u.private_folder())
+        with patch.object(u, 'private_open', return_value=io.BytesIO(b'Bato-Minecraft-v1\n')):
+            u.activate_private('abcd-EFGH')
+        self.assertEqual(u.private_folder(), u.sha(b'bato-minecraft-v1:ABCDEFGH'))
+        self.assertEqual(key.stat().st_mode & 0o777, 0o600)
+        saved = key.read_bytes()
+        with patch.object(u, 'private_open', return_value=io.BytesIO(b'<html>')):
+            with self.assertRaises(ValueError):
+                u.activate_private('ABCDE1234567')
+        self.assertEqual(key.read_bytes(), saved)
+        with self.assertRaises(ValueError):
+            u.activate_private('1234567')
+        with self.assertRaises(ValueError):
+            u.DirectOnly().redirect_request(None)
+        with self.assertRaises(ValueError):
+            u.private_open(u.private_folder(), '../outside')
+
+    def test_pro_install_and_cache(self):
+        pro = b'private build'
+        self.enterContext(patch.object(u, 'PRO_SHA256', u.sha(pro)))
+        self.enterContext(patch.object(u, 'PRO_SIZE', len(pro)))
+        self.enterContext(patch.object(u, 'hd_memory', return_value=False))
+        self.assertFalse(u.missing_hd('R2'))
+        u.atomic(self.root / u.PRIVATE_KEY, b'a'*64)
+        for name in u.PATRIX:
+            u.atomic(self.root / name, b'installed')
+        with patch.object(u, 'private_open', return_value=io.BytesIO(pro)) as fetch:
+            u.install_hd('R2',lambda event:None)
+            u.install_hd('R2',lambda event:None)
+            fetch.assert_called_once_with('a'*64, u.PRO_FILE)
+        self.assertEqual((self.root/'visuals'/u.PRO_FILE).read_bytes(), pro)
+
     def test_on_demand(self):
         self.assertEqual(set(u.PATRIX_HD), {128, 256})
         self.assertEqual([sum(n for n, _ in files.values()) for files in u.PATRIX_HD.values()],
@@ -193,10 +227,10 @@ class Updates(unittest.TestCase):
         self.enterContext(patch.object(u, 'PATRIX_HD', {128:files}))
         self.enterContext(patch.object(u, 'hd_memory', return_value=True))
         requests, events = [], []
-        def fetch(url, timeout):
-            requests.append(url)
+        def fetch(folder, name):
+            requests.append(name)
             return io.BytesIO(raw)
-        self.enterContext(patch.object(u.urllib.request, 'urlopen', fetch))
+        self.enterContext(patch.object(u, 'private_open', fetch))
         self.assertFalse(u.missing_hd('R1'))
         self.assertEqual(len(u.missing_hd('R2')),5)
         self.assertFalse(requests)
@@ -218,12 +252,12 @@ class Updates(unittest.TestCase):
             self.assertFalse(u.missing_hd('R3'))
         self.enterContext(patch.object(u, 'hd_memory', return_value=True))
         for bad in (b'a', b'xx', b'abc'):
-            with patch.object(u.urllib.request, 'urlopen',return_value=io.BytesIO(bad)):
+            with patch.object(u, 'private_open',return_value=io.BytesIO(bad)):
                 with self.assertRaises(ValueError):
                     u.install_hd('R3',lambda event:None)
             self.assertFalse((self.root/path).exists())
         with patch.object(u.urllib.request,'urlopen',side_effect=OSError):
-            with self.assertRaisesRegex(ValueError,'Patreon'):
+            with self.assertRaisesRegex(ValueError,'Code privé requis'):
                 u.install_hd('R3',lambda event:None)
         self.assertFalse((self.root/path).exists())
 
