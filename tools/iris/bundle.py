@@ -39,8 +39,8 @@ def build(source, name, version, changes, repo):
 cc = files(Path('out/cc'), '*.class')
 cc.update(files(resources, '*'))
 cc['LICENSE'] = (repos / 'CouchcraftOmegaIris/LICENSE').read_bytes()
-build(None, 'couchcraft-omega', '0.2.0+lab.11', cc, 'CouchcraftOmegaIris')
-build('original/iris.jar', 'iris', '1.12.5+mc26.4.1.lab.1', files(Path('out/ir'), '*.class'), 'Iris')
+build(None, 'couchcraft-omega', '0.2.0+lab.20', cc, 'CouchcraftOmegaIris')
+build('original/iris.jar', 'iris', '1.12.5+mc26.4.1.lab.3', files(Path('out/ir'), '*.class'), 'Iris')
 notices = {'META-INF/sodium/' + key: data for key, data in files(sodium / 'thirdparty', '*').items()}
 notices['META-INF/sodium/LICENSE.md'] = (sodium / 'LICENSE.md').read_bytes()
 build('sodium-lab.jar', 'sodium-fabric', '0.9.4+mc26.4.lab.1', notices, 'Bato-Minecraft')

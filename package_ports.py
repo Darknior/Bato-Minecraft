@@ -26,7 +26,10 @@ def package(destination):
                 languages = {f.stem: f.read_bytes() for f in sorted((ROOT / 'langues').glob('*.json'))
                              if re.fullmatch(r'[a-z]{2,3}(?:_[A-Za-z0-9]{2,4})*', f.stem)}
                 helpers = {n: (ROOT / n).read_bytes() for n in ('accounts.py', 'prism_display.py', 'prism_setup.py', 'runtimes.py',
-                    'ui/__init__.py', 'ui/controls.py', 'ui/scenery.py', 'ui/media.py')}
+                    'ui/__init__.py', 'ui/controls.py', 'ui/scenery.py', 'ui/media.py', 'ui/assets/Bato-Alpine.zip')}
+                from updates import GIVRE_SOURCE
+                helpers[GIVRE_SOURCE] = (ROOT / GIVRE_SOURCE).read_bytes()
+                helpers.update({f"ui/previews/{key}.jpg": (ROOT / "ui/previews" / f"{key}.jpg").read_bytes() for key in ("R1","R2","R3")})
                 data = data.replace(b'BUNDLED_HELPERS = {}', b'BUNDLED_HELPERS = ' + repr(helpers).encode(), 1)
                 data = data.replace(b'BUNDLED_LANGUAGES = {}',
                                     b'BUNDLED_LANGUAGES = ' + repr(languages).encode(), 1)

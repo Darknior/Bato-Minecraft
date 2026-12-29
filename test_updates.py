@@ -137,6 +137,161 @@ class Updates(unittest.TestCase):
         with patch.object(u, 'fetch', return_value=data):
             return u.prepare(next(u.release_items(repo, release)))
 
+    def test_alpine_standalone(self):
+        self.enterContext(patch.object(u, "base", return_value=("26.4.1", "0.20.1")))
+        data = (Path(__file__).parent / u.ALPINE_SOURCE).read_bytes()
+        u.atomic(self.root / u.ALPINE_SOURCE, data)
+        for rel in u.REALISM:
+            if rel not in u.PATRIX:
+                self.enterContext(patch.dict(u.REALISM, {rel: (None, 4, u.sha(b'test'))}))
+                u.atomic(self.root / 'visuals' / Path(rel).name, b'test')
+        with patch.object(u, 'fetch', side_effect=AssertionError):
+            u.apply_graphics(5, 'alpine')
+        self.assertEqual((self.root / u.ALPINE).read_bytes(), data)
+        self.assertEqual(u.active_patrix(self.root), 'alpine')
+        self.assertNotIn('Patrix', (self.root / 'game/options.txt').read_text())
+        self.assertFalse(any((self.root / p).exists() for p in u.PATRIX))
+
+    def test_independent_givre(self):
+        data = (Path(__file__).parent / u.GIVRE_SOURCE).read_bytes()
+        u.atomic(self.root / u.GIVRE_SOURCE, data)
+        self.assertEqual(u.sha(data), u.GIVRE_SHA)
+        with zipfile.ZipFile(io.BytesIO(data)) as z:
+            self.assertIsNone(z.testzip())
+            self.assertTrue(all(n == 'pack.mcmeta' or n.startswith('assets/minecraft/textures/')
+                                for n in z.namelist()))
+        changes = {}
+        packs = ['vanilla']
+        u.add_givre(packs, changes)
+        self.assertEqual(packs, ['vanilla','file/Bato-Givre-Village.zip'])
+        self.assertEqual(changes, {u.GIVRE:data})
+        u.write_changes(changes)
+        self.assertIn(u.GIVRE_VERSION,dict(u.visual_status())['Bato · Givre & Village'])
+        u.atomic(self.root / u.GIVRE_SOURCE, b'invalid')
+        with self.assertRaises(ValueError):
+            u.add_givre([], {})
+        self.assertEqual(u.safe(u.GIVRE).read_bytes(),data)
+
+    def test_base_presets_remove_culling(self):
+        for name in ('DEVELOPMENT.txt', 'visuals/trial-ec.jar'):
+            u.atomic(self.root/name, b'fixture')
+        with patch.object(u, 'TRIAL_SHA', u.sha(b'fixture')), patch.object(u, 'graphics_changes', side_effect=lambda *a: {}):
+            for index in range(5):
+                with self.subTest(preset=u.PRESETS[index][0]):
+                    u.atomic(u.safe(u.TRIAL_MOD), b'fixture')
+                    u.apply_graphics(index)
+                    self.assertFalse(u.safe(u.TRIAL_MOD).exists())
+                    self.assertFalse(u.safe(u.TRIAL_STATE).exists())
+                    self.assertTrue((self.root/'visuals/trial-ec.jar').is_file())
+
+    def test_on_demand(self):
+        self.assertEqual(set(u.PATRIX_HD), {128, 256})
+        self.assertEqual([sum(n for n, _ in files.values()) for files in u.PATRIX_HD.values()],
+                         [818763969, 2851536673])
+        raw = b'x'*(u.MiB+1)
+        files = {path:(len(raw),u.sha(raw)) for path in u.PATRIX_HD[128]}
+        self.enterContext(patch.object(u, 'PATRIX_HD', {128:files}))
+        self.enterContext(patch.object(u, 'hd_memory', return_value=True))
+        requests, events = [], []
+        def fetch(url, timeout):
+            requests.append(url)
+            return io.BytesIO(raw)
+        self.enterContext(patch.object(u.urllib.request, 'urlopen', fetch))
+        self.assertFalse(u.missing_hd('R1'))
+        self.assertEqual(len(u.missing_hd('R2')),5)
+        self.assertFalse(requests)
+        first, second, *_ = files
+        u.atomic(self.root / first,raw)
+        u.atomic(self.root / 'visuals' / Path(second).name,raw)
+        u.install_hd('R2',events.append)
+        self.assertEqual(len(requests),3)
+        self.assertTrue(all('128x' in url for url in requests))
+        self.assertFalse(u.missing_hd('R2'))
+        self.assertEqual(events[-1][:2],(4*len(raw),4*len(raw)))
+        self.assertEqual([v[0] for v in events],sorted(v[0] for v in events))
+        self.assertTrue(u.hd_complete(128,verify=True))
+
+    def test_failed_hd(self):
+        path = next(iter(u.PATRIX_HD[256]))
+        self.enterContext(patch.object(u, 'PATRIX_HD', {256:{path:(2,u.sha(b'ab'))}}))
+        with patch.object(u, 'hd_memory', return_value=False):
+            self.assertFalse(u.missing_hd('R3'))
+        self.enterContext(patch.object(u, 'hd_memory', return_value=True))
+        for bad in (b'a', b'xx', b'abc'):
+            with patch.object(u.urllib.request, 'urlopen',return_value=io.BytesIO(bad)):
+                with self.assertRaises(ValueError):
+                    u.install_hd('R3',lambda event:None)
+            self.assertFalse((self.root/path).exists())
+        with patch.object(u.urllib.request,'urlopen',side_effect=OSError):
+            with self.assertRaisesRegex(ValueError,'Patreon'):
+                u.install_hd('R3',lambda event:None)
+        self.assertFalse((self.root/path).exists())
+
+    def test_visual_base(self):
+        raw = b'fixture'
+        with patch.dict(u.REALISM,{path:(path,len(raw),u.sha(raw)) for path in u.PATRIX}), \
+             patch.object(u,'TRIAL_SHA',u.sha(raw)),patch.object(u,'fetch',return_value=raw) as fetch:
+            u.install_visual_base(self.root,lambda msg:None)
+            self.assertEqual([c.args[0] for c in fetch.call_args_list],[*u.PATRIX,u.EC_URL])
+            u.install_visual_base(self.root,lambda msg:None)
+            self.assertEqual(fetch.call_count,5)
+
+    def test_named_tiers(self):
+        for name in ('run-dev', 'DEVELOPMENT.txt', 'java.template', 'visuals/trial-ec.jar'):
+            u.atomic(self.root/name, b'fixture')
+        self.enterContext(patch.object(u, 'TRIAL_SHA', u.sha(b'fixture')))
+        self.enterContext(patch.object(u, 'hd_complete', return_value=True))
+        self.enterContext(patch.object(u, 'graphics_changes', return_value={}))
+        u.atomic(self.root/'visuals'/u.PRO_FILE, b'pro')
+        u.atomic(self.root/u.PHYSICS_CONFIG, b'{"bannerPhysics":false,"smokeMode":"OFF"}')
+        def options(index, size):
+            return {'game/options.txt': f'preferredGraphicsBackend:"default"\nresourcePacks:["file/Patrix_26.3_{size}x_basic.zip"]\n'.encode()}
+        u.graphics_changes.side_effect = options
+
+        for key, n in zip(u.TIERS, (32,128,256)):
+            u.apply_graphics(5, key)
+            self.assertEqual(u.selected_trial(self.root), key)
+            self.assertEqual(u.active_patrix(self.root), n)
+            self.assertTrue(u.safe(u.TRIAL_MOD).exists())
+            cfg = u.read(u.safe(u.PHYSICS_CONFIG))
+            self.assertEqual(cfg['oceanRenderer'], int(key == "R3"))
+            self.assertEqual(cfg['oceanPhysics'], key != "R1")
+            self.assertIn(f"renderDistance:{u.TIERS[key][1]}", u.safe("game/options.txt").read_text().splitlines())
+        u.apply_graphics(0)
+        self.assertFalse(u.safe(u.TRIAL_MOD).exists())
+        self.assertFalse(u.safe(u.TRIAL_STATE).exists())
+        u.hd_complete.side_effect = lambda n: n == 128
+        self.assertEqual(u.tier_size("R2"), 128)
+        u.hd_complete.side_effect = lambda n: False
+        self.assertEqual(u.tier_size("R3"), 32)
+
+    def test_temporary_profiles(self):
+        for name in ('run-dev', 'DEVELOPMENT.txt', 'java.template', 'visuals/trial-ec.jar'):
+            u.atomic(self.root/name, b'fixture')
+        self.enterContext(patch.object(u, 'TRIAL_SHA', u.sha(b'fixture')))
+        self.enterContext(patch.object(u, 'hd_complete', return_value=True))
+        self.enterContext(patch.object(u, 'graphics_changes', return_value={}))
+        u.atomic(self.root/'visuals'/u.PRO_FILE, b'pro')
+        u.atomic(self.root/u.PHYSICS_CONFIG, b'{"bannerPhysics":false,"smokeMode":"OFF"}')
+        def options(index, size):
+            return {'game/options.txt': b'preferredGraphicsBackend:"default"\nresourcePacks:["file/Patrix_26.3_128x_basic.zip"]\n'}
+        u.graphics_changes.side_effect = options
+        for key in u.TRIALS:
+            u.apply_graphics(5, key)
+            self.assertEqual(u.selected_trial(self.root), key)
+            cfg = u.read(u.safe(u.PHYSICS_CONFIG))
+            self.assertEqual(cfg.get('smokeParticleLimit'), {'5':700,'6':None}.get(key[1],1600))
+            self.assertEqual(cfg.get('smokeVolumeShadow'), False if key[1]=='5' else None)
+            self.assertEqual(cfg.get('smokeDensity'), None if key[1] in '56' else 1.15)
+            self.assertEqual(u.safe(u.TRIAL_MOD).exists(), key[1]=='2')
+            self.assertEqual('-Dcouchcraft.fixedCloth=true' in u.java_options(self.root),key[1] in '36')
+            self.assertEqual('-Dcouchcraft.fullFrames=true' in u.java_options(self.root),key[1] in '46')
+            self.assertEqual(u.read(u.safe(u.PHYSICS_CONFIG))['smokeMode'],
+                             'VOLUMETRIC' if key[1] in '56' else 'PIXELATED')
+        u.apply_graphics(5, 128)
+        self.assertIsNone(u.selected_trial(self.root))
+        self.assertEqual(u.read(u.safe(u.PHYSICS_CONFIG)), dict(bannerPhysics=False, smokeMode='OFF'))
+
     def test_graphics_profiles(self):
         self.enterContext(patch.object(u, "base", return_value=("26.4.1", "0.20.1")))
         opts = self.root / 'game/options.txt'
@@ -167,16 +322,57 @@ class Updates(unittest.TestCase):
         self.assertEqual(json.loads(values['incompatibleResourcePacks']), layers)
         self.assertTrue((self.root / 'game/mods/bato-emf.jar').exists())
         self.assertIn('NORMAL_MAP=true', (self.root/'game/shaderpacks/Derivative.zip.txt').read_text())
+        config = (self.root/'game/shaderpacks/Derivative.zip.txt').read_text()
+        self.assertIn('SPECULAR_MAP=true', config)
+        self.assertIn('REFLECTION_FILTER=false', config)
         with zipfile.ZipFile(self.root / u.PARTICLES) as z:
             self.assertEqual(json.loads(z.read('assets/minecraft/models/block/granite2.json'))['textures']['particle'], '#all')
         self.assertIn('simulationDistance:12\n', opts.read_text())
         self.assertIn('Derivative.zip', iris.read_text())
         managed = [self.root / p for p in u.REALISM if p.endswith('.jar')]
         self.assertTrue(all(p.exists() for p in managed))
+        raw = archive({})
+        sets = {n: dict.fromkeys(files, (len(raw), u.sha(raw))) for n, files in u.PATRIX_HD.items()}
+        with patch.object(u, 'hd_memory', return_value=True), patch.object(u, 'PATRIX_HD', sets):
+            for n, files in sets.items():
+                for rel in files:
+                    u.atomic(self.root / rel, raw)
+                u.apply_graphics(5, n)
+                active = json.loads(dict(line.split(':', 1) for line in opts.read_text().splitlines())['resourcePacks'])
+                self.assertEqual(active[1:-2], ['file/' + Path(x).name for x in (*files, u.PATRIX[-1])])
+                self.assertEqual(u.active_patrix(self.root), n)
+                u.atomic(self.root / rel, b'x' * len(raw))
+                before = opts.read_bytes()
+                with self.assertRaisesRegex(ValueError,'modifié'):
+                    u.apply_graphics(5, n)
+                self.assertEqual(opts.read_bytes(), before)
+                self.assertEqual((self.root / rel).read_bytes(), b'x' * len(raw))
         u.apply_graphics(1)
         self.assertFalse(any(p.exists() for p in managed))
         self.assertNotIn('Patrix', opts.read_text())
         self.assertTrue((self.root / 'game/mods/iris.jar').exists())
+
+    def test_private_texture_set(self):
+        raw = archive({})
+        (self.root/'java.template').write_text('-Xmx4096M')
+        self.enterContext(patch.object(u, 'hd_memory', return_value=True))
+        self.enterContext(patch.object(u, 'PATRIX_HD', {n: dict.fromkeys(files, (len(raw), u.sha(raw))) for n, files in u.PATRIX_HD.items()}))
+        for n, files in u.PATRIX_HD.items():
+            self.assertEqual(len(files), 5)
+            for rel in files:
+                self.assertFalse(u.hd_complete(n))
+                u.atomic(self.root / rel, raw)
+            self.assertTrue(u.hd_complete(n, verify=True))
+            self.assertIn('Patreon', dict(u.visual_status())[f'Patrix {n}×'])
+            u.atomic(self.root / rel, b'x' * len(raw))
+            self.assertFalse(u.hd_complete(n, verify=True))
+        for size, heap in [(32, 4096), (128, 10240), (256, 10240)]:
+            (self.root/'game/options.txt').write_text(f'resourcePacks:["file/Patrix_26.3_{size}x_basic.zip"]')
+            self.assertEqual(u.active_patrix(self.root), size)
+            self.assertEqual(u.java_options(self.root), [f'-Xmx{heap}M'])
+        with patch.object(u, 'hd_memory', return_value=False):
+            self.assertFalse(u.hd_complete(256))
+            self.assertEqual(u.java_options(self.root), ['-Xmx4096M'])
 
     def test_loader_supplies_mixinextras(self):
         u.atomic(self.root / 'game/mods/lithium.jar', archive({'fabric.mod.json': {
@@ -220,7 +416,15 @@ class Updates(unittest.TestCase):
             u.atomic(config, b'{"oceanPhysics":true,"other":2}')
             u.atomic(local, b'pro')
             u.apply_graphics(5)
-            self.assertEqual(u.read(config), {'oceanPhysics': True, 'oceanRainDropParticles': True, 'other': 2})
+            self.assertEqual(u.read(config), {'oceanPhysics': True, 'oceanRainDropParticles': True, 'bannerPhysicsRange': 12, 'other': 2, 'smokeMode': 'PIXELATED'})
+            for backend, source, expected in [('opengl','VOLUMETRIC','VOLUMETRIC'),
+                                              ('vulkan','VOLUMETRIC','PIXELATED'),
+                                              ('vulkan','OFF','OFF')]:
+                u.atomic(config, json.dumps(dict(bannerPhysics=False, smokeMode=source)).encode())
+                u.atomic(self.root/'game/options.txt', f'preferredGraphicsBackend:"{backend}"'.encode())
+                u.apply_graphics(5)
+                self.assertEqual(u.read(config)['smokeMode'], expected)
+                self.assertFalse(u.read(config)['bannerPhysics'])
             self.assertEqual((self.root / shader).read_bytes(), raw)
             self.assertIn('Derivative-Pro.zip', (self.root/'game/config/iris.properties').read_text())
             with zipfile.ZipFile(self.root/'game/shaderpacks/Derivative-Pro.zip') as z:

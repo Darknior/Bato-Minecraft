@@ -130,8 +130,9 @@ Open **Graphics presets** before launching Minecraft. Moving through the list pr
 | HD detail | 20 / 12 | Default HD 512× | Off |
 | Lighting | 24 / 16 | Minecraft | Complementary Unbound |
 | Ultra | 32 / 32 | Default HD 512× | Complementary Unbound |
+| [Ultra Realistic](docs/port-26.4.1.md#patrix-resolution-and-shared-shader-data) | 12 / 6 · 16 / 8 · 32 / 12 | Patrix 32× · 128× · 256× | Derivative 26.5 |
 
-| [Ultra Realistic](docs/ultra-realism.md) | 32 / 12 | Patrix 32× | Derivative 26.5 |
+The 26.4.1 development launcher installs the free 32× set. HD packs are optional and require their original ZIPs. [Bato Givre & Village](textures/Bato-Givre-Village-1.0.0.zip) is a separate add-on.
 
 | Essential | Horizon | HD detail |
 | --- | --- | --- |
