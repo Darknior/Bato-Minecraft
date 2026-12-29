@@ -243,6 +243,26 @@
     "5 ZIP sans les décompresser": "5 ZIP-Dateien, nicht entpacken",
     "Configuration disponible": "Verfügbare Konfiguration",
     "Physics Mod public": "Physics Mod öffentlich",
-    "Continuer": "Weiter"
+    "Continuer": "Weiter",
+    "Mettre à jour le pack": "Paket aktualisieren",
+    "Réparer l’installation": "Installation reparieren",
+    "Restaurer le pack précédent": "Vorheriges Paket wiederherstellen",
+    "Vérification au démarrage": "Beim Start prüfen",
+    "Pack disponible": "Paket verfügbar",
+    "Pack à jour": "Paket aktuell",
+    "Réparation conseillée": "Reparatur empfohlen",
+    "Aucune sauvegarde disponible": "Keine Sicherung verfügbar",
+    "Minecraft à jour": "Minecraft aktuell",
+    "En attente du pack compatible": "Warten auf kompatibles Paket",
+    "Ressources à réparer": "Ressourcen zu reparieren",
+    "Dépendances et ressources vérifiées": "Abhängigkeiten und Ressourcen geprüft",
+    "Profil conseillé": "Empfohlenes Profil",
+    "Qualité réduite": "Reduzierte Qualität",
+    "Vérifiez votre installation": "Installation prüfen",
+    "Les mondes et les comptes sont conservés.": "Welten und Konten bleiben erhalten.",
+    "Vérification du pack…": "Paket wird geprüft…",
+    "Espace disque insuffisant": "Zu wenig Speicherplatz",
+    "Restauration…": "Wiederherstellung…",
+    "Pack Bato": "Bato-Paket"
   }
 }

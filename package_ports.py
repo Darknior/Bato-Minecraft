@@ -28,7 +28,7 @@ def package(destination):
                 # Older launchers accept only the original file list.
                 languages = {f.stem: f.read_bytes() for f in sorted((ROOT / 'langues').glob('*.json'))
                              if re.fullmatch(r'[a-z]{2,3}(?:_[A-Za-z0-9]{2,4})*', f.stem)}
-                helpers = {n: (ROOT / n).read_bytes() for n in ('accounts.py', 'prism_display.py', 'prism_setup.py', 'runtimes.py',
+                helpers = {n: (ROOT / n).read_bytes() for n in ('pack_manager.py', 'accounts.py', 'prism_display.py', 'prism_setup.py', 'runtimes.py',
                     'ui/__init__.py', 'ui/controls.py', 'ui/scenery.py', 'ui/media.py', 'ui/assets/Bato-Alpine.zip')}
                 from updates import GIVRE_SOURCE
                 helpers[GIVRE_SOURCE] = (ROOT / GIVRE_SOURCE).read_bytes()

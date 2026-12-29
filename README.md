@@ -198,43 +198,14 @@ For a minimal Ports package, run `python3 package_ports.py` from the source dire
 
 ## Updates
 
-![Update menu showing installed component versions, startup checks and available releases](docs/interface/updates.png)
+The launcher checks the latest stable Bato release separately. **Updates** shows the installed Bato pack, Minecraft and Fabric Loader. On startup, an optional prompt offers the reviewed pack shipped with the launcher. Automatic checks can be disabled. A newer Mojang release is shown separately while a compatible pack is pending.
 
-*Example catalog. Select a row to browse available versions. Yellow entries need review. The live catalog changes over time.*
+- **Check now** checks local dependencies and the files managed by the active pack. The Minecraft release lookup requires Internet. Public upstream builds never replace custom multiplayer builds automatically.
+- **Update pack** uses the approved versions and hashes in `install-lock.json`. **Repair** retrieves missing or damaged managed resources. Optional profile files are checked when present or required.
+- **Restore previous pack** reverts the latest recorded batch after checking for intervening edits. This is separate from the Minecraft 26.3 migration, which backs up worlds before switching. Restoring a pack does not convert worlds or undo launcher updates.
+- The memory recommendation is a guide, not a graphics benchmark. The Ultra Realistic line shows the available Patrix resolution and Physics edition. Private resources are optional.
 
-**Launcher first.** Starting with 0.3.2, the Ports entry checks the latest stable [Bato Minecraft release](https://github.com/Darknior/Bato-Minecraft/releases/latest) on every launch. A slow check or download shows a progress dialog. The launcher checks GitHub’s SHA-256, the archive contents and the version before replacing its own files. It restarts once and keeps the previous files in `backups/launcher`. If startup fails before the new menu appears, the entry point restores the previous files. The shell entry, bootstrap, JVM settings, game files, profiles and worlds stay in place. Offline checks leave the current version usable. For installations older than 0.3.2, back up your launcher first and manually upgrade to the latest release.
-
-**Modules second.** Choose **Update** once to install all compatible stable releases listed at startup. The launcher checks each download and its dependencies again before installing, saves a backup per component and returns to the main menu. If an update fails or becomes incompatible, the launcher lists the skipped modules and continues when safe. **Later** dismisses the prompt. Open **Updates** for manual selection, rollback or conflict review.
-
-**Default HD 512× Demo.** The launcher filters Modrinth releases by the installed Minecraft version. We validated 1.5.2.7 with Minecraft 26.3. Switching to another Minecraft version with the pack installed raises a compatibility warning.
-
-Select a component and a published version, including older builds, or a previous local copy. The menu checks the selected download before asking for confirmation. Declared Fabric requirements and conflicts are checked against the installed versions. A missing compatibility marker or unverified shader requires **Force**. This does not bypass identity, integrity or file checks. Declared compatibility cannot guarantee runtime behavior.
-
-Minecraft updates use the latest stable release from Mojang and offer the tested 26.3 version for rollback. The menu flags declared mod conflicts before installation. **Cancel** is selected by default. **Force** can leave the game unable to start. Mod and loader updates use releases published by Darknior. Source branches and tags alone cannot be installed. Assets require a SHA-256 digest from GitHub. Include the exact internal version in each name.
-
-| Repository | Release asset |
-| --- | --- |
-| CouchcraftOmegaIris | couchcraft-omega-VERSION.jar |
-| Iris | iris-VERSION.jar |
-| Bato-Minecraft | sodium-fabric-VERSION.jar or fabric-api-VERSION.jar |
-| Bato-Minecraft | ComplementaryUnbound_rVERSION.zip |
-| Bato-Minecraft | fabric-loader-VERSION.zip containing loader.json and its libraries/ tree |
-
-Only distribute assets with permission. Minecraft binaries, libraries and assets come from Mojang after checking the selected metadata against its official manifest. Java is checked separately and remains locally managed. Changing Minecraft creates a local world backup. Restoring a game version does not downgrade worlds. Restore an appropriate copy separately before opening a newer save in an older game.
-
-Each successful switch keeps the previous component under backups/updates. The transaction journal recovers interrupted writes on startup. Game and module changes always require confirmation.
-
-### Prism and Java
-
-**Prism is optional for online play.** Its loading screen explains Microsoft sign-in. The moving bar shows activity. Press F1 to reveal Prism for troubleshooting. The first local installation downloads its own Java runtime.
-
-| Online launch | Manual compatibility warning |
-| --- | --- |
-| ![Prism sign-in screen](docs/interface/prism-loading.png) | ![Unverified Prism version with Cancel selected](docs/interface/compatibility.png) |
-
-**Updates → Check now** also checks installed Prism and Temurin 25 versions. Neither is included in the [one-click update](docs/interface/compatible-updates.png). The tested combination is Minecraft 26.3, Prism 12.0.0 and Java 25.0.5.1. Keep these versions unless troubleshooting. Selecting another build can prevent launch or sign-in. **Cancel** is selected by default.
-
-Choose the original local version to switch back offline. This restores the executable only. Account data and worlds stay in place.
+[Daily upstream monitoring](tools/VEILLE.md) reviews new Minecraft, Fabric, mod, texture and shader releases for maintainers. To publish an independent resource update, update the approved file and its hash, advance the pack version, validate the profiles and ship the new recipe with the next launcher. A launcher-only release can keep the same pack version.
 
 ## Contribute
 

@@ -243,6 +243,26 @@
     "5 ZIP sans les décompresser": "ZIP ファイル 5 個（解凍不要）",
     "Configuration disponible": "使用可能な設定",
     "Physics Mod public": "Physics Mod 公開版",
-    "Continuer": "続行"
+    "Continuer": "続行",
+    "Mettre à jour le pack": "パックを更新",
+    "Réparer l’installation": "インストールを修復",
+    "Restaurer le pack précédent": "以前のパックを復元",
+    "Vérification au démarrage": "起動時に確認",
+    "Pack disponible": "利用可能なパック",
+    "Pack à jour": "パックは最新です",
+    "Réparation conseillée": "修復を推奨",
+    "Aucune sauvegarde disponible": "バックアップなし",
+    "Minecraft à jour": "Minecraft は最新です",
+    "En attente du pack compatible": "対応パックを待っています",
+    "Ressources à réparer": "修復が必要なリソース",
+    "Dépendances et ressources vérifiées": "依存関係とリソースを確認済み",
+    "Profil conseillé": "推奨設定",
+    "Qualité réduite": "画質を低減",
+    "Vérifiez votre installation": "インストールを確認",
+    "Les mondes et les comptes sont conservés.": "ワールドとアカウントは保持されます。",
+    "Vérification du pack…": "パックを確認中…",
+    "Espace disque insuffisant": "空き容量不足",
+    "Restauration…": "復元中…",
+    "Pack Bato": "Bato パック"
   }
 }

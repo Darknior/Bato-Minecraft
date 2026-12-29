@@ -20,7 +20,7 @@ for filename, content in BUNDLED_HELPERS.items():
 import accounts
 import math
 from ui import scenery, controls, media
-import runtimes
+import pack_manager as pack
 from threading import Thread
 from queue import Queue
 
@@ -386,6 +386,7 @@ def show(restart, ready):
         p.display.flip()
 
     launcher = (root / 'VERSION').read_text().strip()
+    launcher_offline = False
     if restart and not (root / "run-dev").exists():
         messages = Queue()
 
@@ -393,7 +394,7 @@ def show(restart, ready):
             try:
                 messages.put(up.launcher_update(messages.put))
             except Exception:
-                messages.put(False)
+                messages.put('offline')
                 up.log(traceback.format_exc())
 
         Thread(target=refresh).start()
@@ -405,7 +406,8 @@ def show(restart, ready):
                 if result is True:
                     p.quit()
                     return restart
-                if result is False:
+                if result is False or result == 'offline':
+                    launcher_offline = result == 'offline'
                     break
                 message = result
                 since = -1000
@@ -422,7 +424,7 @@ def show(restart, ready):
     offers = []
     profile = up.base() if (root / 'base.json').exists() else None
     migration = bool(profile and profile[0] == '26.3')
-    current = up.installed() if profile and not migration and up.client_ready(profile[0]) else None
+    current = dict(minecraft=profile[0], fabricloader=profile[1]) if profile and not migration else None
     progress = Queue()
     warning = None
     hd_prompt = None
@@ -458,44 +460,22 @@ def show(restart, ready):
     removing = login = qr = None
     row = 0
     busy = notice = ''
-    catalog = {k: [] for k in up.COMP}
-    failed = set()
-    checked = False
-    selected = None
-    options = []
-    prepared = None
+    summary = None
+    pack_version = pack.state()['version'] if current else ''
+    latest_mc = None
     button = 0
-    issue = 0
-    previous_row = 0
-    titles = {k:v[0] for k,v in up.COMP.items()} | runtimes.NAMES
-    keys = list(titles)
-    if current: current['prism'] = runtimes.prism_version(accounts.HOME)
-
-    tools, pending, tool_results = {}, set(), Queue()
-
-    def check_tool(key):
-        try:
-            versions = runtimes.releases(key,up.fetch)
-        except Exception:
-            versions = None
-        tool_results.put((key,versions))
+    update_buttons = [p.Rect(308,363+i*46,664,42) for i in range(6)]
 
     def start(task, arg=None):
         nonlocal busy, notice
         if busy: return
         busy = task
-        if task == 'check':
-            for key in runtimes.NAMES:
-                if key not in pending and current[key]!='0':
-                    pending.add(key)
-                    Thread(target=check_tool,args=(key,),daemon=True).start()
         notice = ''
 
         def worker():
             try:
                 if task == 'check':
-                    result = up.check()
-                    result = (*result, up.compatible_updates(result[0], current))
+                    result = pack.check()
                 elif task == 'private':
                     up.activate_private(arg)
                     result = None
@@ -506,20 +486,8 @@ def show(restart, ready):
                 elif task == 'install':
                     first_run.install(progress.put)
                     result = up.installed()
-                elif task == 'batch': result = up.apply_compatible(arg, progress.put)
-                elif task == 'choices':
-                    result = runtimes.choices(arg, root, accounts.HOME, up.fetch)
-                elif task == 'inspect':
-                    if arg['key'] in runtimes.NAMES:
-                        mc = current['minecraft']
-                        meta = up.read(root/'shared/versions'/mc/(mc+'.json'))
-                        result = runtimes.inspect(arg,mc,meta['javaVersion']['majorVersion'],current['java'])
-                    else:
-                        result = up.prepare(arg)
-                elif arg[0]['key'] in runtimes.NAMES:
-                    runtimes.activate(arg[0],root,accounts.HOME,up.fetch,up.atomic,accounts.APP_HASH)
-                    result = up.installed()
-                else: result = up.apply(arg, force=bool(arg[2]))
+                elif task == 'batch':
+                    result = pack.apply(arg, progress.put)
                 results.put((result, None))
             except up.futures.CancelledError:
                 results.put((None, 'Installation interrompue'))
@@ -531,18 +499,6 @@ def show(restart, ready):
                     results.put((None, str(e) or type(e).__name__))
 
         Thread(target=worker, daemon=(task == 'check')).start()
-
-    def status(k):
-        if k in runtimes.NAMES:
-            if current[k]=='0': return 'Ajoutez un compte pour installer Prism'
-            if k in pending: return 'Vérification GitHub…'
-            if k not in tools: return 'Manuel uniquement'
-            if not tools[k]: return 'GitHub inaccessible'
-            return runtimes.status(tools[k],current[k])
-        if k == 'texture' and k in failed: return 'Modrinth inaccessible'
-        if k in failed: return 'Mojang inaccessible' if k == 'minecraft' else 'GitHub inaccessible'
-        if not checked: return 'Non vérifié'
-        return version_status(catalog[k], current[k])
 
     def offer_download():
         nonlocal hd_prompt, button, feedback
@@ -561,8 +517,8 @@ def show(restart, ready):
         button = 0
 
     def finish():
-        nonlocal busy, notice, catalog, failed, checked, page, row, current, prepared, button, issue
-        nonlocal offers, options, scene, feedback, resolution
+        nonlocal busy, notice, page, row, current, button, summary, pack_version, latest_mc
+        nonlocal offers, scene, feedback, resolution
         data, error = results.get()
         task, busy = busy, ''
         if task == 'private':
@@ -581,40 +537,18 @@ def show(restart, ready):
             scene = scenery.Scenery(p, root, not (root/'static-menu').exists())
             media.play(p,root)
             current, notice, row = data, 'Installation terminée', 0
+            pack_version = pack.state()['version']
             if not auto_file.exists(): start('check')
-        elif task == 'check':
-            catalog, failed, compatible = data
-            if page == 'main' and compatible:
-                offers = compatible
-                button = 0
-            checked = True
-            notice = update_summary(catalog, current, compatible, failed)
-        elif task == 'choices':
-            options, offline = data
-            if not offline:
-                tools[selected] = options
-            page, row = 'versions', 0
-            notice = 'GitHub inaccessible' if offline else 'Manuel uniquement'
-        elif task == 'batch':
-            current, skipped = data
-            page, row = 'main', 0
-            notice = (tr('Non mis à jour') + ' · ' + ', '.join(skipped)
-                      if skipped else 'Installation terminée')
-        elif task == 'inspect':
-            prepared = data
-            button = issue = 0
-        else:
-            current = data
-            current['prism'] = runtimes.prism_version(accounts.HOME)
-            page, row = 'updates', previous_row
-            if selected == 'minecraft':
-                catalog['texture'] = []
-            if checked and selected not in runtimes.NAMES:
-                start('check')
-            notice = 'Installation terminée · ' + titles[selected] + ' ' + current[selected]
-
-        if current and task in ('install','batch'):
-            current['prism'] = runtimes.prism_version(accounts.HOME)
+        elif task in ('check','batch'):
+            summary = data
+            pack_version = data['version']
+            if task == 'check':
+                latest_mc = data['latest']
+            available = up.newer(data['target'],pack_version)
+            if task == 'check' and page=='main' and available and not login and not removing:
+                offers, button = 'update', 0
+            notice = ('Pack disponible · '+data['target'] if available else
+                      'Réparation conseillée' if data['issues'] or data['missing'] else 'Pack à jour')
 
     def language_row():
         name = LANGUAGE_NAMES[choice]
@@ -657,17 +591,9 @@ def show(restart, ready):
             if 'R1' in resolutions:
                 return [(v[0], '') for v in up.TIERS.values()] + [('Choix manuel', ''), ('Forcer l’installation Pro', ''), ('Retour', '')]
             return [(v[0], v[-1]) for v in up.PRESETS] + [('Retour', '')]
-        if page == 'visuals':
-            return visual_rows + [('Retour', '')]
-        if page == 'updates':
-            return [('Vérifier maintenant', 'Mojang + GitHub + Modrinth'),
-                    ('Vérifier les modules au démarrage', 'Non' if auto_disabled else 'Oui')
-                    ] + [(titles[k], status(k)) for k in keys] + [('Ultra réaliste', 'Profils graphiques'), ('Retour', '')]
-        if selected in runtimes.NAMES:
-            return [(x['version'], 'Copie locale' if x.get('local') else 'GitHub') for x in options] + [('Retour','')]
-        return [(x['version'], ('Copie locale' if 'local' in x else 'Modrinth' if selected == 'texture' else 'Mojang' if x.get('mojang') else 'GitHub · ' +
-                                ('Préversion' if x['preview'] else 'Release')) + '   ' + x['tag'])
-                for x in options] + [('Retour', '')]
+        return [(label, '') for label in ('Vérifier maintenant','Mettre à jour le pack',
+                'Réparer l’installation','Restaurer le pack précédent',
+                'Vérification au démarrage · '+('Non' if auto_disabled else 'Oui'), 'Retour')]
 
     def stone(x, y, w, h, label, active=False, size=23):
         scene.button(canvas, (x,y,w,h), active)
@@ -715,16 +641,13 @@ def show(restart, ready):
             stone(104+i*548,610,524,57,label,i==button,22)
 
     def draw():
-        p.mouse.set_visible(private_code is not None or page in ('main', 'graphics'))
+        p.mouse.set_visible(private_code is not None or page in ('main', 'graphics', 'updates') or bool(offers))
         scene.paint(canvas, page!='main')
         data = rows()
         msg = {
-            'check': 'Vérification GitHub…',
-            'choices': 'Vérification GitHub…',
-            'inspect': 'Analyse du fichier et des dépendances…',
+            'check': 'Vérification du pack…',
             'private': 'Vérification du code…',
             'graphics': 'Sauvegarde et installation en cours…',
-            'apply': 'Sauvegarde et installation en cours…'
         }.get(busy, notice)
         if page == 'main':
             scene.title(canvas)
@@ -749,8 +672,10 @@ def show(restart, ready):
                     center(684,label,16,'#92ff92',720)
                 else:
                     center(684,'Profil local',16)
-                if msg and (busy or failed or 'Erreur' in msg):
+                if msg and (busy or 'Erreur' in msg):
                     center(235,msg,17,'#ffffaa',940)
+                elif latest_mc and up.newer(latest_mc,current['minecraft']):
+                    center(235,'Minecraft '+latest_mc+' · En attente du pack compatible',17,'#ffffaa',940)
             elif busy=='install':
                 panel(184,210,912,350)
                 center(245,'Installation en cours',30)
@@ -855,35 +780,35 @@ def show(restart, ready):
                 hint = 'Gauche / Droite pour choisir le profil · Valider pour mettre à jour'
             center(605,feedback or hint,17)
         else:
-            mainlist = page=='updates'
-            center(20,'Mises à jour' if mainlist else 'Ultra réaliste' if page=='visuals' else titles[selected],30)
-            if mainlist:
-                stone(120,76,510,46,data[0][0],row==0,20)
-                stone(650,76,510,46,tr(data[1][0])+' : '+tr(data[1][1]),row==1,20)
-            elif page=='visuals':
-                center(68,'Versions du profil · Minecraft 26.4.1 requis',20,'#ffffaa')
-                center(100,'Patrix 26.3 · compatibilité expérimentale',18,'#ffdf48')
-            else:
-                center(82,'Installé   '+display_version(current[selected]),21,'#ffffaa')
-            scenery.panel(p,canvas,(115,135,1050,387))
-            first=2 if mainlist else max(0,min(row-6,len(data)-11))
-            for i in range(first,min(first+11,len(data)-1)):
-                label,note=data[i]
-                y=147+(i-first)*33
-                sel=row==i
-                if sel:
-                    p.draw.rect(canvas,'#505050',(127,y-3,1026,32))
-                    p.draw.rect(canvas,'white',(127,y-3,1026,32),2)
-                color='#ffff88' if sel else 'white'
-                txt(145,y+2,label,20,color,width=337)
-                if mainlist and i-2<len(keys):
-                    txt(500,y+2,display_version(current[keys[i-2]]),19,color,width=235)
-                txt(762 if mainlist else 510,y+2,note,18,
-                    '#ffdf48' if ' · conflit' in note or ' · à vérifier' in note or note.startswith('Patreon') else color if sel else '#b3fca7',
-                    width=374 if mainlist else 620)
-            center(529,'Appliquer depuis les profils graphiques' if page=='visuals' else msg or ('Choisir un composant pour voir ses versions.' if mainlist else
-                              'Choisir une version pour vérifier sa compatibilité.'),17,'#ffffaa')
-            stone(408,570,464,48,'Retour',row==len(data)-1)
+            center(18,'Mises à jour',30)
+            scenery.panel(p,canvas,(94,68,1092,245))
+            for i,(name,value) in enumerate((('Pack Bato',pack_version),('Minecraft',current['minecraft']),
+                                              ('Fabric Loader',current['fabricloader']))):
+                x = 119+i*351
+                txt(x,84,name,18,'#c8d8e9',width=340,center=True)
+                txt(x,114,value,25,'#a5f2d4',width=340,center=True)
+            note = 'Non vérifié' if not summary else 'Mojang inaccessible' if not latest_mc else 'Minecraft à jour'
+            if latest_mc and up.newer(latest_mc,current['minecraft']):
+                note = 'Minecraft '+latest_mc+' · En attente du pack compatible'
+            center(157,note,18,'#ffdf89' if note!='Minecraft à jour' else '#a5f2d4')
+            if summary:
+                problems = summary['issues']
+                missing = summary['missing']
+                diagnosis = (problems[0] if problems else
+                             'Ressources à réparer · '+str(len(missing)) if missing else
+                             'Dépendances et ressources vérifiées')
+                center(194,diagnosis,18,'#ffbe94' if problems or missing else '#a5f2d4',1000)
+                ram,preset,hd,pro = summary['advice']
+                if ram:
+                    unit = 'Gio' if (detected if choice=='auto' else choice)=='fr' else 'GB'
+                    center(230,f'{ram} {unit} RAM · Profil conseillé · '+preset,18)
+                center(266,'Ultra réaliste · Max · '+('Qualité réduite · ' if hd<256 or not pro else '')+
+                       f'Patrix {hd}× · '+('Physics Mod Pro' if pro else 'Physics Mod public'),18,'#ffdf89')
+            if launcher_offline and not busy and msg=='Pack à jour':
+                msg = 'Vérification incomplète · GitHub inaccessible'
+            center(325,msg or 'Vérifiez votre installation',18,'#ffffaa',1070)
+            for i,(label,_) in enumerate(data):
+                stone(*update_buttons[i],label,row==i,20)
         if warning:
             show_warning()
         elif private_code is not None:
@@ -910,7 +835,7 @@ def show(restart, ready):
             center(330, f'{done/up.MiB:.1f} / {total/up.MiB:.1f} Mio  ·  {100*done//total} %', 22)
             p.draw.rect(canvas, '#263643', (240,393,800,18))
             p.draw.rect(canvas, '#80e7c2', (240,393,800*done//total,18))
-        elif busy in ('inspect','apply','choices','graphics','private'):
+        elif busy in ('graphics','private'):
             panel(170,245,940,230)
             center(302,msg,25,width=860)
             scenery.meter(p,canvas,393)
@@ -919,7 +844,7 @@ def show(restart, ready):
             txt(250, 305, 'Sauvegarde et installation en cours…', 25, bold=True, width=780, center=True)
             scenery.meter(p,canvas,411)
             txt(250, 366, notice, 20, '#a5f2d4', width=780, center=True)
-        elif not (prepared or offers or removing or login or busy=='install'):
+        elif not (offers or removing or login or busy=='install'):
             pad = bool(pads or codes)
             if page=='main' and current:
                 fps,quit_keys = controls.game_keys(codes)
@@ -954,38 +879,15 @@ def show(restart, ready):
                 txt(280,315,'Préparation…',24,width=720,center=True)
                 scenery.meter(p,canvas,387)
             stone(456,614,368,48,'Retour',True,20)
-        if prepared:
-            item, _, issues = prepared
-            panel(150, 157, 980, 405)
-            txt(195, 191, titles[selected], 28, bold=True)
-            txt(195, 249, display_version(current[selected]) + '    →    ' + item['version'], 22, '#a5f2d4')
-            txt(195, 302, ('Conflits détectés' if item.get('conflicts') else 'Compatibilité non garantie') if issues else 'Compatible selon les dépendances déclarées',
-                22, '#ffd7a3' if issues else '#a5f2d4', True)
-            if issues:
-                txt(195, 348, f'{issue+1}/{len(issues)}   ' + tr(issues[issue]), 17, width=880)
-            if issues:
-                center(386,'Risque de blocage du jeu ou de la connexion en ligne.',19,'#ffdf48',885)
-            txt(
-                195, 418, 'Copie des mondes avant le changement. Un retour de version ne convertit pas les mondes.'
-                if selected == 'minecraft' else 'La connexion Microsoft pourrait ne plus fonctionner.' if selected=='prism' and issues else 'Manuel uniquement' if selected in runtimes.NAMES else 'Sauvegarde locale de la version actuelle avant remplacement.', 17,
-                '#c4d6e8', width=880)
-            for n, label in enumerate(
-                ('Annuler', 'Forcer' if issues else 'Restaurer' if 'local' in item else 'Installer')):
-                x = 195 + n * 448
-                stone(x,477,419,58,label,n==button,20)
         if offers:
-            h = 185 + len(offers) * 44
-            top = (720 - h) // 2
-            panel(135, top, 1010, h)
-            center(top+30,'Mises à jour compatibles',28)
-            for i, item in enumerate(offers):
-                k = item['key']
-                y = top + 90 + 44 * i
-                txt(180, y, up.COMP[k][0], 19, bold=True)
-                txt(485, y, display_version(current[k]) + '   →   ' + item['version'], 18, '#a5f2d4')
-            for n, label in enumerate(('Plus tard', 'Mettre à jour')):
-                x, y = 180 + n * 470, top + h - 81
-                stone(x,y,440,52,label,n==button,20)
+            panel(135,195,1010,322)
+            title = {'update':'Mettre à jour le pack','repair':'Réparer l’installation',
+                     'restore':'Restaurer le pack précédent'}[offers]
+            center(232,title,29)
+            center(293,'Pack Bato · '+pack_version+('  →  '+up.PACK['version'] if offers=='update' else ''),23,'#a5f2d4')
+            center(346,'Les mondes et les comptes sont conservés.',19)
+            for n,label in enumerate(('Plus tard','Continuer')):
+                stone(180+n*470,421,440,52,label,n==button,20)
         present()
 
     if current and not auto_file.exists(): start('check')
@@ -1002,10 +904,6 @@ def show(restart, ready):
         while not pad_results.empty():
             codes = pad_results.get()
             icons = controls.icons(p,codes)
-        while not tool_results.empty():
-            k, versions = tool_results.get()
-            tools[k] = versions
-            pending.discard(k)
         if login:
             result = login.poll()
             if result is not None:
@@ -1015,7 +913,6 @@ def show(restart, ready):
                 chosen = accounts.active(entries)
                 online = chosen is not None
                 row = entries.index(chosen)+1 if chosen else 0
-                current['prism'] = runtimes.prism_version(accounts.HOME)
                 feedback = '' if result in (0,2) else 'Connexion impossible'
             elif len(login.image) == 2850 and qr is None:
                 from PIL import Image
@@ -1034,7 +931,7 @@ def show(restart, ready):
         for e in p.event.get():
             move = 0
             ok = back = False
-            if busy in ('apply', 'batch', 'choices', 'inspect', 'graphics', 'hd', 'private') or up.stop_install.is_set(): continue
+            if busy in ('batch', 'graphics', 'hd', 'private') or up.stop_install.is_set(): continue
             if e.type == p.QUIT and busy != 'install':
                 if login: login.cancel()
                 return False
@@ -1092,7 +989,11 @@ def show(restart, ready):
                     if len(char) == 1 and char in keypad:
                         private_code, feedback = (private_code+char)[:32], ''
                 continue
-            if e.type == p.MOUSEBUTTONDOWN and e.button == 1 and not (prepared or offers or login or removing or busy):
+            if e.type == p.MOUSEBUTTONDOWN and e.button==1 and offers:
+                for i in range(2):
+                    if p.Rect(180+i*470,421,440,52).collidepoint(mouse_pos(e)):
+                        button, ok = i, True
+            if e.type == p.MOUSEBUTTONDOWN and e.button == 1 and not (offers or login or removing or busy):
                 pos = mouse_pos(e)
                 if warning:
                     for i in range(2):
@@ -1102,6 +1003,12 @@ def show(restart, ready):
                     for i in range(2):
                         if p.Rect(205+i*445,410,425,57).collidepoint(pos):
                             button, ok = i, True
+                elif page == 'updates':
+                    for i,rect in enumerate(update_buttons):
+                        if rect.collidepoint(pos):
+                            row, ok = i, True
+                elif page=='main' and current and p.Rect(646,423,312,61).collidepoint(pos):
+                    row, ok = 3, True
                 elif page == 'main' and current and p.Rect(322,347,636,61).collidepoint(pos):
                     row, ok = 1, True
                 elif page == 'graphics':
@@ -1116,7 +1023,7 @@ def show(restart, ready):
                             elif tiers and i == len(resolutions)+1 and pos[0] >= 330:
                                 resolution = resolutions[(resolutions.index(resolution)+1)%len(resolutions)]
                                 ok = False
-            if ((page == 'graphics' and (row == 5 or 'R1' in resolutions) and len(resolutions) > 1) or page == 'language' or (page=='main' and current and row>=2)) and not (prepared or offers or login or removing or warning or hd_prompt):
+            if ((page == 'graphics' and (row == 5 or 'R1' in resolutions) and len(resolutions) > 1) or page == 'language' or (page=='main' and current and row>=2)) and not (offers or login or removing or warning or hd_prompt):
                 step = 0
                 if e.type == p.KEYDOWN:
                     step = int(e.key == p.K_RIGHT) - int(e.key == p.K_LEFT)
@@ -1141,7 +1048,7 @@ def show(restart, ready):
                         if next_row<len(LANGUAGES): row = next_row
                     feedback = ''
                     continue
-            if prepared or offers or removing or warning or hd_prompt:
+            if offers or removing or warning or hd_prompt:
                 if e.type == p.KEYDOWN and e.key in (p.K_LEFT, p.K_RIGHT): move = 1
                 elif e.type == p.JOYAXISMOTION and e.axis == 0:
                     horizontal = abs(e.value) > .65
@@ -1219,13 +1126,12 @@ def show(restart, ready):
                     up.stop_install.set()
                     notice = 'Arrêt en cours… Les fichiers vérifiés sont conservés.'
                 continue
-            if (page == 'accounts' and not (prepared or offers) and 1 <= row <= len(entries)
+            if (page == 'accounts' and not (offers) and 1 <= row <= len(entries)
                     and ((e.type == p.JOYBUTTONDOWN and e.button == 2)
                          or (e.type == p.KEYDOWN and e.key == p.K_DELETE))):
                 removing, button = entries[row-1], 0
                 continue
             if not (move or ok or back): continue
-            if busy == 'inspect': continue
             if offers:
                 if move:
                     button = 1 - button
@@ -1233,11 +1139,6 @@ def show(restart, ready):
                     if ok and button:
                         start('batch', offers)
                     offers = []
-            elif prepared:
-                if move and prepared[2]: issue = (issue + move) % len(prepared[2])
-                if back or ok:
-                    if ok and button == 1: start('apply', prepared)
-                    prepared = None
             elif move:
                 feedback = ""
                 if page=='main' and current:
@@ -1307,6 +1208,8 @@ def show(restart, ready):
                     active = up.active_patrix(root)
                     resolution = active if active in resolutions else 32
                 page, row = ('graphics' if row == 1 else 'updates'), 0
+                if page=='updates' and not busy:
+                    start('check')
             elif page == 'graphics':
                 if back or row == len(rows())-1:
                     if 'R1' in resolutions or manual:
@@ -1341,38 +1244,20 @@ def show(restart, ready):
                     else:
                         start('graphics', index)
             elif back or row == len(rows()) - 1:
-                if page == 'updates': page, row = 'main', 3
-                else: page, row = 'updates', previous_row
-            elif page == 'updates':
-                if row == 0: start('check')
-                elif row == 1:
+                page, row = 'main', 3
+            elif page == 'updates' and not busy:
+                if row == 0:
+                    start('check')
+                elif row == 4:
                     if auto_file.exists(): auto_file.unlink()
                     else: auto_file.touch()
                     auto_disabled = auto_file.exists()
-                elif row == len(keys)+2:
-                    visual_rows = list(up.visual_status())
-                    previous_row, page, row = row, 'visuals', 0
-                elif not busy:
-                    selected = keys[row - 2]
-                    if selected == 'prism' and current[selected] == '0':
-                        notice = runtimes.MISSING
-                        continue
-                    if selected in runtimes.NAMES:
-                        previous_row = row
-                        start('choices', selected)
-                        continue
-                    options = catalog[selected] + up.history(selected)
-                    if options:
-                        previous_row = row
-                        page, row, notice = 'versions', 0, ''
-                    elif not checked:
-                        start('check')
-                    else:
-                        notice = status(selected) + ' · aucune copie locale'
-            elif page == 'visuals':
-                page, row, feedback = 'graphics', 5, ''
-            else:
-                start('inspect', options[row])
+                elif row == 3 and not (summary and summary['previous']):
+                    notice = 'Aucune sauvegarde disponible'
+                elif row==1 and not up.newer(up.PACK['version'],pack_version):
+                    notice = 'Pack à jour' if summary and not (summary['issues'] or summary['missing']) else 'Réparation conseillée'
+                else:
+                    offers,button = ('','update','repair','restore')[row],0
         draw()
 
 

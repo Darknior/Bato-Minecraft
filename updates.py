@@ -8,6 +8,7 @@ from packaging.version import Version
 from packaging.specifiers import SpecifierSet
 
 ROOT = Path(__file__).resolve().parent
+PACK = json.loads((ROOT / 'install-lock.json').read_bytes())['pack']
 LAB = 'Bato-Minecraft'
 COMP = {
     'minecraft': ('Minecraft', LAB, r'minecraft-(.+)\.json'),
@@ -456,8 +457,16 @@ def atomic(p, data, *, durable=True):
 
 def safe(rel):
     p = Path(rel)
+    if str(p) == 'prism-runtime-selection':
+        # Only the version pointer belongs to this transaction, never accounts.
+        import accounts
+        return under(accounts.HOME, 'versions/selected')
     require(
-        str(p) in REALISM or str(p) in (TRIAL_STATE, GIVRE, ALPINE, PHYSICS_CONFIG, PARTICLES, 'game/shaderpacks/Derivative.zip.txt', 'game/shaderpacks/Derivative-Pro.zip.txt', 'base.json', 'game/config/iris.properties', 'game/options.txt')
+        str(p) in ('runtime/java/versions/selected','pack-state.json', 'visuals/trial-ec.jar')
+        or str(p) in {'visuals/'+Path(name).name for name in REALISM if name.endswith('.jar')}
+        or (str(p).startswith('shared/loaders/') and str(p) in {f'shared/loaders/{PACK["fabricloader"]}/libraries/{name}' for name in
+                      loader_files({'libraries':[{'name': k} for k in read(ROOT/'install-lock.json')['fabric']]})})
+        or str(p) in REALISM or str(p) in (TRIAL_STATE, GIVRE, ALPINE, PHYSICS_CONFIG, PARTICLES, 'game/shaderpacks/Derivative.zip.txt', 'game/shaderpacks/Derivative-Pro.zip.txt', 'base.json', 'game/config/iris.properties', 'game/options.txt')
         or (p.parent == Path('game/resourcepacks') and re.fullmatch(r'Default HD 512x Demo [0-9.]+\.zip', p.name))
         or (p.parent == Path('game/mods') and p.suffix == '.jar')
         or (p.parent == Path('game/shaderpacks') and p.suffix == '.zip'), 'Fichier non géré')
@@ -621,7 +630,7 @@ def private_files(choice):
     return {rel: spec for rel, spec in files.items() if not under(ROOT, rel).is_file()}
 
 
-EC_URL = 'https://cdn.modrinth.com/data/NNAgCjsB/versions/kPeEL9g4/entityculling-fabric-1.12.3-mc26.4.jar'
+EC_URL = PACK['entityculling'][0]
 
 
 def missing_hd(choice):
@@ -729,31 +738,15 @@ def hd_present(resolution, verify=False):
     return True
 
 
-REALISM = {
-    PATRIX[0]: ('https://cdn.modrinth.com/data/olO1TaXd/versions/V9k0Ak3w/Patrix_26.3_32x_basic.zip', 76017425, 'da9e9e17ec3a2808dd1440d45d37f85a65191a3d921a47bcb15050fd501df9bc'),
-    PATRIX[1]: ('https://cdn.modrinth.com/data/olO1TaXd/versions/V9k0Ak3w/Patrix_26.3_32x_addon.zip', 17507922, 'e30f911706d2007c3edf6dd9a0f98d7ff76478e325be375a674f05720991ceab'),
-    PATRIX[2]: ('https://cdn.modrinth.com/data/olO1TaXd/versions/V9k0Ak3w/Patrix_26.3_32x_bonus.zip', 3675259, '887bafb564fb5c932925305f1bf5fc2c3ae61d5454436d6f4d7b0ab899daf89c'),
-    PATRIX[3]: ('https://cdn.modrinth.com/data/olO1TaXd/versions/V9k0Ak3w/Patrix_26.3_models.zip', 66914, '27113e4f01658bb1d1cccb87329ffed87f7c26220aa95abf86fcdf20ca14f40d'),
-    'game/shaderpacks/Derivative.zip': ('https://edge.forgecdn.net/files/10283/166/4lDerivative_26.5.zip', 18401718, '9e6f7f632a804fc2464dec7c9afe29275d720fc6d9791415dc3dca96c9a9cd8e'),
-    'game/mods/bato-continuity.jar': ('https://cdn.modrinth.com/data/1IjD5062/versions/Jt2sCWTQ/continuity-3.0.1%2B26.3.jar', 1002033, '429fb0946118e86cce8ace8b57d07e1971088fb3f8115439bb0f2f12df14f511'),
-    'game/mods/bato-lithium.jar': ('https://cdn.modrinth.com/data/gvQqBUqZ/versions/8yeb3Imo/lithium-fabric-0.27.1%2Bmc26.4.jar', 926695, 'bacc39d892276ee41d9936f1eb6b192a7c47bb430ff35eefa1cc6b05d270e927'),
-    PHYSICS: ('https://cdn.modrinth.com/data/Xy8aRQKS/versions/HzTxkaTH/physics-mod-3.2.8-mc-26.4-fabric.jar', 96052294, '474994bade0f2f5cff4658428970dc2fdbb5e9e6c0a53fa5aa8e42cff95ad4bd'),
-    'game/mods/bato-etf.jar': ('https://cdn.modrinth.com/data/BVzZfTc1/versions/swntgaHk/entity_texture_features-7.2.11-26.4-fabric.jar', 835529, '8c16ad215063de54e333af6e66fb52e5be275cdaddc2611915fa0214c03ce966'),
-    'game/mods/bato-emf.jar': ('https://cdn.modrinth.com/data/4I1XuqiY/versions/wSFU6tGo/entity_model_features-3.3.17-26.4-fabric.jar', 689746, 'd7ab8682ea421655dbc0b9b636b85b6472f368223e73de744ea55faa3c77a023'),
-}
+REALISM = {path: tuple(spec) for path, spec in PACK['visuals'].items()}
 
 
 GIVRE_VERSION = '32x'
 GIVRE_SOURCE = f'textures/Bato-Givre-Village-{GIVRE_VERSION}.zip'
 GIVRE = 'game/resourcepacks/Bato-Givre-Village.zip'
-GIVRE_HASHES = {
-    "32": "e5fb8ff0092bf6dcd7fc578ef29733119dc48a90613ba6b3ea81bd6728f21a11",
-    "64": "3cc6bdcc7b7e88624588f83d6b87feb0e1a3759c2397151c9dc8ff18b07a7698",
-    "128": "1bc1b5dd4126a5598818d11d9fee8ff196b89a332b21b75581c4e36568e24dc1",
-    "256": "7b2bdfcbf612d9c66bfe7376226203772bd94c4b6d9742457fba6971c3fc4f58"
-}
+GIVRE_HASHES = PACK['givre']
 GIVRE_SHA = GIVRE_HASHES['32']
-GIVRE_URL = 'https://raw.githubusercontent.com/Darknior/Bato-Minecraft/f4c04f372d6129d772ff344af99ed05bd6c73be4/textures/'
+GIVRE_URL = PACK['givre_url']
 
 
 def add_givre(packs, changes, resolution=32):
@@ -833,7 +826,7 @@ def active_patrix(root):
 # Temporary TEST profiles. Keys are stable across launches and both login modes.
 TRIAL_STATE = 'game/config/bato-trial.json'
 TRIAL_MOD = 'game/mods/bato-trial-entityculling.jar'
-TRIAL_SHA = 'ce40ab8cf4142025e9fcfcb37e3e1f1d6610173c9ad8a2fa12e9ca71467c09b4'
+TRIAL_SHA = PACK['entityculling'][1]
 TRIAL_NAMES = ('Optimisé', 'EntityCulling activé', 'Bannières fixes 12 blocs',
                'Cadres en détail complet', 'Fumée volumétrique', 'Référence')
 TRIALS = {api+str(i): ('Vulkan' if api == 'V' else 'OpenGL') + ' · ' + name
