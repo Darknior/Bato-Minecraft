@@ -246,39 +246,6 @@ def open_menu_display(p):
         return screen
 
 
-def display_version(version):
-    return 'Non installé' if version == '0' else version[:24]
-
-
-def version_status(items, installed):
-    new = up.latest(items, installed)
-    if new:
-        if new.get('unverified'): return new['version'] + ' · à vérifier'
-        if new.get('conflicts'): return new['version'] + ' · conflit'
-        return '→ ' + new['version']
-    if not any(not i['preview'] for i in items):
-        return 'Aucune mise à jour listée'
-    return 'À jour'
-
-
-def update_summary(catalog, current, compatible, failed):
-    newer = [up.latest(items, current[k]) for k, items in catalog.items()]
-    conflicts = sum(bool(item and item.get('conflicts')) for item in newer)
-    unknown = any(item and item.get('unverified') for item in newer)
-    count = len(compatible)
-    if count:
-        message = '1 mise à jour compatible' if count == 1 else f'{count} mises à jour compatibles'
-    elif failed or unknown:
-        message = 'Vérification incomplète'
-    else:
-        message = 'Aucune mise à jour compatible'
-    if conflicts:
-        message += ' · 1 conflit' if conflicts == 1 else f' · {conflicts} conflits'
-    if count and (failed or unknown):
-        message += ' · bilan partiel'
-    return message
-
-
 def show(restart, ready):
     os.environ.update(SDL_VIDEO_MINIMIZE_ON_FOCUS_LOSS='0', PYGAME_HIDE_SUPPORT_PROMPT='1')
     os.environ.pop('SDL_JOYSTICK_DEVICE', None)
@@ -421,17 +388,16 @@ def show(restart, ready):
             p.time.wait(30)
 
     media.play(p,root)
-    offers = []
+    offers = None
     profile = up.base() if (root / 'base.json').exists() else None
     migration = bool(profile and profile[0] == '26.3')
     current = dict(minecraft=profile[0], fabricloader=profile[1]) if profile and not migration else None
     progress = Queue()
     warning = None
-    hd_prompt = None
     private_code = None
     cursor = 0
     keypad = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ'
-    actions = ('Effacer', 'Valider', 'Retour', 'Oublier')
+    actions = ('Effacer', 'Valider', 'Annuler', 'Oublier')
     keys_rect = [p.Rect(257+86*(i%9),207+61*(i//9),78,51) for i in range(len(keypad))]
     keys_rect += [p.Rect(257+194*i,461,184,52) for i in range(len(actions))]
 
@@ -452,7 +418,6 @@ def show(restart, ready):
     previews = {}
     feedback = ''
     page = 'main'
-    manual = False
     resolutions, resolution = [32], 32
     entries = accounts.profiles()
     chosen = accounts.active(entries)
@@ -477,15 +442,21 @@ def show(restart, ready):
                 if task == 'check':
                     result = pack.check()
                 elif task == 'private':
-                    up.activate_private(arg)
+                    if arg:
+                        up.activate_private(arg)
+                    else:
+                        up.require(up.private_folder(), 'Code privé requis')
                     result = None
                 elif task in ('graphics', 'hd'):
                     if task == 'hd':
                         up.install_hd(resolution, hd_progress.put)
+                        up.require(up.pro_available(), 'Vérifier le fichier Physics Mod Pro')
+                        if up.hd_memory():
+                            up.require(up.hd_present(up.HD_TARGET[resolution]), 'Pack HD incomplet')
                     result = up.apply_graphics(arg, resolution)
                 elif task == 'install':
                     first_run.install(progress.put)
-                    result = up.installed()
+                    result = dict(zip(('minecraft', 'fabricloader'), up.base()))
                 elif task == 'batch':
                     result = pack.apply(arg, progress.put)
                 results.put((result, None))
@@ -500,37 +471,21 @@ def show(restart, ready):
 
         Thread(target=worker, daemon=(task == 'check')).start()
 
-    def offer_download():
-        nonlocal hd_prompt, button, feedback
-        try:
-            files = up.missing_hd(resolution)
-        except (ValueError, OSError) as exc:
-            feedback = str(exc)[:65]
-            return
-        if not files:
-            start('graphics', 5)
-            return
-        target = up.HD_TARGET.get(resolution, resolution)
-        if not up.hd_memory():
-            target = 32
-        hd_prompt = (target, sum(n for n, _ in files.values()), len(files))
-        button = 0
-
     def finish():
-        nonlocal busy, notice, page, row, current, button, summary, pack_version, latest_mc
-        nonlocal offers, scene, feedback, resolution
+        nonlocal busy, notice, row, current, button, summary, pack_version, latest_mc
+        nonlocal offers, scene, feedback, private_code, transfer
         data, error = results.get()
         task, busy = busy, ''
         if task == 'private':
-            feedback = error or 'Code enregistré'
-            if not error:
-                offer_download()
+            if error:
+                private_code, feedback = '', error
+            else:
+                transfer = (0, 1, 'Préparation…')
+                start('hd', 5)
         elif task in ('graphics', 'hd'):
             feedback = ('Erreur · ' + error[:70]) if error else 'Profil appliqué · ' + up.PRESETS[5 if 'R1' in resolutions else row][0]
-            if not error and (row == 5 or 'R1' in resolutions):
-                resolution = up.selected_trial(root) or up.active_patrix(root) or 32
-                if "R1" in resolutions and resolution not in resolutions: resolution = "R2"
-                feedback += ' · '+up.TIERS[resolution][0] if resolution in up.TIERS else ' · '+resolution if resolution in up.TRIALS else ' · Bato Alpine' if resolution == 'alpine' else f' · Patrix {resolution}×'
+            if not error and resolution in up.TIERS:
+                feedback += ' · ' + up.TIERS[resolution][0]
         elif error:
             notice = 'Erreur · ' + error
         elif task == 'install':
@@ -589,7 +544,7 @@ def show(restart, ready):
                     ('Quitter', 'Retour à EmulationStation')]
         if page == 'graphics':
             if 'R1' in resolutions:
-                return [(v[0], '') for v in up.TIERS.values()] + [('Choix manuel', ''), ('Forcer l’installation Pro', ''), ('Retour', '')]
+                return [(v[0], '') for v in up.TIERS.values()] + [('Retour', '')]
             return [(v[0], v[-1]) for v in up.PRESETS] + [('Retour', '')]
         return [(label, '') for label in ('Vérifier maintenant','Mettre à jour le pack',
                 'Réparer l’installation','Restaurer le pack précédent',
@@ -617,7 +572,7 @@ def show(restart, ready):
         return url, p.transform.scale(tile, (side, side))
 
     def show_warning():
-        size, textures, physics, actual = warning
+        size, textures, physics, _ = warning
         panel(48,24,1184,672)
         center(50, up.TIERS[resolution][0] + ' · Ressources manquantes', 31, '#ffdc83')
         center(100, 'Scannez les codes Patreon et installez les fichiers manquants à la main.', 21)
@@ -626,7 +581,7 @@ def show(restart, ready):
             ('Physics Mod Pro', physics, 'JAR Fabric v190b · Minecraft 26.4', 'visuals/'),
         )):
             x = 90 + 560*i
-            def line(y, text, n=20, color='white'):
+            def line(y, text, n=20, color='white', x=x):
                 txt(x,y,text,n,color,width=540,center=True)
             line(150, name, 25)
             line(187, 'Déjà installé' if ready else 'Absent ou incomplet', 20, '#a5f2d4' if ready else '#ffbc87')
@@ -635,8 +590,10 @@ def show(restart, ready):
             line(438, url, 19, '#a5f2d4')
             line(476, hint)
             line(508, resource_folder(root, folder), 19, '#ffdc83')
-        fallback = 'Physics Mod Pro' if physics else 'Physics Mod public'
-        center(558, f'Configuration disponible · Patrix {actual}× · {fallback}', 22, '#a5f2d4')
+        hint = 'Continuer avec un code privé pour télécharger les fichiers manquants'
+        if not up.hd_memory():
+            hint = 'Moins de 24 Gio de RAM · Patrix 32× conservé · Code privé pour Physics Pro'
+        center(558, hint, 21, '#a5f2d4')
         for i, label in enumerate(('Retour', 'Continuer')):
             stone(104+i*548,610,524,57,label,i==button,22)
 
@@ -663,7 +620,7 @@ def show(restart, ready):
                 canvas.blit(shadow,pos.move(dx,dy))
             canvas.blit(word,pos)
             if current:
-                for i,(label,note) in enumerate(data):
+                for i,(label,_) in enumerate(data):
                     x,y,w = ((322,271+76*i,636) if i<2 else
                              (322+(i%2)*324,423+76*((i-2)//2),312))
                     stone(x,y,w,61,label,i==row,32 if i<2 else 26)
@@ -683,7 +640,7 @@ def show(restart, ready):
                 scenery.meter(p,canvas,367)
                 stone(345,432,590,56,data[1][0],True)
             else:
-                for i,(label,note) in enumerate(data):
+                for i,(label,_) in enumerate(data):
                     stone(283,252+76*i,714,60,label,i==row)
                 center(505,notice or data[row][1],19,'#ffffaa')
                 center(552,'Téléchargement depuis Mojang et les dépôts des composants.',18)
@@ -724,12 +681,10 @@ def show(restart, ready):
             for i,(label,_) in enumerate(data[:-1]):
                 y=116+i*(78 if tiers else 66)
                 scene.button(canvas,(58,y,425,56),row==i)
+                if tiers:
+                    label += f' · {up.HD_TARGET[resolutions[i]]}×'
                 txt(78,y+14,label,23,'#ffffaa' if row==i else 'white',width=244)
-                if tiers and i >= len(resolutions):
-                    if i == len(resolutions)+1:
-                        txt(330,y+16,up.TIERS[resolution][0],17,width=142)
-                    continue
-                if i == 5 and not tiers and up.trial_enabled(root) and not manual:
+                if i == 5 and not tiers:
                     txt(330,y+16,'Choisir >',18,width=142)
                     continue
                 chunks = up.TIERS[resolutions[i]][1] if tiers else up.PRESETS[i][1]
@@ -752,32 +707,26 @@ def show(restart, ready):
                 label, view, sim = up.TIERS[tier]
                 size = up.tier_size(tier)
                 target = up.HD_TARGET[tier]
-                desc = f'<  {label}  ·  Patrix {size}×  ·  {view} chunks  >'
+                desc = f'<  {label}  ·  Patrix {target}×  ·  {view} chunks  >'
                 wave = 'Eau simple' if tier=='R1' or not (root/'visuals'/up.PRO_FILE).exists() else ('FFT auto' if tier=='R3' else 'Vagues Pro')
                 detail = f'Vulkan · Simulation {sim} · {wave} · ' + ('128× → 64× et moins' if size==128 else 'Détail adaptatif')
             else:
-                style = ('< Bato Alpine >' if resolution=='alpine' else f'< Patrix {resolution}× >') if idx==5 else 'Default HD 512×' if hd else 'Textures d’origine'
+                style = 'Default HD 512×' if hd else 'Textures d’origine'
                 detail = style + (' · Shaders' if light else ' · Sans shaders') + f' · Simulation {sim} chunks'
-            if idx == 5 and not tiers and up.trial_enabled(root) and not manual:
+            if idx == 5 and not tiers:
                 desc = 'Ultra réaliste · Très gourmand en ressources'
                 detail = 'Valider pour choisir Mini, Équilibré ou Max'
-            if tier and size < target:
-                detail = 'Repli ' + str(size) + '× · ' + ('Moins de 24 Gio de RAM' if not up.hd_memory() else 'Pack HD absent ou incomplet')
-                if up.hd_memory():
-                    desc = f'{label}  ·  Patrix {size}×  ·  {view} chunks'
-                    detail = 'Patrix 32× et Physics public par défaut · HD manuelle'
-            if tiers and row == len(resolutions)+1:
-                desc = 'Patrix HD et Physics Pro · Installation manuelle'
-                detail = 'Accès privé · X ou Suppr pour changer de code' if up.private_folder() else 'Accès privé facultatif · Code requis'
+            if tier and size < target and not up.hd_memory():
+                detail = 'Moins de 24 Gio de RAM · Patrix 32× conservé'
+            elif tier in ('R2', 'R3') and (size < target or not up.pro_available()):
+                detail = 'Ressources manquantes · Installation manuelle ou code privé'
             txt(515,521,desc,20,width=710,center=True)
             txt(515,560,detail,18,'#ffffaa',width=710,center=True)
             stone(58,516,425,57,'Retour',row==len(data)-1)
             hint = 'Valider pour appliquer au prochain lancement.'
-            if row == 5 and not tiers and up.trial_enabled(root) and not manual: hint = 'Valider pour ouvrir les options Ultra réaliste'
+            if row == 5 and not tiers: hint = 'Valider pour ouvrir les options Ultra réaliste'
             if tiers and row < len(resolutions):
                 hint = 'Gauche / Droite pour choisir la qualité · Valider pour appliquer'
-            if tiers and row == len(resolutions)+1:
-                hint = 'Gauche / Droite pour choisir le profil · Valider pour mettre à jour'
             center(605,feedback or hint,17)
         else:
             center(18,'Mises à jour',30)
@@ -815,19 +764,11 @@ def show(restart, ready):
             panel(220,64,840,576)
             center(92,'Mot de passe privé · Patrix HD et Physics Pro',28)
             hidden = ' '.join('•' * len(private_code[i:i+4]) for i in range(0,len(private_code),4))
-            center(148,hidden or '8 à 32 lettres ou chiffres',24,'#a5f2d4')
+            center(148,hidden or ('Code enregistré · Valider ou saisir un autre code' if up.private_folder() else '8 à 32 lettres ou chiffres'),24,'#a5f2d4')
             for i, label in enumerate((*keypad, *actions)):
                 stone(*keys_rect[i],label,cursor==i,21 if i < len(keypad) else 18)
             center(548,'Souris, clavier ou manette · A pour saisir · B pour revenir',17)
             center(585,feedback or 'Le code est mémorisé sur cet appareil.',17,'#ffffaa')
-        elif hd_prompt:
-            target, amount, count = hd_prompt
-            panel(154,200,972,310)
-            center(242, f'Mettre à jour les ressources · {target}× ?', 30)
-            center(298, f'{count} fichiers  ·  {amount/up.MiB:.1f} Mio à transférer', 22, '#a5f2d4')
-            center(348, 'Installation manuelle ou téléchargement privé avec code', 17)
-            for n,label in enumerate(('Retour', 'Mettre à jour')):
-                stone(205+n*445,410,425,57,label,n==button,20)
         elif busy == 'hd':
             done,total,filename = transfer
             panel(170,230,940,250)
@@ -935,12 +876,6 @@ def show(restart, ready):
             if e.type == p.QUIT and busy != 'install':
                 if login: login.cancel()
                 return False
-            if (page == 'graphics' and 'R1' in resolutions and row == len(resolutions)+1
-                    and not busy and not hd_prompt and private_code is None and up.private_folder()
-                    and ((e.type == p.KEYDOWN and e.key == p.K_DELETE)
-                         or (e.type == p.JOYBUTTONDOWN and e.button == 2))):
-                private_code, cursor, feedback = '', 0, ''
-                continue
             if private_code is not None:
                 key = e.key if e.type == p.KEYDOWN else None
                 padkey = e.button if e.type == p.JOYBUTTONDOWN else None
@@ -979,7 +914,7 @@ def show(restart, ready):
                     except OSError:
                         feedback = 'Impossible d’oublier le code'
                 elif key in (p.K_RETURN,p.K_KP_ENTER) or padkey == 7 or action == 37:
-                    if 8 <= len(private_code) <= 32:
+                    if 8 <= len(private_code) <= 32 or (not private_code and up.private_folder()):
                         start('private', private_code)
                         private_code = None
                     else:
@@ -999,10 +934,6 @@ def show(restart, ready):
                     for i in range(2):
                         if p.Rect(104+i*548,610,524,57).collidepoint(pos):
                             button, ok = i, True
-                elif hd_prompt:
-                    for i in range(2):
-                        if p.Rect(205+i*445,410,425,57).collidepoint(pos):
-                            button, ok = i, True
                 elif page == 'updates':
                     for i,rect in enumerate(update_buttons):
                         if rect.collidepoint(pos):
@@ -1020,10 +951,7 @@ def show(restart, ready):
                             row, ok = i, True
                             if tiers and i < len(resolutions):
                                 resolution = resolutions[i]
-                            elif tiers and i == len(resolutions)+1 and pos[0] >= 330:
-                                resolution = resolutions[(resolutions.index(resolution)+1)%len(resolutions)]
-                                ok = False
-            if ((page == 'graphics' and (row == 5 or 'R1' in resolutions) and len(resolutions) > 1) or page == 'language' or (page=='main' and current and row>=2)) and not (offers or login or removing or warning or hd_prompt):
+            if ((page == 'graphics' and 'R1' in resolutions) or page == 'language' or (page=='main' and current and row>=2)) and not (offers or login or removing or warning):
                 step = 0
                 if e.type == p.KEYDOWN:
                     step = int(e.key == p.K_RIGHT) - int(e.key == p.K_LEFT)
@@ -1039,7 +967,7 @@ def show(restart, ready):
                 if step:
                     if page=='graphics':
                         resolution = resolutions[(resolutions.index(resolution) + step) % len(resolutions)]
-                        if 'R1' in resolutions and row != len(resolutions)+1: row = resolutions.index(resolution)
+                        row = resolutions.index(resolution)
                         feedback = ""
                     elif page=='main':
                         row = row ^ 1
@@ -1048,7 +976,7 @@ def show(restart, ready):
                         if next_row<len(LANGUAGES): row = next_row
                     feedback = ''
                     continue
-            if offers or removing or warning or hd_prompt:
+            if offers or removing or warning:
                 if e.type == p.KEYDOWN and e.key in (p.K_LEFT, p.K_RIGHT): move = 1
                 elif e.type == p.JOYAXISMOTION and e.axis == 0:
                     horizontal = abs(e.value) > .65
@@ -1089,21 +1017,10 @@ def show(restart, ready):
                     login = qr = None
                 continue
             if warning:
-                if move:
-                    button = 1-button
                 if ok or back:
                     warning = None
                     if ok and button == 1:
-                        start('graphics', 5)
-                continue
-            if hd_prompt:
-                if move:
-                    button = 1-button
-                if ok or back:
-                    if ok and button == 1:
-                        transfer = (0, hd_prompt[1], 'Préparation…')
-                        start('hd', 5)
-                    hd_prompt = None
+                        private_code, cursor, feedback = '', 0, ''
                 continue
             if removing:
                 if move:
@@ -1126,7 +1043,7 @@ def show(restart, ready):
                     up.stop_install.set()
                     notice = 'Arrêt en cours… Les fichiers vérifiés sont conservés.'
                 continue
-            if (page == 'accounts' and not (offers) and 1 <= row <= len(entries)
+            if (page == 'accounts' and not offers and 1 <= row <= len(entries)
                     and ((e.type == p.JOYBUTTONDOWN and e.button == 2)
                          or (e.type == p.KEYDOWN and e.key == p.K_DELETE))):
                 removing, button = entries[row-1], 0
@@ -1138,7 +1055,7 @@ def show(restart, ready):
                 elif back or ok:
                     if ok and button:
                         start('batch', offers)
-                    offers = []
+                    offers = None
             elif move:
                 feedback = ""
                 if page=='main' and current:
@@ -1194,50 +1111,31 @@ def show(restart, ready):
                         up.check_test_runtime()
                     except (OSError, ValueError, KeyError, zipfile.BadZipFile) as exc:
                         up.log(str(exc))
-                        page, row, feedback = 'updates', 0, str(exc)[:65]
+                        page, row, notice = 'updates', 0, 'Erreur · ' + str(exc)[:65]
                         continue
                     if not online: return True
-                    return ('prism', False, detected if choice == 'auto' else choice)
+                    return ('prism', detected if choice == 'auto' else choice)
                 feedback = ''
                 if row == 1:
-                    manual = False
-                    resolutions = [32]
-                    if not up.trial_enabled(root):
-                        resolutions += [n for n in up.PATRIX_HD if up.hd_complete(n)]
-                        if (root / up.ALPINE_SOURCE).is_file(): resolutions.append('alpine')
-                    active = up.active_patrix(root)
-                    resolution = active if active in resolutions else 32
+                    resolutions, resolution = [32], 32
                 page, row = ('graphics' if row == 1 else 'updates'), 0
                 if page=='updates' and not busy:
                     start('check')
             elif page == 'graphics':
                 if back or row == len(rows())-1:
-                    if 'R1' in resolutions or manual:
-                        manual, resolutions, resolution, row, feedback = False, [32], 32, 5, ''
+                    if 'R1' in resolutions:
+                        resolutions, resolution, row, feedback = [32], 32, 5, ''
                     else:
                         page, row = 'main', 1
                 elif busy:
                     feedback = 'Vérification GitHub…'
-                elif row == 5 and not manual and up.trial_enabled(root):
+                elif row == 5:
                     resolutions = list(up.TIERS)
                     active = up.selected_trial(root)
                     resolution = active if active in resolutions else {32:'R1',256:'R3'}.get(up.active_patrix(root),'R2')
                     row, feedback = resolutions.index(resolution), ''
-                elif 'R1' in resolutions and row == len(resolutions)+1:
-                    if up.private_folder():
-                        offer_download()
-                    else:
-                        private_code, cursor, feedback = '', 0, ''
-                elif 'R1' in resolutions and row == len(resolutions):
-                    manual = True
-                    resolutions = [32] + [n for n in up.PATRIX_HD if up.hd_complete(n)]
-                    if (root / up.ALPINE_SOURCE).is_file(): resolutions.append('alpine')
-                    active = up.active_patrix(root)
-                    resolution = active if active in resolutions else 32
-                    row, feedback = 5, ''
                 else:
                     index = 5 if 'R1' in resolutions else row
-                    # A normal preset never requires a password or a private server.
                     warning = up.tier_warning(resolution) if index == 5 else None
                     if warning:
                         button = 0
@@ -1315,20 +1213,20 @@ def main(restart, ready):
             if 'pygame' in sys.modules: sys.modules['pygame'].quit()
             os.environ.clear()
             os.environ.update(environment)
-        if mode and not callable(mode) and not (isinstance(mode, tuple) and mode[1]):
+        if mode and not callable(mode):
             game_locale(root)
         if not isinstance(mode, tuple):
             if callable(mode): mode()
             elif mode: run()
             return
-        _, manage, lang = mode
+        _, lang = mode
         restart = None
         try:
-            code = accounts.run(manage, lang)
+            code = accounts.run(lang)
         except (ValueError, OSError):
             traceback.print_exc()
             code = 1
-        if not manage and not code:
+        if not code:
             return
 
 

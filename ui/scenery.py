@@ -76,7 +76,7 @@ class Scenery:
         strip = np.zeros((2048,512,3),dtype='uint8')
         for i,(axis,u,v) in enumerate(((z,x,y),(x,-z,y),(-z,-x,y),(-x,z,y),(-y,x,z),(y,x,-z))):
             mask = axis==scale
-            def coords(values):
+            def coords(values, mask=mask):
                 return np.clip(((values/scale)[mask]+1)*(side-1)/2,0,side-1).astype(int)
             strip[mask] = textures[i][coords(u),coords(v)]
         sx = np.linspace(-1.36,1.36,480,dtype='f')[:,None]

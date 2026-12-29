@@ -119,7 +119,7 @@ def pending_engines():
         version = '0'
     if version != u.PACK['java'] or not os.access(java/'bin/java', os.X_OK):
         yield 'java', 'runtime/java/versions/selected', u.read(u.ROOT/'install-lock.json')['files']['java']
-    if runtimes.prism_version(accounts.HOME) != '0':
+    if (accounts.HOME/'Prism.AppImage').is_file():
         path,_ = runtimes.prism(accounts.HOME,accounts.APP_HASH)
         if not matches(path,u.PACK['prism_app']['digest']):
             yield 'prism', 'prism-runtime-selection', u.PACK['prism_app']
@@ -136,10 +136,10 @@ def stage_engines(changes, progress):
             u.require((target/'sha256').read_text().strip()==spec['digest'], 'Version locale différente')
             item['local'] = True
         # Unpack to an inactive slot. The journal switches it with the other files.
-        def select(path, data):
-            u.require(path==u.safe(rel),'Sélection incorrecte')
-            changes[rel] = data
-        runtimes.activate(item,u.ROOT,accounts.HOME,u.fetch,select,accounts.APP_HASH)
+        def select(path, data, destination=rel):
+            u.require(path == u.safe(destination), 'Sélection incorrecte')
+            changes[destination] = data
+        runtimes.activate(item,u.ROOT,accounts.HOME,u.fetch,select)
 
 
 def inspect_local():
@@ -154,7 +154,7 @@ def inspect_local():
         if not u.client_ready(u.base()[0]):
             report['issues'].append('Minecraft incomplet')
         u.classpath(*u.base())
-        report['issues'].extend(u.compatibility('minecraft',u.base()[0]))
+        report['issues'].extend(u.compatibility())
         report['missing'].extend(key for key,_,_ in pending_engines())
     except Exception as exc:
         report['issues'].append(str(exc)[:96])
@@ -164,7 +164,7 @@ def inspect_local():
 def check():
     result = inspect_local()
     try:
-        result['latest'] = u.minecraft_catalog()[0]['version']
+        result['latest'] = u.latest_minecraft()
     except Exception as exc:
         u.log('Mojang '+repr(exc))
         result['latest'] = None
@@ -187,7 +187,7 @@ def commit(changes, version, restore=False):
         for k,digest in marker['after'].items():
             u.require(matches(u.safe(k),digest) if digest else not u.safe(k).exists(), k)
         u.classpath(*u.base())
-        issues = u.compatibility('minecraft',u.base()[0])
+        issues = u.compatibility(restoring=restore)
         u.require(not issues, ' · '.join(issues[:2]))
         if not restore:
             check = inspect_local()
@@ -218,6 +218,7 @@ def apply(action, progress):
         u.require(not u.newer(old['version'],u.PACK['version']), 'Pack plus récent installé')
         if not u.client_ready(first_run.MC):
             first_run.install_client(first_run.MC,progress)
+        changes.update(u.fabric_migration())
         downloads = {}
         for rel,spec in files().items():
             if not matches(u.safe(rel),spec['digest']):

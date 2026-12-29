@@ -9,7 +9,7 @@ import runtimes as rt
 import updates
 
 
-class ManualRuntimeTests(unittest.TestCase):
+class PackRuntimeTests(unittest.TestCase):
     def setUp(self):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
@@ -17,33 +17,15 @@ class ManualRuntimeTests(unittest.TestCase):
         self.home = self.root/'prism'
         self.home.mkdir(mode=0o700)
 
-    def test_auto_excludes_tools(self):
-        self.assertTrue(rt.NAMES.keys().isdisjoint(updates.COMP))
-        self.assertEqual(updates.compatible_updates({'java':[{}],'prism':[{}]},{}),[])
-        with self.assertRaisesRegex(ValueError,rt.MISSING):
-            rt.choices('prism',self.root,self.home,None)
-
-    def test_combination(self):
-        item = {'key':'prism','version':rt.PRISM}
-        self.assertFalse(rt.inspect(item,'26.3',25,rt.JAVA)[2])
-        self.assertTrue(rt.inspect(item,'26.4',25,rt.JAVA)[2])
-        self.assertTrue(rt.inspect(item,'26.3',25,'25.0.4')[2])
-        with self.assertRaises(ValueError):
-            rt.inspect(dict(key='java',version=rt.JAVA),'26.4',26,rt.JAVA)
-
-    def switch(self,key,version,data,digest):
+    def switch(self,key,version,data):
         item = dict(key=key,version=version,url='mock',digest=hashlib.sha256(data).hexdigest())
-        args = self.root,self.home,lambda *_:data,updates.atomic,digest
+        args = self.root,self.home,lambda *_:data,updates.atomic
         with self.assertRaisesRegex(ValueError,'SHA-256'):
             rt.activate(dict(item,digest='0'*64),*args)
         rt.activate(item,*args)
         self.assertEqual(rt.active(rt.folder(key,self.root,self.home)),version)
-        def offline(*_):
-            raise OSError()
-        options,failed = rt.choices(key,self.root,self.home,offline)
-        self.assertTrue(failed)
-        self.assertEqual(len(options),2)
-        rt.activate(next(o for o in options if o.get('original')),*args)
+        # The pack journal restores the previous pointer, not a component selector.
+        (rt.folder(key,self.root,self.home)/'selected').unlink()
         self.assertIsNone(rt.active(rt.folder(key,self.root,self.home)))
 
     def test_prism_rollback(self):
@@ -51,7 +33,7 @@ class ManualRuntimeTests(unittest.TestCase):
         app.write_bytes(b'original')
         app.chmod(0o700)
         digest = hashlib.sha256(app.read_bytes()).hexdigest()
-        self.switch('prism','13.0.0',b'\x7fELF0000AI\x02',digest)
+        self.switch('prism','13.0.0',b'\x7fELF0000AI\x02')
         self.assertEqual(rt.prism(self.home,digest),(app,digest))
         self.assertEqual(app.read_bytes(),b'original')
 
@@ -67,13 +49,8 @@ class ManualRuntimeTests(unittest.TestCase):
                 info.mode=0o755
                 info.size=len(raw)
                 archive.addfile(info,io.BytesIO(raw))
-        self.switch('java','25.0.6',buf.getvalue(),None)
+        self.switch('java','25.0.6',buf.getvalue())
         self.assertEqual(rt.java(self.root),java)
-
-    def test_new_runtime_is_flagged_even_if_releases_are_unordered(self):
-        items = [{'version':v} for v in ('12.0.0','12.0.10','12.0.9')]
-        self.assertIn('12.0.10 · à vérifier',rt.status(items,'12.0.9'))
-        self.assertIn('Manuel uniquement',rt.status(items,'12.0.10'))
 
     def test_game_legends(self):
         from ui.controls import game_keys

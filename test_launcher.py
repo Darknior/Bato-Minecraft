@@ -72,28 +72,3 @@ class Launcher(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'Archive'):
             self.update()
         self.assertFalse((self.root / 'backups').exists())
-
-    def test_modal_filters_conflicts(self):
-        catalog = {k: [dict(key=k, version='2', preview=False)] for k in ('iris','texture','shader')}
-        with patch.object(u, 'prepare', return_value=(None, None, ['conflict'])), \
-             patch.object(u, 'compatibility', return_value=[]):
-            offers = u.compatible_updates(catalog, dict.fromkeys(catalog, '1'))
-        self.assertEqual(offers, catalog['texture'])
-        self.assertTrue(catalog['iris'][0]['conflicts'])
-        self.assertTrue(catalog['shader'][0]['conflicts'])
-
-    def test_installed_is_not_an_update(self):
-        from menu import version_status, update_summary
-        entries = [dict(version=v, preview=False) for v in ('1.5.2.7', '1.5.2.6')]
-        self.assertEqual(version_status(entries, '1.5.2.7'), 'À jour')
-        self.assertEqual(version_status([], '1'), 'Aucune mise à jour listée')
-        entries.append(dict(version='2', preview=True))
-        self.assertEqual(version_status(entries, '1.5.2.7'), 'À jour')
-        mc = dict(version='26.4.1', preview=False, conflicts=True)
-        self.assertEqual(version_status([mc], '26.3'), '26.4.1 · conflit')
-        catalog = dict(minecraft=[mc], texture=entries)
-        current = dict(minecraft='26.3', texture='1.5.2.7')
-        self.assertEqual(update_summary(catalog, current, [], set()), 'Aucune mise à jour compatible · 1 conflit')
-        self.assertIn('incomplète', update_summary(catalog, current, [], {'iris'}))
-        current['texture'] = '1.5.2.6'
-        self.assertEqual(update_summary(catalog, current, [entries[0]], set()), '1 mise à jour compatible · 1 conflit')

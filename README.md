@@ -1,4 +1,4 @@
-> **0.6.0 · Minecraft Java 26.4.1** — [TV measurements](docs/port-26.4.1.md) · [Local builds](tools/iris/README.md) · [Avatar gallery](docs/test-264/test-264-package.md)
+> **0.6.1 candidate · Minecraft Java 26.4.1** — [TV measurements](docs/port-26.4.1.md) · [Local builds](tools/iris/README.md) · [Avatar gallery](docs/test-264/test-264-package.md)
 
 <p align="center">
   <img src="ui/assets/title.png" width="900" alt="Bato Minecraft • Java Edition">
@@ -36,7 +36,7 @@ Bato Minecraft starts one native Java installation for one to four local players
 
 ## The new menu
 
-**Bato Minecraft 0.5.0** puts the active profile in the footer and separates menu controls from in-game shortcuts. Connect a controller to see the configured Batocera buttons. Disconnect it to see [keyboard controls](docs/interface/keyboard.png). The launcher draws its own pixel icons, including the Hotkey, Select and Start symbols.
+**Bato Minecraft** puts the active profile in the footer and separates menu controls from in-game shortcuts. Connect a controller to see the configured Batocera buttons. Disconnect it to see [keyboard controls](docs/interface/keyboard.png). The launcher draws its own pixel icons, including the Hotkey, Select and Start symbols.
 
 | [Local and Microsoft profiles](docs/accounts.md) | [Graphics presets](#compare-six-graphics-profiles) |
 | --- | --- |
@@ -53,6 +53,7 @@ Bato Minecraft starts one native Java installation for one to four local players
 
 | Launcher | Highlights | Explore |
 | --- | --- | --- |
+| 0.6.1 (candidate) | Single pack update, repair and rollback, visible installation folder and optional private HD access | [Updates](#updates) · [Graphics](#compare-six-graphics-profiles) · [Monitoring](tools/VEILLE.md) |
 | 0.6.0 | Local parties, controller guide, progression, avatar editor and Ultra Realistic tiers | [Co-op](https://github.com/Darknior/CouchcraftOmegaIris/pull/6) · [Graphics](docs/test-264/test-264-graphics.md) |
 | [0.5.1](docs/ultra-realism.md) | Ultra Realistic, native 32-chunk terrain, animal models and water fixes | [Six views](#compare-six-graphics-profiles) |
 | [0.5.0](docs/menu-0.5.0.md) | Animated menu, local music, adaptive controls and manual runtime updates | [Gallery](docs/interface/README.md) · [Runtime safety](#prism-and-java) · [Translations](langues/README.md) |
@@ -134,7 +135,7 @@ Open **Graphics presets** before launching Minecraft. Moving through the list pr
 | Ultra | 32 / 32 | Default HD 512× | Complementary Unbound |
 | [Ultra Realistic](docs/port-26.4.1.md#patrix-resolution-and-shared-shader-data) | 12 / 6 · 16 / 8 · 32 / 12 | Patrix 32× · 128× · 256× | Derivative 26.5 |
 
-The 26.4.1 development launcher installs the free 32× set. HD packs are optional and require their original ZIPs. [Bato Givre & Village](textures/Bato-Givre-Village-1.0.0.zip) is a separate add-on.
+The 26.4.1 launcher installs the free 32× set. HD packs are optional and require their original ZIPs. [Bato Givre & Village](textures/Bato-Givre-Village-1.0.0.zip) is a separate add-on.
 
 | Essential | Horizon | HD detail |
 | --- | --- | --- |
@@ -144,13 +145,13 @@ The 26.4.1 development launcher installs the free 32× set. HD packs are optiona
 
 [Ultra Realistic setup and camera coordinates](docs/ultra-realism.md) · [Compare the full-size landscape captures](docs/interface/README.md#six-graphics-presets)
 
-Essential reproduces the distances observed in our VM. Try Horizon for longer views, HD detail for sharper blocks, or Lighting for shadows and reflections. Ultra uses our TV distances and increases entity distance to 125%. On the test TV it uses the local cave shader variant when the companion mod is present. A standard installation uses the installed Complementary Unbound pack.
+Essential reproduces the distances observed in our VM. Try Horizon for longer views, HD detail for sharper blocks, or Lighting for shadows and reflections. Ultra uses our TV distances and increases entity distance to 125%. Lighting and Ultra use the Complementary Unbound version specified by the pack.
 
-Applying a profile replaces the active texture selection and resets common visual effects. It leaves the graphics backend, screen mode, frame limit, FOV, controls and worlds alone. The launcher backs up the previous options and Iris settings under `backups/updates/` before writing either file. These settings are local to the installation even when worlds live on a shared drive.
+Applying a profile replaces the active texture selection and resets common visual effects. Ultra Realistic selects Vulkan. Leaving it restores your previous graphics backend. Screen mode, frame limit, FOV, controls and worlds are preserved. The launcher backs up the previous options and Iris settings under `backups/updates/` before writing either file. These settings are local to the installation even when worlds live on a shared drive.
 
-**Missing resources (0.6.1).** Confirming Balanced (128×) or Max (256×) shows two offline QR codes if either resource is missing. Place the five [Patrix](https://www.patreon.com/patrix) 26.3 ZIPs (basic, addon, bonus, items, mobs) in `roms/ports/Bato Minecraft/game/resourcepacks/` without extracting them and the [Physics Mod Pro](https://www.patreon.com/Haubna) Fabric v190b JAR for 26.4 in `roms/ports/Bato Minecraft/visuals/`. For renamed or TEST installations, follow the paths shown in the menu. Return cancels. Continue applies the displayed available settings without a password.
+**Missing resources (0.6.1).** Confirming Balanced (128×) or Max (256×) shows two offline QR codes if either resource is missing. Place the five [Patrix](https://www.patreon.com/patrix) 26.3 ZIPs (basic, addon, bonus, items, mobs) in `roms/ports/Bato Minecraft/game/resourcepacks/` without extracting them and the [Physics Mod Pro](https://www.patreon.com/Haubna) Fabric v190b JAR for 26.4 in `roms/ports/Bato Minecraft/visuals/`. For renamed or TEST installations, follow the paths shown in the menu. Return cancels without changing profiles. If both resources are present, the profile applies directly.
 
-**Optional private access (0.6.1).** Patrix 32× and public Physics work without a password. Install licensed HD packs and Physics Pro manually, or choose **Forcer l’installation Pro** under Ultra Realistic if you have a private code. Select the tier with Left or Right and enter the code once per device. Use X or Delete on this row to replace or forget access. Treat the derived key and private URLs as confidential.
+**Optional private access (0.6.1).** Mini (32×) and public Physics work without a password. For Balanced or Max, choose **Continuer** on the missing resources screen, then enter your private code and select **Valider** to download missing files and apply the profile. **Annuler** leaves the profile unchanged. You can reuse a saved code, replace it or choose **Oublier** on the keypad. Treat the derived key and private URLs as confidential. Below 24 GiB the launcher keeps 32× textures.
 
 ### Activate a pack manually
 
@@ -207,6 +208,10 @@ The launcher checks the latest stable Bato release separately. **Updates** shows
 
 [Daily upstream monitoring](tools/VEILLE.md) reviews new Minecraft, Fabric, mod, texture and shader releases for maintainers. To publish an independent resource update, update the approved file and its hash, advance the pack version, validate the profiles and ship the new recipe with the next launcher. A launcher-only release can keep the same pack version.
 
+### Prism and Java
+
+The pack manager stages the approved Java runtime and, if already installed, Prism Launcher. It switches the active versions together with the other pack files. Rollback restores the previous selection. Local players do not need a Prism account.
+
 ## Contribute
 
 - **Translate the menu.** [Edit or add a language file](langues/README.md) and attach a screenshot of the result. [Browse all nine translations](docs/interface/README.md).
@@ -216,7 +221,7 @@ The launcher checks the latest stable Bato release separately. **Updates** shows
 
 ### Development
 
-Run `python3 -B -m unittest -v` with packaging and evdev installed. Tests use disposable installations. See the [release checklist](CONTRIBUTING.md), [integration notes](docs/upstream.md), the [Sodium patch](tools/sodium/README.md) and [capture protocol](docs/capture.md).
+Run `python3 -B -m unittest -v` with packaging, evdev and pygame installed. Tests use disposable installations. See the [release checklist](CONTRIBUTING.md), [integration notes](docs/upstream.md), the [Sodium patch](tools/sodium/README.md) and [capture protocol](docs/capture.md).
 
 
 ## Credits

@@ -131,6 +131,7 @@ def migrate_263(report):
         install_client(MC, report)
     u.classpath(MC, LOADER)
     u.install_visual_base(root, report)
+    changes.update(u.fabric_migration())
     report('Sauvegarde des mondes')
     saves = (root / 'worlds').resolve(strict=True)
     backup = root / 'backups'

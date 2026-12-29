@@ -9,17 +9,6 @@ from packaging.specifiers import SpecifierSet
 
 ROOT = Path(__file__).resolve().parent
 PACK = json.loads((ROOT / 'install-lock.json').read_bytes())['pack']
-LAB = 'Bato-Minecraft'
-COMP = {
-    'minecraft': ('Minecraft', LAB, r'minecraft-(.+)\.json'),
-    'fabricloader': ('Fabric Loader', LAB, r'fabric-loader-(.+)\.zip'),
-    'fabric-api': ('Fabric API', LAB, r'fabric-api-(.+)\.jar'),
-    'couchcraft_omega': ('CouchcraftOmegaIris', 'CouchcraftOmegaIris', r'couchcraft[-_]omega-(.+)\.jar'),
-    'sodium': ('Sodium', LAB, r'sodium(?:-fabric)?-(.+)\.jar'),
-    'iris': ('Iris', 'Iris', r'iris(?:-fabric)?-(.+)\.jar'),
-    'texture': ('Default HD 512× Demo', 'Modrinth', r'Default HD 512x Demo (.+)\.zip'),
-    'shader': ('Complementary Unbound', LAB, r'ComplementaryUnbound_r(.+)\.zip'),
-}
 MODS = ('fabric-api', 'couchcraft_omega', 'sodium', 'iris', 'viafabricplus')
 STORE = ROOT / 'backups/updates'
 JOURNAL = STORE / 'pending.json'
@@ -78,6 +67,21 @@ def loader_files(meta):
         yield f"{group.replace('.','/')}/{artifact}/{version}/{artifact}-{version}.jar"
 
 
+def fabric_migration():
+    """Update only the launcher-generated 26.3 profile, keeping custom metadata intact."""
+    rel = f'shared/loaders/{PACK["fabricloader"]}/loader.json'
+    path = safe(rel)
+    if not path.is_file():
+        return {}
+    meta = read(path)
+    if meta.get('inheritsFrom') != '26.3' or PACK['minecraft'] == '26.3':
+        return {}
+    expected = [{'name': k} for k in read(ROOT/'install-lock.json')['fabric']]
+    require(meta.get('libraries') == expected, 'Profil Fabric personnalisé à vérifier')
+    meta['inheritsFrom'] = PACK['minecraft']
+    return {rel: json.dumps(meta).encode()}
+
+
 def classpath(mc, loader):
     shared = ROOT / 'shared'
     game = shared / 'versions' / mc
@@ -116,12 +120,7 @@ def paths():
     return found
 
 
-def shader():
-    return next((ROOT / 'game/shaderpacks').glob('ComplementaryUnbound_r*.zip'))
-
-
 TEXTURE_PREFIX = 'Default HD 512x Demo '
-TEXTURE_PROJECT = 'Vo7pxueF'
 
 
 def texture_name(version):
@@ -129,31 +128,8 @@ def texture_name(version):
 
 
 def texture_version():
-    folder = ROOT / 'game/resourcepacks'
-    versions = [v for p in folder.glob(TEXTURE_PREFIX + '*.zip')
-                if (v := p.stem[len(TEXTURE_PREFIX):]) and re.fullmatch(r'\d+(?:\.\d+)+', v)]
-    return max(versions, key=Version, default='0')
-
-
-def texture_options(old, new):
-    cfg = ROOT / 'game/options.txt'
-    data = cfg.read_bytes() if cfg.exists() else b''
-    line = re.search(rb'^resourcePacks:([^\r\n]*)', data, re.M)
-    packs = json.loads(line[1]) if line else ['vanilla']
-    require(isinstance(packs, list) and all(isinstance(x, str) for x in packs), 'Liste des packs invalide')
-    current = 'file/' + texture_name(new)
-    if old == '0':
-        if current not in packs:
-            packs.append(current)
-    else:
-        previous = 'file/' + texture_name(old)
-        if previous not in packs:
-            return data
-        packs = [current if p == previous else p for p in packs]
-    encoded = json.dumps(packs, separators=(',', ':')).encode()
-    if line:
-        return data[:line.start(1)] + encoded + data[line.end(1):]
-    return data + (b'\n' if data and not data.endswith(b'\n') else b'') + b'resourcePacks:' + encoded + b'\n'
+    version = PACK['texture']
+    return version if (ROOT / 'game/resourcepacks' / texture_name(version)).is_file() else '0'
 
 
 def validate_texture(data):
@@ -162,23 +138,6 @@ def validate_texture(data):
                 and 'pack' in json.loads(z.read('pack.mcmeta'))
                 and any(n.startswith('assets/minecraft/textures/') for n in z.namelist()),
                 'Pack de textures incorrect')
-
-
-def texture_catalog():
-    mc = base()[0]
-    url = f'https://api.modrinth.com/v2/project/{TEXTURE_PROJECT}/version'
-    entries = []
-    for r in json.loads(fetch(url, 8 * MiB, 6)):
-        if r['project_id'] != TEXTURE_PROJECT or mc not in r['game_versions']:
-            continue
-        v = r['version_number']
-        if not re.fullmatch(r'\d+(?:\.\d+)+', v):
-            continue
-        for f in r['files']:
-            if f['primary'] and f['filename'] == texture_name(v):
-                entries.append(dict(key='texture', version=v, url=f['url'], digest=f['hashes']['sha512'],
-                                    tag=mc, preview=r['version_type'] != 'release'))
-    return sorted(entries, key=lambda x: Version(x['version']), reverse=True)
 
 
 def check_test_runtime():
@@ -219,14 +178,15 @@ def check_test_runtime():
         atomic(path, json.dumps(meta).encode())
 
 
-def installed():
+def installed(mods=None):
     import runtimes
     mc, loader = base()
     result = {'minecraft': mc, 'fabricloader': loader}
-    for k, p in paths().items():
-        result[k] = modmeta(p)['version']
+    if mods is None:
+        mods = {k: modmeta(p) for k, p in paths().items()}
+    for key, meta in mods.items():
+        result[key] = meta['version']
     result['texture'] = texture_version()
-    result['shader'] = shader().stem.split('_r')[-1]
     result['java'] = runtimes.java_version(runtimes.java(ROOT))
     return result
 
@@ -259,49 +219,15 @@ def fetch(url, limit, timeout=8):
         return read_download(f, limit)
 
 
-def release_items(repo, r):
-    if r['draft']: return
-    for a in r['assets']:
-        for k, (_, source, pattern) in COMP.items():
-            if source != repo: continue
-            match = re.fullmatch(pattern, a['name'], re.I)
-            if not match or re.search(r'-(sources|dev|javadoc)\.jar$', a['name']): continue
-            if not match[1][0].isdigit(): continue
-            # Release filenames encode the build separator as an underscore.
-            v = version_id(match[1].replace('_', '+', 1) if k in ('iris', 'couchcraft_omega', 'sodium') else match[1])
-            url = a['browser_download_url']
-            require(url.startswith('https://github.com/Darknior/' + repo + '/releases/download/'),
-                    'Source inattendue')
-            digest = (a.get('digest') or '').removeprefix('sha256:')
-            yield dict(key=k, version=v, url=url, digest=digest, tag=r['tag_name'], preview=r['prerelease'])
-
-
-def catalog(repo):
-    items = []
-    for page in range(1, 11):
-        url = f'https://api.github.com/repos/Darknior/{repo}/releases?per_page=100&page={page}'
-        releases = json.loads(fetch(url, 12 * MiB, 5))
-        for r in releases:
-            items.extend(release_items(repo, r))
-        if len(releases) < 100: break
-    return items
-
-
 MANIFEST = 'https://piston-meta.mojang.com/mc/game/version_manifest_v2.json'
 
 
-def minecraft_catalog():
+def latest_minecraft():
     manifest = json.loads(fetch(MANIFEST, 8 * MiB))
-    latest = manifest['latest']['release']
-    items = []
-    for ref in manifest['versions']:
-        if ref['type'] != 'release' or ref['id'] not in (latest, '26.4.1', '26.3'):
-            continue
-        v = version_id(ref['id'])
-        items.append(dict(key='minecraft', version=v, tag=v, preview=False,
-                          mojang=True, url=ref['url'], digest=ref['sha1']))
-    require(any(x['version'] == latest for x in items), 'Version Mojang absente')
-    return sorted(items, key=lambda x: x['version'] != latest)
+    latest = version_id(manifest['latest']['release'])
+    require(any(ref['id'] == latest and ref['type'] == 'release'
+                for ref in manifest['versions']), 'Version Mojang absente')
+    return latest
 
 
 def client_ready(v):
@@ -318,25 +244,6 @@ def client_ready(v):
             for lib in meta['libraries'] if allowed(lib)))
     except (OSError, KeyError, TypeError, ValueError):
         return False
-
-
-def check():
-    result = {k: [] for k in COMP}
-    failed = set()
-    with futures.ThreadPoolExecutor(max_workers=4) as pool:
-        jobs = {repo: pool.submit(catalog, repo) for repo in {v[1] for v in COMP.values()} - {'Modrinth'}}
-        jobs['Modrinth'] = pool.submit(texture_catalog)
-        jobs['Mojang'] = pool.submit(minecraft_catalog)
-        for repo, job in jobs.items():
-            try:
-                for item in job.result():
-                    if repo == 'Mojang' or item['key'] != 'minecraft':
-                        result[item['key']].append(item)
-            except Exception as e:
-                if repo == 'Mojang': failed.add('minecraft')
-                else: failed.update(k for k, v in COMP.items() if v[1] == repo and k != 'minecraft')
-                log(f'{repo} {e!r}')
-    return result, failed
 
 
 def newer(v, old):
@@ -369,20 +276,17 @@ def nested_versions(archive, ids):
                 ids.setdefault(meta['id'], meta['version'])
 
 
-def compatibility(k, v, raw=None):
-    ids = installed()
-    ids[k] = v
-    metas = []
+def compatibility(*, restoring=False):
+    # Check installed Fabric dependencies, including nested JARs.
+    jars = paths()
+    mods = {key: modmeta(path) for key, path in jars.items()}
+    ids = installed(mods)
     issues = []
-    for key, p in paths().items():
-        data = raw if key == k and raw is not None else p
-        m = modmeta(data)
-        if key == k and raw is not None:
-            require(m['id'] == k and m['version'] == v, 'Identité ou version du mod incorrecte')
-        metas.append(m)
+    for key, path in jars.items():
+        m = mods[key]
         for alias in m.get('provides', []):
             ids[alias] = ids[key]
-        with zipfile.ZipFile(data if isinstance(data, Path) else io.BytesIO(data)) as z:
+        with zipfile.ZipFile(path) as z:
             nested_versions(z, ids)
     loader = version_id(ids['fabricloader'])
     folder = ROOT / 'shared/loaders' / loader / 'libraries/net/fabricmc/fabric-loader' / loader
@@ -390,7 +294,7 @@ def compatibility(k, v, raw=None):
     if loader_jar.is_file():
         with zipfile.ZipFile(loader_jar) as z:
             nested_versions(z, ids)
-    for m in metas:
+    for m in mods.values():
         for field in ('depends', 'breaks', 'conflicts'):
             for dep, rule in m.get(field, {}).items():
                 try:
@@ -401,36 +305,19 @@ def compatibility(k, v, raw=None):
                 if ok != (field == 'depends'):
                     verb = ' requiert ' if field == 'depends' else ' exclut '
                     issues.append(m['id'] + verb + dep + ' ' + str(rule))
-    if k == 'minecraft' and ids.get('texture', '0') != '0' and v not in ('26.3', '26.4.1'):
-        issues.append('Default HD ' + ids['texture'] + ' validé sur Minecraft 26.3 et 26.4.1')
-    if k == 'texture' and ids['minecraft'] not in ('26.3', '26.4.1'):
-        issues.append('Default HD validé sur Minecraft 26.3 et 26.4.1')
-    if k == 'minecraft' and raw:
-        loader_path = ROOT / 'shared/loaders' / ids['fabricloader'] / 'loader.json'
-        if loader_path.is_file():
-            target = read(loader_path).get('inheritsFrom')
-            if target and target != v:
-                issues.append('Profil Fabric prévu pour Minecraft ' + target)
-        if v not in ('26.3', '26.4.1'):
-            issues.append('Version non testée avec CouchcraftOmegaIris et Iris')
-        need = json.loads(raw)['javaVersion']['majorVersion']
-        if int(ids['java'].split('.')[0]) < need: issues.append('Java ' + str(need) + ' requis')
-    if k in ('iris', 'couchcraft_omega', 'sodium') and raw:
-        marker = {
-            'iris': 'net/irisshaders/iris/pipeline/PipelineManager.class',
-            'couchcraft_omega': 'dev/couchcraft/context/IrisViews.class',
-            'sodium': 'net/caffeinemc/mods/sodium/client/render/chunk/compile/tasks/SharedTerrain.class'
-        }[k]
-        with zipfile.ZipFile(io.BytesIO(raw)) as z:
-            if marker not in z.namelist() or (k == 'iris' and b'selectView' not in z.read(marker)):
-                issues.append('Extension multijoueur Lab non détectée')
-    if k == 'fabricloader' and raw:
-        with zipfile.ZipFile(io.BytesIO(raw)) as z:
-            target = json.loads(z.read('loader.json')).get('inheritsFrom')
-            if target and target != ids['minecraft']: issues.append('Profil Fabric prévu pour Minecraft ' + target)
-    if k == 'texture' and raw:
-        validate_texture(raw)
-    if k == 'shader': issues.append('Compatibilité du shader à tester en jeu')
+    mc = ids['minecraft']
+    if ids.get('texture', '0') != '0' and mc not in ('26.3', PACK['minecraft']):
+        issues.append('Default HD ' + ids['texture'] + ' validé sur Minecraft 26.3 et ' + PACK['minecraft'])
+    profile = ROOT / 'shared/loaders' / loader / 'loader.json'
+    if profile.is_file():
+        target = read(profile).get('inheritsFrom')
+        if target and target != mc and not (restoring and target == '26.3' and mc == PACK['minecraft']):
+            issues.append('Profil Fabric prévu pour Minecraft ' + target)
+    metadata = ROOT / 'shared/versions' / mc / (mc + '.json')
+    if metadata.is_file():
+        need = read(metadata).get('javaVersion', {}).get('majorVersion')
+        if need and int(ids['java'].split('.')[0]) < need:
+            issues.append('Java ' + str(need) + ' requis')
     return issues
 
 
@@ -462,7 +349,8 @@ def safe(rel):
         import accounts
         return under(accounts.HOME, 'versions/selected')
     require(
-        str(p) in ('runtime/java/versions/selected','pack-state.json', 'visuals/trial-ec.jar')
+        str(p) == f'shared/loaders/{PACK["fabricloader"]}/loader.json'
+        or str(p) in ('runtime/java/versions/selected','pack-state.json', 'visuals/trial-ec.jar')
         or str(p) in {'visuals/'+Path(name).name for name in REALISM if name.endswith('.jar')}
         or (str(p).startswith('shared/loaders/') and str(p) in {f'shared/loaders/{PACK["fabricloader"]}/libraries/{name}' for name in
                       loader_files({'libraries':[{'name': k} for k in read(ROOT/'install-lock.json')['fabric']]})})
@@ -538,11 +426,6 @@ PRESETS = (
     ('Ultra', 32, 32, True, True, 'Longue distance, textures HD et éclairage avancé.'),
     ('Ultra réaliste', 32, 12, False, True, 'Matériaux en relief, eau et lumières réalistes.'),
 )
-
-VISUAL_VERSIONS = (('Patrix Basic 32×', '26.3'), ('Patrix Addon', '26.3'),
-                   ('Patrix Bonus', '26.3'), ('Patrix Models', '26.3'), ('Derivative', '26.5'),
-                   ('Continuity', '3.0.1'), ('Lithium', '0.27.1'), ('Physics Mod', '3.2.8'),
-                   ('Entity Texture Features', '7.2.11'), ('Entity Model Features', '3.3.17'))
 
 PHYSICS = 'game/mods/bato-physics.jar'
 PHYSICS_CONFIG = 'game/config/physicsmod/physics_client_config.json'
@@ -769,43 +652,7 @@ def add_givre(packs, changes, resolution=32):
     packs.append('file/' + target.name)
 
 
-def visual_status():
-    state = 'Absent'
-    if under(ROOT,GIVRE_SOURCE).is_file():
-        state = 'Disponible'
-    version = GIVRE_VERSION
-    if safe(GIVRE).is_file():
-        digest = sha(safe(GIVRE).read_bytes())
-        for size, expected in GIVRE_HASHES.items():
-            if digest == expected:
-                state, version = 'Installé', size + 'x'
-    yield 'Bato · Givre & Village', version + ' · ' + state
-    for resolution, files in PATRIX_HD.items():
-        yield f'Patrix {resolution}×', 'Patreon · Import ou téléchargement sur demande · Mini 32×'
-        for rel, (size, _) in files.items():
-            path = under(ROOT, rel)
-            state = 'Non installé' if not path.is_file() else 'Installé' if path.stat().st_size == size else 'à vérifier'
-            layer = path.stem.split('_')[-1].title()
-            yield f'Patrix {layer} {resolution}×', '26.3 · ' + state
-    if not hd_memory():
-        yield 'Patrix HD RAM', '24 GiB · Repli gratuit 32×'
-    yield 'Patrix HD et Physics Pro', 'Installation manuelle · Accès privé facultatif'
-    for (name, version), (rel, (_, size, _)) in zip(VISUAL_VERSIONS, REALISM.items(), strict=True):
-        target = safe(rel)
-        cache = under(ROOT, 'visuals/' + target.name)
-        if rel == PHYSICS:
-            local = under(ROOT, 'visuals/' + PRO_FILE)
-            if (target.is_file() and target.stat().st_size == PRO_SIZE) or (not target.exists() and local.is_file()):
-                name, version, size, cache = 'Physics Mod Pro', 'v190b', PRO_SIZE, local
-        if target.is_file():
-            state = 'Installé' if target.stat().st_size == size else 'à vérifier'
-        elif cache.is_file() and cache.stat().st_size == size:
-            state = 'Copie locale'
-        else:
-            state = 'Non installé'
-        yield name, version + ' · ' + state
-
-
+# Keep the bundled archive for repairs of existing Alpine installations.
 ALPINE = 'game/resourcepacks/Bato-Alpine.zip'
 ALPINE_SOURCE = 'ui/assets/Bato-Alpine.zip'
 
@@ -823,23 +670,17 @@ def active_patrix(root):
     return None
 
 
-# Temporary TEST profiles. Keys are stable across launches and both login modes.
+# Keep the on-disk filenames from earlier Ultra profiles for migration and recovery.
 TRIAL_STATE = 'game/config/bato-trial.json'
 TRIAL_MOD = 'game/mods/bato-trial-entityculling.jar'
 TRIAL_SHA = PACK['entityculling'][1]
-TRIAL_NAMES = ('Optimisé', 'EntityCulling activé', 'Bannières fixes 12 blocs',
-               'Cadres en détail complet', 'Fumée volumétrique', 'Référence')
-TRIALS = {api+str(i): ('Vulkan' if api == 'V' else 'OpenGL') + ' · ' + name
-          for api in 'VG' for i, name in enumerate(TRIAL_NAMES, 1)}
-
-
 def trial_enabled(root):
     return (root/'visuals/trial-ec.jar').is_file() and (
         (root/'DEVELOPMENT.txt').is_file() or
         ((root/'base.json').is_file() and read(root/'base.json').get('minecraft') == '26.4.1'))
 
 
-# Keep the old identifiers readable to migrate existing TEST installs.
+# Only the three shipping presets may select an Ultra profile.
 TIERS = {'R1': ('1 · Mini', 12, 6), 'R2': ('2 · Équilibré', 16, 8), 'R3': ('3 · Max', 32, 12)}
 
 
@@ -854,47 +695,31 @@ def selected_trial(root):
         key = read(path).get('id')
         if key in TIERS and active_patrix(root) == read(path).get('size'):
             return key
-        if key in TRIALS and active_patrix(root) == 128:
-            return key
     return None
 
 
-def trial_flags(key):
-    return [arg for numbers, arg in [('36', '-Dcouchcraft.fixedCloth=true'),
-                                     ('46', '-Dcouchcraft.fullFrames=true')] if key in TRIALS and key[1] in numbers]
-
-
-def smoke_budget(key):
-    # V6 remains the unmodified high-cost comparison.
-    if key[1] == '6':
-        return {}
-    if key[1] == '5':
-        return dict(smokePhysicsRange=12., smokeParticleLimit=700,
-                    smokeVolumeShadow=False, smokeVolumeQuality2=1,
-                    particleLifetimeSmokeVolumetric=30.)
-    return dict(smokePhysicsRange=24., smokeParticleLimit=1600, smokeDensity=1.15,
-                smokeColorRed=.72, smokeColorGreen=.72, smokeColorBlue=.72, smokeCampfire=.45)
+# Restore these fields when leaving a legacy volumetric smoke profile.
+LEGACY_SMOKE_FIELDS = ('smokeVolumeShadow', 'smokeVolumeQuality2',
+                       'particleLifetimeSmokeVolumetric')
+SMOKE = dict(smokePhysicsRange=24., smokeParticleLimit=1600, smokeDensity=1.15,
+             smokeColorRed=.72, smokeColorGreen=.72, smokeColorBlue=.72, smokeCampfire=.45)
 
 
 def trial_changes(index, choice):
-    key = choice if index == 5 and (choice in TRIALS or choice in TIERS) else None
-    # V2/G2 are legacy A/B probes, never offered in the preset menu.
-    enable_ec = key in TIERS or key in ('V2', 'G2')
+    key = choice if index == 5 and choice in TIERS else None
+    if index == 5:
+        require(key or choice == 32 or choice in PATRIX_HD, 'Profil Ultra inconnu')
     if safe(TRIAL_MOD).exists():
         require(sha(safe(TRIAL_MOD).read_bytes()) == TRIAL_SHA, 'EntityCulling modifié')
-    if enable_ec:
+    if key:
         for path in (ROOT/'game/mods').glob('*.jar'):
             if path != safe(TRIAL_MOD) and modmeta(path).get('id') == 'entityculling':
                 raise ValueError('EntityCulling déjà présent · ' + path.name)
-    if key:
         require(trial_enabled(ROOT), 'Composants Ultra absents')
     state = read(safe(TRIAL_STATE)) if safe(TRIAL_STATE).exists() else {}
-    size = tier_size(key) if key in TIERS else 128
-    if key and key not in TIERS:
-        require(hd_complete(128), 'Patrix 128× requis')
-        require(pro_available(), 'Physics Pro requis')
-    changes = graphics_changes(index, size if key else choice)
-    if enable_ec:
+    size = tier_size(key) if key else choice
+    changes = graphics_changes(index, size)
+    if key:
         data = under(ROOT, 'visuals/trial-ec.jar').read_bytes()
         require(sha(data) == TRIAL_SHA, 'EntityCulling invalide')
         if not safe(TRIAL_MOD).exists():
@@ -915,7 +740,7 @@ def trial_changes(index, choice):
     if not state:
         state = dict(backend=setting('preferredGraphicsBackend'), original={k:current.get(k) for k in fields})
     # Migrate existing trials once. Restore every field before changing modes.
-    for name in sorted(smoke_budget('V1').keys() | smoke_budget('V5').keys()):
+    for name in (*SMOKE, *LEGACY_SMOKE_FIELDS):
         value = state['original'].setdefault(name, current.get(name))
         if value is None:
             config.pop(name, None)
@@ -935,13 +760,13 @@ def trial_changes(index, choice):
         waves = key != 'R1' and pro_available()
         config.update(oceanPhysics=waves, oceanRainDropParticles=waves, oceanRenderer=1 if key=='R3' and waves else 0)
         state['size'] = size
-    backend = json.dumps('vulkan' if key[0] in 'VR' else 'opengl') if key else state['backend']
+    backend = json.dumps('vulkan') if key else state['backend']
     raw = [s for s in raw if not s.startswith('preferredGraphicsBackend:')]
     if backend is not None:
         raw.append('preferredGraphicsBackend:' + backend)
     changes[opts] = ('\n'.join(raw)+'\n').encode()
     if key:
-        config.update(**smoke_budget(key), smokeMode='VOLUMETRIC' if key[1] in '56' else 'PIXELATED',
+        config.update(**SMOKE, smokeMode='PIXELATED',
                       bannerPhysics=True, bannerPhysicsRange=12.0)
         if key == 'R1':
             config.update(smokePhysicsRange=12., smokeParticleLimit=800, bannerPhysicsRange=6.)
@@ -963,10 +788,10 @@ def java_options(root):
     args = shlex.split((root / 'java.template').read_text())
     if hd_memory() and active_patrix(root) in PATRIX_HD:
         args = ['-Xmx10240M' if arg in ('-Xmx4096M', '-Xmx4G') else arg for arg in args]
-    return args + trial_flags(selected_trial(root))
+    return args
 
 
-def realism_changes(enabled, patrix=True):
+def realism_changes(enabled):
     changes = {}
     if enabled:
         require(base()[0] == '26.4.1', 'Minecraft 26.4.1 requis')
@@ -977,11 +802,8 @@ def realism_changes(enabled, patrix=True):
                         mod = fabric_metadata(jar).get('id')
                         require(mod not in ('continuity', 'lithium', 'physicsmod', 'entity_texture_features', 'entity_model_features'), f'{mod} · doublon')
     for rel, (url, size, digest) in REALISM.items():
-        if not patrix and rel in PATRIX:
-            continue
         jar = rel.endswith('.jar')
-        use = enabled
-        if not (use or jar):
+        if not (enabled or jar):
             continue
         path = safe(rel)
         # Keep the 26.3 cache intact for players who roll back.
@@ -994,7 +816,7 @@ def realism_changes(enabled, patrix=True):
                     'Fichier modifié · ' + path.name)
         else:
             current = None
-        if not use:
+        if not enabled:
             if current is not None:
                 changes[rel] = None
             continue
@@ -1134,14 +956,8 @@ def particle_layer(changes, layers):
 def graphics_changes(index, resolution=32):
     _, view, sim, hd, light, _ = PRESETS[index]
     packs = ['vanilla']
-    alpine = index == 5 and resolution == 'alpine'
-    changes = realism_changes(index == 5, patrix=not alpine)
-    if alpine:
-        data = under(ROOT, ALPINE_SOURCE).read_bytes()
-        if not safe(ALPINE).exists() or safe(ALPINE).read_bytes() != data:
-            changes[ALPINE] = data
-        packs.extend(['file/' + Path(ALPINE).name, 'continuity:glass_pane_culling_fix'])
-    elif index == 5:
+    changes = realism_changes(index == 5)
+    if index == 5:
         layers = PATRIX
         if resolution in PATRIX_HD:
             require(hd_complete(resolution, verify=True), 'Pack HD incomplet ou modifié')
@@ -1172,13 +988,9 @@ def graphics_changes(index, resolution=32):
             VOLUMETRIC_FOG_DENSITY='1.0',
             BLOOM_AMOUNT='0.3', AUTO_EXPOSURE_BIAS='-0.5', SPECULAR_HIGHLIGHT_BRIGHTNESS='0.25'))
     elif light:
-        cave = ROOT / 'game/shaderpacks/Cave-TEST.zip'
-        if index == 4 and cave.is_file() and (ROOT / 'game/mods/cave-preview.jar').is_file():
-            iris['shaderPack'] = cave.name
-        else:
-            pack = next((ROOT / 'game/shaderpacks').glob('ComplementaryUnbound_r*.zip'), None)
-            require(pack is not None, 'Installez Complementary Unbound.')
-            iris['shaderPack'] = pack.name
+        pack = 'ComplementaryUnbound_r' + PACK['shader'] + '.zip'
+        require(safe('game/shaderpacks/' + pack).is_file(), 'Installez Complementary Unbound.')
+        iris['shaderPack'] = pack
     return changes | {path: edited(safe(path), sep, values) for path, sep, values in (
         ('game/options.txt', ':', settings), ('game/config/iris.properties', '=', iris))}
 
@@ -1195,16 +1007,6 @@ def apply_graphics(index, resolution=32):
     except Exception:
         recover()
         raise
-
-
-def history(k):
-    if not STORE.exists(): return []
-    entries = []
-    for f in sorted(STORE.glob('*/version.json'), key=lambda f: f.stat().st_mtime, reverse=True):
-        info = read(f)
-        if info['key'] == k and not (k == 'texture' and info['version'] == '0'):
-            entries.append(dict(key=k, version=info['version'], local=f.parent.name, tag=f.parent.name[:15]))
-    return entries
 
 
 def transaction(changes, k, v):
@@ -1229,50 +1031,6 @@ def transaction(changes, k, v):
         raise
     log(f'{k} {old} → {v}, sauvegarde {before}')
     return result
-
-
-def download(item):
-    k = item['key']
-    if k == 'texture':
-        require(item['url'].startswith(f'https://cdn.modrinth.com/data/{TEXTURE_PROJECT}/versions/'),
-                'Source Default HD inattendue')
-        data = fetch(item['url'], 128 * MiB, 60)
-        require(hashlib.sha512(data).hexdigest() == item['digest'], 'Empreinte Default HD invalide')
-        return data
-    require(item['url'].startswith('https://github.com/Darknior/' + COMP[k][1] + '/releases/download/'),
-            'Dépôt inattendu')
-    require(re.fullmatch('[a-f0-9]{64}', item['digest']), 'Empreinte GitHub absente')
-    data = fetch(item['url'], 128 * MiB, 45)
-    require(sha(data) == item['digest'], 'Téléchargement corrompu')
-    return data
-
-
-def prepare(item):
-    k, v = item['key'], version_id(item['version'])
-    if 'local' in item:
-        saved = contents(item['local'])
-        if k in MODS: data = saved[str(paths()[k].relative_to(ROOT))]
-        elif k == 'texture': data = saved['game/resourcepacks/' + texture_name(v)]
-        elif k == 'shader': data = saved[f'game/shaderpacks/ComplementaryUnbound_r{v}.zip']
-        elif k == 'minecraft': data = (ROOT / f'shared/versions/{v}/{v}.json').read_bytes()
-        else: data = None
-    elif k == 'minecraft' and item.get('mojang'):
-        data = official(item['url'], 'piston-meta.mojang.com', item['digest'], 8 * MiB)
-    else: data = download(item)
-    if k == 'minecraft':
-        meta = json.loads(data)
-        require(meta['id'] == v and meta['type'] == 'release', 'Version Minecraft invalide')
-    elif k == 'fabricloader' and data:
-        with zipfile.ZipFile(io.BytesIO(data)) as z:
-            meta = json.loads(z.read('loader.json'))
-            require(f'net.fabricmc:fabric-loader:{v}' in [l['name'] for l in meta['libraries']],
-                    'Chargeur inattendu')
-            require(all('libraries/' + p in z.namelist() for p in loader_files(meta)),
-                    'Bibliothèques Fabric absentes')
-    elif k == 'shader':
-        with zipfile.ZipFile(io.BytesIO(data)) as z:
-            require(any(n.startswith('shaders/') for n in z.namelist()), 'Pack de shaders incorrect')
-    return item, data, compatibility(k, v, data)
 
 
 def official(url, host, digest, limit):
@@ -1384,68 +1142,6 @@ def minecraft(v, data, report=None):
             folder.rename(dst)
 
 
-def loader(v, data):
-    dst = under(ROOT / 'shared/loaders', v)
-    if dst.exists():
-        require((dst / 'loader.json').read_bytes() == zipfile.ZipFile(io.BytesIO(data)).read('loader.json'),
-                'Chargeur déjà installé différent')
-        return
-    with tempfile.TemporaryDirectory(dir=dst.parent) as tmp, zipfile.ZipFile(io.BytesIO(data)) as z:
-        folder = Path(tmp) / v
-        require(sum(x.file_size for x in z.infolist()) < 128 * MiB, 'Archive trop grande')
-        atomic(folder / 'loader.json', z.read('loader.json'))
-        for p in loader_files(read(folder / 'loader.json')):
-            atomic(under(folder / 'libraries', p), z.read('libraries/' + p))
-        folder.rename(dst)
-
-
-def apply(prepared, force=False):
-    item, data, issues = prepared
-    k, v = item['key'], item['version']
-    require(force or not issues, 'Confirmation explicite requise')
-    if k in MODS:
-        changes = {str(paths()[k].relative_to(ROOT)): data}
-    elif k == 'texture':
-        old = texture_version()
-        changes = {}
-        if old != '0':
-            changes['game/resourcepacks/' + texture_name(old)] = None
-        changes['game/resourcepacks/' + texture_name(v)] = data
-        options = texture_options(old, v)
-        cfg = ROOT / 'game/options.txt'
-        if not cfg.exists() or cfg.read_bytes() != options:
-            changes['game/options.txt'] = options
-    elif k == 'shader':
-        old = shader()
-        dest = 'ComplementaryUnbound_r' + v + '.zip'
-        cfg = 'game/config/iris.properties'
-        changes = {
-            str(old.relative_to(ROOT)): None,
-            'game/shaderpacks/' + dest: data,
-            cfg: safe(cfg).read_bytes().replace(old.name.encode(), dest.encode())
-        }
-    else:
-        if 'local' not in item:
-            (minecraft if k == 'minecraft' else loader)(v, data)
-        if k == 'minecraft' and v != installed()[k]:
-            classpath(v, base()[1])
-            saves = (ROOT / 'worlds').resolve(strict=True)
-            require(saves.is_dir() and not STORE.resolve().is_relative_to(saves), 'Mondes indisponibles')
-            (ROOT / 'backups').mkdir(exist_ok=True)
-            dest = Path(tempfile.mkdtemp(dir=ROOT / 'backups', prefix='worlds-'))
-            shutil.copytree(saves, dest / 'saves', symlinks=True)
-        meta = read(ROOT / 'base.json')
-        meta[k] = v
-        changes = {'base.json': json.dumps(meta).encode()}
-        if k == 'minecraft' and 'local' in item:
-            # A profile migration snapshots the matching mods with the version.
-            saved = contents(item['local'])
-            if 'base.json' in saved and json.loads(saved['base.json'])['minecraft'] == v:
-                changes.update({path: content for path, content in saved.items()
-                                if path.startswith('game/mods/')})
-    return transaction(changes, k, v)
-
-
 def launcher_update(report):
     import bootstrap
     version = (ROOT / 'VERSION').read_text().strip()
@@ -1478,57 +1174,3 @@ def launcher_update(report):
     json.loads(payload['install-lock.json'])
     bootstrap.install(ROOT, payload)
     return True
-
-
-def latest(items, installed_version):
-    candidates = [i for i in items if not i['preview'] and newer(i['version'], installed_version)]
-    return max(candidates, key=lambda x: Version(x['version']), default=None)
-
-
-def compatible_updates(catalog, current):
-    offers = []
-    for key, items in catalog.items():
-        if key not in COMP: continue
-        candidate = latest(items, current[key])
-        if not candidate:
-            continue
-        try:
-            if key == 'texture':
-                issues = compatibility(key, candidate['version'])
-            elif key == 'shader':
-                issues = ['Vérification manuelle']
-            else:
-                _, _, issues = prepare(candidate)
-            candidate['conflicts'] = bool(issues)
-            if not issues:
-                offers.append(candidate)
-        except Exception as error:
-            candidate['unverified'] = True
-            log(f'{key} {error!r}')
-    return offers
-
-
-def apply_compatible(offers, report):
-    current = installed()
-    skipped = []
-    for index, item in enumerate(offers, 1):
-        key = item['key']
-        report(f'{index}/{len(offers)}  ·  {COMP[key][0]}  {item["version"]}')
-        if not newer(item['version'], current[key]):
-            continue
-        try:
-            require(not (item.get('preview') or item.get('conflicts') or item.get('unverified')),
-                    'Version non validée')
-            # Earlier installs may have changed the dependencies of this candidate.
-            prepared = prepare(item)
-            if prepared[2]:
-                item['conflicts'] = True
-                raise ValueError(', '.join(prepared[2]))
-            current = apply(prepared)
-        except Exception as error:
-            log(f'{key} {error!r}')
-            if JOURNAL.exists():
-                raise
-            skipped.append(COMP[key][0])
-            current = installed()
-    return current, skipped

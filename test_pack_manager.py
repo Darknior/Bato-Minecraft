@@ -87,7 +87,7 @@ class Pack(unittest.TestCase):
         self.assertFalse(u.JOURNAL.exists())
 
     def test_mojang_outage(self):
-        with patch.object(u,'minecraft_catalog',side_effect=OSError):
+        with patch.object(u,'latest_minecraft',side_effect=OSError):
             result = pack.check()
         self.assertIsNone(result['latest'])
         self.assertEqual(result['missing'],[self.jar])
@@ -98,6 +98,12 @@ class Pack(unittest.TestCase):
 
 
 class Watch(unittest.TestCase):
+    def test_watch_matches_distribution(self):
+        watch_config = u.read(watch.ROOT/'tools/pack-watch.json')
+        for field in ('version', 'minecraft'):
+            self.assertEqual(watch_config[field], u.PACK[field])
+
+
     def test_independent_release(self):
         config = dict(minecraft='26.4.1',version='0.6.0',
                       sources={'Physics':['mod','mod','a','Water']})
