@@ -109,7 +109,7 @@ The launcher includes Arabic, English, French, German, Italian, Japanese, Portug
 | Java 25 for Linux x64 | [Eclipse Temurin](https://adoptium.net/temurin/releases/?version=25) |
 | Fabric Loader 0.20.1 | [Fabric](https://fabricmc.net/) |
 | Fabric API 0.170.1 | [Fabric API](https://modrinth.com/mod/fabric-api) on Modrinth |
-| Sodium 0.9.4 lab.1, Couchcraft lab.26 (candidate) and Iris 1.12.5 lab.3 | [Verified release files](https://github.com/Darknior/Bato-Minecraft/releases/tag/v0.6.0) |
+| Sodium 0.9.4 lab.1, Couchcraft lab.27 (candidate) and Iris 1.12.5 lab.3 | [Verified release files](https://github.com/Darknior/Bato-Minecraft/releases/tag/v0.6.0) |
 | ViaFabricPlus 5.2.2 | [Modrinth](https://modrinth.com/mod/viafabricplus) |
 | Default HD 512× Demo 1.5.2.7 | [Modrinth](https://modrinth.com/resourcepack/default-hd-512x) |
 | Complementary Unbound r5.10.1 | [Modrinth](https://modrinth.com/shader/complementary-unbound) |
