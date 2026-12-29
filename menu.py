@@ -1391,7 +1391,32 @@ def game_locale(folder):
         up.atomic(path, (options.rstrip('\n') + '\nlang:' + code + '\n').encode())
 
 
+PORT_ENTRY = b''
+
+
+def prepare_visible_folder(base):
+    """Upgrade only the stock legacy script. Move on next launch, outside this session."""
+    import tempfile
+    if not PORT_ENTRY or base.name != '.bato-minecraft':
+        return
+    entry = base.parent / 'Bato Minecraft.sh'
+    visible = base.parent / 'Bato Minecraft'
+    if visible.exists() or visible.is_symlink() or entry.is_symlink() or not entry.is_file():
+        return
+    if up.sha(entry.read_bytes()) != 'ac965bee9d99a0c67600d51a54e48d49b9bd6c92cbd8d0da5ab8c8726f1073ac':
+        return
+    with tempfile.TemporaryDirectory(dir=entry.parent) as tmp:
+        staged = Path(tmp) / 'entry'
+        staged.write_bytes(PORT_ENTRY)
+        staged.chmod(0o755)
+        os.replace(staged, entry)
+
+
 def main(restart, ready):
+    try:
+        prepare_visible_folder(root)
+    except OSError:
+        traceback.print_exc()
     try:
         Path('/proc/self/comm').write_text('Bato Minecraft')
     except OSError:

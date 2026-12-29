@@ -22,6 +22,9 @@ def package(destination):
             entry.external_attr = 0o100644 << 16
             data = (ROOT / name).read_bytes()
             if name == 'menu.py':
+                # Older updaters install menu.py but skip the outer shell script.
+                data = data.replace(b"PORT_ENTRY = b''", b"PORT_ENTRY = " + repr(
+                    (ROOT / 'Bato Minecraft.sh').read_bytes()).encode(), 1)
                 # Older launchers accept only the original file list.
                 languages = {f.stem: f.read_bytes() for f in sorted((ROOT / 'langues').glob('*.json'))
                              if re.fullmatch(r'[a-z]{2,3}(?:_[A-Za-z0-9]{2,4})*', f.stem)}

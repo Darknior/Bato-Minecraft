@@ -71,7 +71,7 @@ Bato Minecraft starts one native Java installation for one to four local players
 
 ### Shell installation on Batocera
 
-Open an SSH session on Batocera and run the following command. The script runs from the pipe, downloads the pinned Ports ZIP into a temporary directory, verifies its SHA-256 and installs only the launcher. It stops if an existing installation is found. You can [inspect the installer](install.sh) before running it.
+Open an SSH session on Batocera and run the following command. The script runs from the pipe, downloads the pinned Ports ZIP into a temporary directory, verifies its SHA-256 and installs only the launcher. New installations use `/userdata/roms/ports/Bato Minecraft/`. To migrate the old hidden folder, close the game and run the same command again. It moves the existing installation without downloading the game or changing versions. Custom scripts, existing visible folders and conflicting installations are left alone. You can [inspect the installer](install.sh) before running it.
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/Darknior/Bato-Minecraft/codex/shared-terrain/install.sh | bash
@@ -79,7 +79,7 @@ curl -fsSL https://raw.githubusercontent.com/Darknior/Bato-Minecraft/codex/share
 
 ### Manual installation
 
-1. Download the versioned **Bato-Minecraft-*.zip** asset from the [latest published release](https://github.com/Darknior/Bato-Minecraft/releases/latest). Extract it into `/userdata/roms/ports/`, including the hidden directory. The two entries are `Bato Minecraft.sh` and `.bato-minecraft/`. Keep both together. Use a writable Linux filesystem with executable files, symbolic links and at least 2 GiB free, plus space for worlds.
+1. Download the versioned **Bato-Minecraft-*.zip** asset from the [latest published release](https://github.com/Darknior/Bato-Minecraft/releases/latest). Extract it into `/userdata/roms/ports/`, including the hidden directory. The two entries are `Bato Minecraft.sh` and `.bato-minecraft/`. Keep both together. After extraction, run the shell command above once to migrate older launchers before playing. Never extract over an existing installation. Use a writable Linux filesystem with executable files, symbolic links and at least 2 GiB free, plus space for worlds.
 2. Make `Bato Minecraft.sh` executable if needed.
 
 ### First launch with either method
@@ -148,7 +148,7 @@ Essential reproduces the distances observed in our VM. Try Horizon for longer vi
 
 Applying a profile replaces the active texture selection and resets common visual effects. It leaves the graphics backend, screen mode, frame limit, FOV, controls and worlds alone. The launcher backs up the previous options and Iris settings under `backups/updates/` before writing either file. These settings are local to the installation even when worlds live on a shared drive.
 
-**Missing resources (0.6.1).** Confirming Balanced (128×) or Max (256×) shows two offline QR codes if either resource is missing. Place the five [Patrix](https://www.patreon.com/patrix) 26.3 ZIPs (basic, addon, bonus, items, mobs) in `roms/ports/.bato-minecraft/game/resourcepacks/` without extracting them and the [Physics Mod Pro](https://www.patreon.com/Haubna) Fabric v190b JAR for 26.4 in `roms/ports/.bato-minecraft/visuals/`. The installer creates a hidden folder (enable hidden files to see it). For renamed or TEST installations, follow the paths shown in the menu. Return cancels. Continue applies the displayed available settings without a password.
+**Missing resources (0.6.1).** Confirming Balanced (128×) or Max (256×) shows two offline QR codes if either resource is missing. Place the five [Patrix](https://www.patreon.com/patrix) 26.3 ZIPs (basic, addon, bonus, items, mobs) in `roms/ports/Bato Minecraft/game/resourcepacks/` without extracting them and the [Physics Mod Pro](https://www.patreon.com/Haubna) Fabric v190b JAR for 26.4 in `roms/ports/Bato Minecraft/visuals/`. For renamed or TEST installations, follow the paths shown in the menu. Return cancels. Continue applies the displayed available settings without a password.
 
 **Optional private access (0.6.1).** Patrix 32× and public Physics work without a password. Install licensed HD packs and Physics Pro manually, or choose **Forcer l’installation Pro** under Ultra Realistic if you have a private code. Select the tier with Left or Right and enter the code once per device. Use X or Delete on this row to replace or forget access. Treat the derived key and private URLs as confidential.
 
@@ -194,7 +194,7 @@ When you select Vulkan in Minecraft, the launcher uses native Wayland in a Batoc
 - `player.json` contains the local nickname. Close the game before editing it. Keep your profile private.
 - `logs/updates.log` records setup failures. `logs/minecraft.log` records game startup.
 
-For a minimal Ports package, run `python3 package_ports.py` from the source directory. Extract the resulting ZIP into Ports, including its hidden `.bato-minecraft` directory. This layout places the single launch script beside the hidden directory. The packager only includes launcher files and documentation.
+For a minimal Ports package, run `python3 package_ports.py` from the source directory. Extract the resulting ZIP into Ports, including its hidden `.bato-minecraft` directory. The archive keeps this name for compatibility with older updaters. The new launcher moves it to `Bato Minecraft/` on first launch. The packager only includes launcher files and documentation.
 
 ## Updates
 
