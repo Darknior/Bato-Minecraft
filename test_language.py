@@ -7,6 +7,13 @@ import menu
 
 
 class Language(unittest.TestCase):
+    def test_resource_folder(self):
+        for name in ('.bato-minecraft', 'Bato Minecraft', 'Bato Minecraft TEST', 'Bato-Minecraft'):
+            base = Path('/userdata/roms/ports') / name
+            for folder in ('game/resourcepacks/', 'visuals/'):
+                self.assertEqual(menu.resource_folder(base, folder), f'roms/ports/{name}/{folder}')
+        self.assertEqual(menu.resource_folder(Path('/opt/game'), 'visuals/'), '/opt/game/visuals/')
+
     def test_auto(self):
         with TemporaryDirectory() as d:
             config = Path(d) / 'batocera.conf'

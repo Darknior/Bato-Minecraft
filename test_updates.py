@@ -52,38 +52,13 @@ class Updates(unittest.TestCase):
         u.check_test_runtime()
         self.assertEqual(target.read_bytes(), good)
         u.check_test_runtime()
-        self.assertEqual(len(list(u.STORE.glob('*/manifest.json'))), 1)
+        self.assertEqual(len(list(u.STORE.glob('*/manifest.json'))), 0)
 
-    def test_texture_install_update_restore(self):
+    def test_texture_validation(self):
         pack = archive({'pack.mcmeta': {'pack': {}}, 'assets/minecraft/textures/block/test.png': b'test'})
-        cfg = self.root / 'game/options.txt'
-        cfg.write_text('fov:0.6\nresourcePacks:["vanilla","file/custom.zip"]\n')
-        item = dict(key='texture', version='1.5', digest=hashlib.sha512(pack).hexdigest(),
-                    url=f'https://cdn.modrinth.com/data/{u.TEXTURE_PROJECT}/versions/example/pack.zip')
-        with patch.object(u, 'fetch', return_value=pack):
-            with self.assertRaises(ValueError):
-                u.prepare(dict(item, digest='bad'))
-            u.apply(u.prepare(item))
-            original = cfg.read_text()
-            self.assertIn('file/custom.zip', original)
-            self.assertIn(u.texture_name('1.5'), original)
-            u.apply(u.prepare(dict(item, version='1.6')))
-            self.assertIn(u.texture_name('1.6'), cfg.read_text())
-            u.apply(u.prepare(u.history('texture')[0]))
-            self.assertEqual(cfg.read_text(), original)
-            cfg.write_text('resourcePacks:["vanilla"]\n')
-            u.apply(u.prepare(dict(item, version='1.7')))
-            self.assertEqual(cfg.read_text(), 'resourcePacks:["vanilla"]\n')
-
-    def test_release_build_metadata(self):
-        for repo, name, version in [('Iris', 'iris-1.12.3_mc26.3.lab.1.jar', '1.12.3+mc26.3.lab.1'),
-                                    ('Bato-Minecraft', 'sodium-fabric-0.9.4_mc26.3.lab.2.jar', '0.9.4+mc26.3.lab.2'),
-                                    ('CouchcraftOmegaIris', 'couchcraft-omega-0.2.0_lab.1.jar', '0.2.0+lab.1')]:
-            url = f'https://github.com/Darknior/{repo}/releases/download/lab-v0.1.0/{name}'
-            release = dict(draft=False, prerelease=False, tag_name='lab-v0.1.0',
-                           assets=[dict(name=name, browser_download_url=url)])
-            self.assertEqual(next(u.release_items(repo, release))['version'], version)
-
+        u.validate_texture(pack)
+        with self.assertRaises(ValueError):
+            u.validate_texture(archive({'pack.mcmeta': {'pack': {}}}))
 
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
@@ -129,28 +104,13 @@ class Updates(unittest.TestCase):
         u.atomic(self.root / 'worlds/original/level.dat', b'original')
         (self.root / 'logs').mkdir()
 
-    def prepare(self, k, data, name):
-        repo = u.COMP[k][1]
-        url = f'https://github.com/Darknior/{repo}/releases/download/v2/{name}'
-        asset = dict(name=name, browser_download_url=url, digest='sha256:' + u.sha(data))
-        release = dict(tag_name='v2', prerelease=False, draft=False, assets=[asset])
-        with patch.object(u, 'fetch', return_value=data):
-            return u.prepare(next(u.release_items(repo, release)))
-
-    def test_alpine_standalone(self):
-        self.enterContext(patch.object(u, "base", return_value=("26.4.1", "0.20.1")))
-        data = (Path(__file__).parent / u.ALPINE_SOURCE).read_bytes()
-        u.atomic(self.root / u.ALPINE_SOURCE, data)
-        for rel in u.REALISM:
-            if rel not in u.PATRIX:
-                self.enterContext(patch.dict(u.REALISM, {rel: (None, 4, u.sha(b'test'))}))
-                u.atomic(self.root / 'visuals' / Path(rel).name, b'test')
-        with patch.object(u, 'fetch', side_effect=AssertionError):
-            u.apply_graphics(5, 'alpine')
-        self.assertEqual((self.root / u.ALPINE).read_bytes(), data)
+    def test_legacy_alpine_repair(self):
+        import pack_manager
+        u.atomic(self.root/'game/options.txt', b'resourcePacks:["file/Bato-Alpine.zip"]')
+        u.atomic(self.root/u.ALPINE_SOURCE, b'alpine')
+        u.atomic(self.root/'install-lock.json', (Path(__file__).parent/'install-lock.json').read_bytes())
         self.assertEqual(u.active_patrix(self.root), 'alpine')
-        self.assertNotIn('Patrix', (self.root / 'game/options.txt').read_text())
-        self.assertFalse(any((self.root / p).exists() for p in u.PATRIX))
+        self.assertEqual(pack_manager.files()[u.ALPINE]['digest'], u.sha(b'alpine'))
 
     def test_independent_givre(self):
         data = (Path(__file__).parent / u.GIVRE_SOURCE).read_bytes()
@@ -166,7 +126,7 @@ class Updates(unittest.TestCase):
         self.assertEqual(packs, ['vanilla','file/Bato-Givre-Village.zip'])
         self.assertEqual(changes, {u.GIVRE:data})
         u.write_changes(changes)
-        self.assertIn(u.GIVRE_VERSION,dict(u.visual_status())['Bato · Givre & Village'])
+        self.assertEqual(u.sha(u.safe(u.GIVRE).read_bytes()), u.GIVRE_SHA)
         u.atomic(self.root / u.GIVRE_SOURCE, b'invalid')
         with self.assertRaises(ValueError):
             u.add_givre([], {})
@@ -184,6 +144,40 @@ class Updates(unittest.TestCase):
                     self.assertFalse(u.safe(u.TRIAL_STATE).exists())
                     self.assertTrue((self.root/'visuals/trial-ec.jar').is_file())
 
+    def test_optional_private_code(self):
+        key = self.root / u.PRIVATE_KEY
+        self.assertFalse(u.private_folder())
+        with patch.object(u, 'private_open', return_value=io.BytesIO(b'Bato-Minecraft-v1\n')):
+            u.activate_private('abcd-EFGH')
+        self.assertEqual(u.private_folder(), u.sha(b'bato-minecraft-v1:ABCDEFGH'))
+        self.assertEqual(key.stat().st_mode & 0o777, 0o600)
+        saved = key.read_bytes()
+        with patch.object(u, 'private_open', return_value=io.BytesIO(b'<html>')):
+            with self.assertRaises(ValueError):
+                u.activate_private('ABCDE1234567')
+        self.assertEqual(key.read_bytes(), saved)
+        with self.assertRaises(ValueError):
+            u.activate_private('1234567')
+        with self.assertRaises(ValueError):
+            u.DirectOnly().redirect_request(None)
+        with self.assertRaises(ValueError):
+            u.private_open(u.private_folder(), '../outside')
+
+    def test_pro_install_and_cache(self):
+        pro = b'private build'
+        self.enterContext(patch.object(u, 'PRO_SHA256', u.sha(pro)))
+        self.enterContext(patch.object(u, 'PRO_SIZE', len(pro)))
+        self.enterContext(patch.object(u, 'hd_memory', return_value=False))
+        self.assertFalse(u.missing_hd('R2'))
+        u.atomic(self.root / u.PRIVATE_KEY, b'a'*64)
+        for name in u.PATRIX:
+            u.atomic(self.root / name, b'installed')
+        with patch.object(u, 'private_open', return_value=io.BytesIO(pro)) as fetch:
+            u.install_hd('R2',lambda event:None)
+            u.install_hd('R2',lambda event:None)
+            fetch.assert_called_once_with('a'*64, u.PRO_FILE)
+        self.assertEqual((self.root/'visuals'/u.PRO_FILE).read_bytes(), pro)
+
     def test_on_demand(self):
         self.assertEqual(set(u.PATRIX_HD), {128, 256})
         self.assertEqual([sum(n for n, _ in files.values()) for files in u.PATRIX_HD.values()],
@@ -193,10 +187,10 @@ class Updates(unittest.TestCase):
         self.enterContext(patch.object(u, 'PATRIX_HD', {128:files}))
         self.enterContext(patch.object(u, 'hd_memory', return_value=True))
         requests, events = [], []
-        def fetch(url, timeout):
-            requests.append(url)
+        def fetch(folder, name):
+            requests.append(name)
             return io.BytesIO(raw)
-        self.enterContext(patch.object(u.urllib.request, 'urlopen', fetch))
+        self.enterContext(patch.object(u, 'private_open', fetch))
         self.assertFalse(u.missing_hd('R1'))
         self.assertEqual(len(u.missing_hd('R2')),5)
         self.assertFalse(requests)
@@ -218,12 +212,12 @@ class Updates(unittest.TestCase):
             self.assertFalse(u.missing_hd('R3'))
         self.enterContext(patch.object(u, 'hd_memory', return_value=True))
         for bad in (b'a', b'xx', b'abc'):
-            with patch.object(u.urllib.request, 'urlopen',return_value=io.BytesIO(bad)):
+            with patch.object(u, 'private_open',return_value=io.BytesIO(bad)):
                 with self.assertRaises(ValueError):
                     u.install_hd('R3',lambda event:None)
             self.assertFalse((self.root/path).exists())
         with patch.object(u.urllib.request,'urlopen',side_effect=OSError):
-            with self.assertRaisesRegex(ValueError,'Patreon'):
+            with self.assertRaisesRegex(ValueError,'Code privé requis'):
                 u.install_hd('R3',lambda event:None)
         self.assertFalse((self.root/path).exists())
 
@@ -236,12 +230,28 @@ class Updates(unittest.TestCase):
             u.install_visual_base(self.root,lambda msg:None)
             self.assertEqual(fetch.call_count,5)
 
+    def test_tier_warning(self):
+        self.enterContext(patch.object(u, 'PRO_SIZE', 3))
+        self.enterContext(patch.object(u, 'hd_memory', return_value=True))
+        self.enterContext(patch.dict(u.PATRIX_HD, {128: {'pack.zip': (1, '')}}))
+        self.assertIsNone(u.tier_warning('R1'))
+        self.assertEqual(u.tier_warning('R2'), (128, False, False, 32))
+        u.atomic(self.root/'pack.zip', b'x')
+        self.assertEqual(u.tier_warning('R2'), (128, True, False, 128))
+        u.atomic(self.root/'visuals'/u.PRO_FILE, b'pro')
+        self.assertIsNone(u.tier_warning('R2'))
+        self.assertEqual(u.tier_warning('R3'), (256, False, True, 128))
+        u.hd_memory.return_value = False
+        self.assertIsNone(u.tier_warning('R2'))
+        self.assertEqual(u.tier_warning('R3'), (256, False, True, 32))
+
     def test_named_tiers(self):
         for name in ('run-dev', 'DEVELOPMENT.txt', 'java.template', 'visuals/trial-ec.jar'):
             u.atomic(self.root/name, b'fixture')
         self.enterContext(patch.object(u, 'TRIAL_SHA', u.sha(b'fixture')))
         self.enterContext(patch.object(u, 'hd_complete', return_value=True))
         self.enterContext(patch.object(u, 'graphics_changes', return_value={}))
+        self.enterContext(patch.object(u, 'PRO_SIZE', 3))
         u.atomic(self.root/'visuals'/u.PRO_FILE, b'pro')
         u.atomic(self.root/u.PHYSICS_CONFIG, b'{"bannerPhysics":false,"smokeMode":"OFF"}')
         def options(index, size):
@@ -265,32 +275,23 @@ class Updates(unittest.TestCase):
         u.hd_complete.side_effect = lambda n: False
         self.assertEqual(u.tier_size("R3"), 32)
 
-    def test_temporary_profiles(self):
-        for name in ('run-dev', 'DEVELOPMENT.txt', 'java.template', 'visuals/trial-ec.jar'):
-            u.atomic(self.root/name, b'fixture')
-        self.enterContext(patch.object(u, 'TRIAL_SHA', u.sha(b'fixture')))
-        self.enterContext(patch.object(u, 'hd_complete', return_value=True))
-        self.enterContext(patch.object(u, 'graphics_changes', return_value={}))
-        u.atomic(self.root/'visuals'/u.PRO_FILE, b'pro')
-        u.atomic(self.root/u.PHYSICS_CONFIG, b'{"bannerPhysics":false,"smokeMode":"OFF"}')
-        def options(index, size):
-            return {'game/options.txt': b'preferredGraphicsBackend:"default"\nresourcePacks:["file/Patrix_26.3_128x_basic.zip"]\n'}
-        u.graphics_changes.side_effect = options
-        for key in u.TRIALS:
-            u.apply_graphics(5, key)
-            self.assertEqual(u.selected_trial(self.root), key)
-            cfg = u.read(u.safe(u.PHYSICS_CONFIG))
-            self.assertEqual(cfg.get('smokeParticleLimit'), {'5':700,'6':None}.get(key[1],1600))
-            self.assertEqual(cfg.get('smokeVolumeShadow'), False if key[1]=='5' else None)
-            self.assertEqual(cfg.get('smokeDensity'), None if key[1] in '56' else 1.15)
-            self.assertEqual(u.safe(u.TRIAL_MOD).exists(), key[1]=='2')
-            self.assertEqual('-Dcouchcraft.fixedCloth=true' in u.java_options(self.root),key[1] in '36')
-            self.assertEqual('-Dcouchcraft.fullFrames=true' in u.java_options(self.root),key[1] in '46')
-            self.assertEqual(u.read(u.safe(u.PHYSICS_CONFIG))['smokeMode'],
-                             'VOLUMETRIC' if key[1] in '56' else 'PIXELATED')
-        u.apply_graphics(5, 128)
+    def test_legacy_profile_restores_original_settings(self):
+        u.atomic(self.root/'java.template', b'-Xmx4G')
+        u.atomic(self.root/'visuals/trial-ec.jar', b'fixture')
+        u.atomic(self.root/'DEVELOPMENT.txt', b'')
+        u.atomic(self.root/'game/options.txt', b'resourcePacks:["file/Patrix_26.3_128x_basic.zip"]')
+        saved = dict(id='V6', backend='"opengl"', original=dict(
+            smokeMode='OFF', smokeVolumeShadow=True, bannerPhysics=False))
+        u.atomic(self.root/u.TRIAL_STATE, json.dumps(saved).encode())
+        u.atomic(self.root/u.PHYSICS_CONFIG, b'{"smokeMode":"VOLUMETRIC","smokeVolumeShadow":false}')
         self.assertIsNone(u.selected_trial(self.root))
-        self.assertEqual(u.read(u.safe(u.PHYSICS_CONFIG)), dict(bannerPhysics=False, smokeMode='OFF'))
+        self.assertFalse(any('couchcraft.' in arg for arg in u.java_options(self.root)))
+        with self.assertRaisesRegex(ValueError, 'Profil Ultra inconnu'):
+            u.apply_graphics(5, 'V6')
+        u.apply_graphics(0)
+        self.assertEqual(u.read(u.safe(u.PHYSICS_CONFIG)), saved['original'])
+        self.assertIn('preferredGraphicsBackend:"opengl"', u.safe('game/options.txt').read_text())
+        self.assertFalse(u.safe(u.TRIAL_STATE).exists())
 
     def test_graphics_profiles(self):
         self.enterContext(patch.object(u, "base", return_value=("26.4.1", "0.20.1")))
@@ -298,7 +299,12 @@ class Updates(unittest.TestCase):
         iris = self.root / 'game/config/iris.properties'
         opts.write_text('fov:0.7\npreferredGraphicsBackend:"opengl"\nrenderDistance:9\n')
         u.atomic(self.root / 'game/resourcepacks' / u.texture_name('1.5.2.7'), b'pack')
-        for rel, (_, _, digest) in u.REALISM.items():
+        pinned = 'ComplementaryUnbound_r' + u.PACK['shader'] + '.zip'
+        u.atomic(self.root/'game/shaderpacks'/pinned, archive({'shaders/file': b'x'}))
+        u.atomic(self.root/'game/shaderpacks/Cave-TEST.zip', b'old')
+        u.atomic(self.root/'game/mods/cave-preview.jar', mod('cave-preview', '1'))
+        u.atomic(self.root/'game/resourcepacks'/u.texture_name('99.0'), b'personal')
+        for rel in u.REALISM:
             raw = archive({'assets/minecraft/models/block/granite2.json': {'textures': {'all':'block/granite'}}}) if rel in u.PATRIX else b'fixture'
             self.enterContext(patch.dict(u.REALISM, {rel: ('https://example.invalid', len(raw), u.sha(raw))}))
             u.atomic(self.root / 'visuals' / Path(rel).name, raw)
@@ -309,6 +315,10 @@ class Updates(unittest.TestCase):
             self.assertIn(f'renderDistance:{view}\n', text)
             self.assertIn(f'simulationDistance:{sim}\n', text)
             self.assertEqual('Default HD' in text, hd)
+            if hd:
+                self.assertIn(u.texture_name(u.PACK['texture']), text)
+            if light and index != 5:
+                self.assertIn('shaderPack=' + pinned, iris.read_text())
             self.assertIn('enableShaders=' + str(light).lower(), iris.read_text())
             self.assertIn('fov:0.7\npreferredGraphicsBackend:"opengl"', text)
             self.assertFalse(u.JOURNAL.exists())
@@ -368,7 +378,7 @@ class Updates(unittest.TestCase):
                 self.assertFalse(u.hd_complete(n))
                 u.atomic(self.root / rel, raw)
             self.assertTrue(u.hd_complete(n, verify=True))
-            self.assertIn('Patreon', dict(u.visual_status())[f'Patrix {n}×'])
+            self.assertTrue(u.hd_present(n, verify=True))
             u.atomic(self.root / rel, b'x' * len(raw))
             self.assertFalse(u.hd_complete(n, verify=True))
         for size, heap in [(32, 4096), (128, 10240), (256, 10240)]:
@@ -382,12 +392,12 @@ class Updates(unittest.TestCase):
     def test_loader_supplies_mixinextras(self):
         u.atomic(self.root / 'game/mods/lithium.jar', archive({'fabric.mod.json': {
             'id': 'lithium', 'version': '1.0', 'depends': {'mixinextras': '>=0.5.5'}}}))
-        self.assertTrue(any('mixinextras' in m for m in u.compatibility('texture', '1.0')))
+        self.assertTrue(any('mixinextras' in m for m in u.compatibility()))
         nested = 'META-INF/jars/mixinextras.jar'
         v = u.base()[1]
         loader = self.root / f'shared/loaders/{v}/libraries/net/fabricmc/fabric-loader/{v}/fabric-loader-{v}.jar'
         u.atomic(loader, archive({'fabric.mod.json': {'jars': [{'file': nested}]}, nested: mod('mixinextras','0.5.5')}))
-        self.assertFalse(any('mixinextras' in m for m in u.compatibility('texture', '1.0')))
+        self.assertFalse(any('mixinextras' in m for m in u.compatibility()))
 
     def test_etf_multiline_description(self):
         file = archive({'fabric.mod.json': b'{"id":"entity_texture_features","description":"one\ntwo"}'})
@@ -435,7 +445,7 @@ class Updates(unittest.TestCase):
             with zipfile.ZipFile(self.root/'game/shaderpacks/Derivative-Pro.zip') as z:
                 self.assertIn(b'physics_oceanVertex', z.read('shaders/program/Gbuffers/Water.vert'))
                 self.assertIn(b'physics_oceanFragment', z.read('shaders/program/Gbuffers/Water.frag'))
-            self.assertIn('Physics Mod Pro', dict(u.visual_status()))
+            self.assertTrue(u.pro_available())
             u.apply_graphics(1)
             self.assertFalse(active.exists())
             u.apply_graphics(5)
@@ -471,72 +481,50 @@ class Updates(unittest.TestCase):
         self.assertEqual(opts.read_text(), 'renderDistance:9\n')
         self.assertFalse(u.JOURNAL.exists())
 
-    def test_texture_version_warning(self):
-        pack = self.root / 'game/resourcepacks' / u.texture_name('1.5.2.7')
-        u.atomic(pack, b'pack')
-        self.assertFalse(any('Default HD' in issue for issue in u.compatibility('minecraft', '26.4.1')))
-        issues = u.compatibility('minecraft', '26.5')
-        self.assertTrue(any('Default HD' in issue for issue in issues))
-        self.assertFalse(u.compatibility('texture', '1.5.2.7'))
+    def test_version_warning(self):
+        u.atomic(self.root/'game/resourcepacks'/u.texture_name('1.5.2.7'), b'pack')
+        self.assertFalse(any('Default HD' in issue for issue in u.compatibility()))
+        u.atomic(self.root/'base.json', b'{"minecraft":"26.5","fabricloader":"0.20.1"}')
+        self.assertTrue(any('Default HD' in issue for issue in u.compatibility()))
 
-    def test_change_and_revert(self):
-        ready = self.prepare('iris', mod('iris', '2.0'), 'iris-2.0.jar')
-        self.assertFalse(ready[2])
-        self.assertEqual(u.apply(ready)['iris'], '2.0')
-        self.assertEqual(u.apply(u.prepare(u.history('iris')[0]))['iris'], '1.0')
+    def test_runtime_compatibility(self):
+        u.atomic(self.root/'shared/loaders/0.20.1/loader.json', b'{"inheritsFrom":"26.2"}')
+        u.atomic(self.root/'runtime/java/current/release', b'JAVA_VERSION="21"')
+        issues = u.compatibility()
+        self.assertIn('Java 25 requis', issues)
+        self.assertIn('Profil Fabric prévu pour Minecraft 26.2', issues)
 
-    def test_batch_rechecks_conflicts_and_continues(self):
-        offers = [dict(key=k, version='2.0') for k in
-                  ('iris', 'sodium', 'shader', 'texture', 'fabric-api')]
-        calls = []
+    def test_fabric_migration(self):
+        path = 'shared/loaders/0.20.1/loader.json'
+        lock = u.read(Path(__file__).parent/'install-lock.json')
+        u.atomic(self.root/'install-lock.json', json.dumps(lock).encode())
+        profile = dict(inheritsFrom='26.3', libraries=[{'name': k} for k in lock['fabric']], extra=True)
+        u.atomic(u.safe(path), json.dumps(profile).encode())
+        changes = u.fabric_migration()
+        self.assertEqual(u.read(u.safe(path)), profile)
+        self.assertEqual(json.loads(changes[path]), dict(profile, inheritsFrom=u.PACK['minecraft']))
+        u.write_changes(changes)
+        self.assertEqual(u.fabric_migration(), {})
+        profile['libraries'].append({'name':'other:mod:1'})
+        u.atomic(u.safe(path), json.dumps(profile).encode())
+        with self.assertRaisesRegex(ValueError, 'personnalisé'):
+            u.fabric_migration()
+        self.assertEqual(u.read(u.safe(path)), profile)
 
-        def payload(item):
-            key = item['key']
-            if key == 'texture':
-                raise OSError('Interrupted download')
-            if key == 'shader':
-                return archive({'shaders/test.fsh': b''})
-            if key == 'sodium':
-                self.assertEqual(u.installed()['iris'], '2.0')
-            return mod(key, '2.0')
-
-        with patch.object(u, 'download', side_effect=payload):
-            result, skipped = u.apply_compatible(offers, calls.append)
-        self.assertEqual(len(calls), 5)
-        self.assertEqual(skipped, [u.COMP[k][0] for k in ('sodium', 'shader', 'texture')])
-        self.assertEqual(result['iris'], '2.0')
-        self.assertEqual(result['fabric-api'], '2.0')
-        self.assertEqual(result['sodium'], '1.0')
-        self.assertEqual(len(u.history('iris')), 1)
-
-    def test_single_offer(self):
-        with patch.object(u, 'download', return_value=mod('iris', '2.0')):
-            current, skipped = u.apply_compatible([dict(key='iris', version='2.0')], lambda _: None)
-        self.assertEqual(current['iris'], '2.0')
-        self.assertFalse(skipped)
-
-    def test_force(self):
-        ready = self.prepare('iris', mod('iris', '2.0', '>=27'), 'iris-2.0.jar')
-        self.assertTrue(ready[2])
-        with self.assertRaises(ValueError):
-            u.apply(ready)
-        self.assertEqual(u.installed()['iris'], '1.0')
-        self.assertEqual(u.apply(ready, True)['iris'], '2.0')
+    def test_conflicting_mod(self):
+        u.atomic(self.root/'game/mods/iris.jar', mod('iris','2.0','>=27'))
+        self.assertTrue(any('iris requiert minecraft' in issue for issue in u.compatibility()))
 
     def test_mismatch(self):
         with self.assertRaises(ValueError):
-            self.prepare('iris', mod('sodium', '2.0'), 'iris-2.0.jar')
-        with self.assertRaises(ValueError):
             u.safe('game/mods/../../base.json')
-        with self.assertRaises(ValueError):
-            u.download(dict(key='iris', url='https://invalid/', digest=''))
 
-    def test_failed_install(self):
-        ready = self.prepare('iris', mod('iris', '2.0'), 'iris-2.0.jar')
+    def test_failed_migration(self):
+        changes = {'base.json': b'{"minecraft":"26.4.1","fabricloader":"0.20.1"}'}
         with patch.object(u, 'classpath', side_effect=RuntimeError):
             with self.assertRaises(RuntimeError):
-                u.apply(ready)
-        self.assertEqual(u.installed()['iris'], '1.0')
+                u.transaction(changes, 'minecraft', '26.4.1')
+        self.assertEqual(u.base()[0], '26.3')
         self.assertFalse(u.JOURNAL.exists())
 
     def test_power_loss(self):
@@ -547,32 +535,15 @@ class Updates(unittest.TestCase):
         u.recover()
         self.assertEqual(u.installed()['iris'], '1.0')
 
-    def test_shader(self):
-        ready = self.prepare('shader', archive({'shaders/file': b'x'}), 'ComplementaryUnbound_r2.0.zip')
-        self.assertTrue(ready[2])
-        self.assertEqual(u.apply(ready, True)['shader'], '2.0')
-        self.assertEqual(u.apply(u.prepare(u.history('shader')[0]), True)['shader'], '1.0')
-        self.assertIn(b'1.0.zip', (self.root / 'game/config/iris.properties').read_bytes())
-
-    def test_loader(self):
-        data = archive({
-            'loader.json': {
-                'libraries': [{
-                    'name': 'net.fabricmc:fabric-loader:0.21'
-                }]
-            },
-            'libraries/net/fabricmc/fabric-loader/0.21/fabric-loader-0.21.jar': b'test'
-        })
-        ready = self.prepare('fabricloader', data, 'fabric-loader-0.21.zip')
-        self.assertEqual(u.apply(ready)['fabricloader'], '0.21')
-        self.assertEqual(u.apply(u.prepare(u.history('fabricloader')[0]))['fabricloader'], '0.20.1')
-
     def test_mojang_stable_only(self):
         versions = [dict(id=v, type=t, url='url', sha1='abc') for v, t in [
             ('26.5', 'snapshot'), ('26.4.1', 'release'), ('26.3', 'release')]]
         manifest = dict(latest={'release':'26.4.1'}, versions=versions)
         with patch.object(u, 'fetch', return_value=json.dumps(manifest)):
-            self.assertEqual([x['version'] for x in u.minecraft_catalog()], ['26.4.1', '26.3'])
+            self.assertEqual(u.latest_minecraft(), '26.4.1')
+        manifest['latest']['release'] = '26.5'
+        with patch.object(u, 'fetch', return_value=json.dumps(manifest)), self.assertRaises(ValueError):
+            u.latest_minecraft()
 
     def test_cancel_download_and_resume(self):
         class Stream(io.BytesIO):
@@ -637,16 +608,11 @@ class Updates(unittest.TestCase):
                     downloads={'client': info('piston-data.mojang.com', jar)},
                     assetIndex=dict(id='35', **info('piston-meta.mojang.com', index)))
         raw = json.dumps(meta).encode()
-        ready = self.prepare('minecraft', raw, 'minecraft-26.4.json')
-        self.assertTrue(ready[2])
         manifest = json.dumps({
             'versions': [dict(id='26.4', type='release', sha1=hashlib.sha1(raw).hexdigest())]
         }).encode()
-        with self.assertRaisesRegex(ValueError, 'Confirmation'):
-            u.apply(ready)
-        self.assertEqual(u.base()[0], '26.3')
         with patch.object(u, 'fetch', side_effect=[manifest, index, jar]):
-            self.assertEqual(u.apply(ready, True)['minecraft'], '26.4')
+            u.minecraft('26.4', raw)
         self.assertTrue(u.client_ready('26.4'))
         client = self.root / 'shared/versions/26.4/26.4.jar'
         client.write_bytes(b'broken')
@@ -654,9 +620,8 @@ class Updates(unittest.TestCase):
         with patch.object(u, 'fetch', side_effect=[manifest, index, jar]):
             u.minecraft('26.4', raw)
         self.assertTrue(u.client_ready('26.4'))
-        self.assertEqual(u.apply(u.prepare(u.history('minecraft')[0]))['minecraft'], '26.3')
-        self.assertEqual(
-            next((self.root / 'backups').glob('worlds-*/saves/original/level.dat')).read_bytes(), b'original')
+        self.assertEqual(u.base()[0], '26.3')
+        self.assertEqual((self.root/'worlds/original/level.dat').read_bytes(), b'original')
 
 
 if __name__ == '__main__': unittest.main()

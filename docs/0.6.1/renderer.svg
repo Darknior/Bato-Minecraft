@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="730" height="72" viewBox="0 0 730 72" role="img" aria-label="Compact FPS overlay examples for OpenGL and Vulkan">
+ <rect width="360" height="72" rx="5" fill="#101520"/><rect x="370" width="360" height="72" rx="5" fill="#101520"/>
+ <g font-family="monospace" font-size="19" fill="#a5f2d4">
+ <text x="20" y="43">60 FPS  |  16.7 ms  |  <tspan fill="#61b7ff">OpenGL</tspan></text>
+ <text x="390" y="43">60 FPS  |  16.7 ms  |  <tspan fill="#ff6464">Vulkan</tspan></text>
+ </g>
+</svg>

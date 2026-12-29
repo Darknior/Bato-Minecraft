@@ -1,0 +1,114 @@
+{
+  "version": "0.6.1",
+  "minecraft": "26.4.1",
+  "sources": {
+    "Fabric API": [
+      "mod",
+      "P7dR8mSH",
+      "PBs6hru1",
+      "API et mods"
+    ],
+    "ViaFabricPlus": [
+      "mod",
+      "rIC2XJV4",
+      "LtfhykQz",
+      "Connexion serveurs"
+    ],
+    "Complementary": [
+      "pack",
+      "R6NEzAwj",
+      "6R8q1g3h",
+      "Ombres et eau"
+    ],
+    "Default HD": [
+      "pack",
+      "Vo7pxueF",
+      "l4pMNHhl",
+      "Textures 512×"
+    ],
+    "Patrix 32×": [
+      "pack",
+      "olO1TaXd",
+      "V9k0Ak3w",
+      "4 ZIP et Givre & Village"
+    ],
+    "continuity": [
+      "mod",
+      "1IjD5062",
+      "Jt2sCWTQ",
+      "Raccords"
+    ],
+    "lithium": [
+      "mod",
+      "gvQqBUqZ",
+      "8yeb3Imo",
+      "Simulation"
+    ],
+    "physics": [
+      "mod",
+      "Xy8aRQKS",
+      "HzTxkaTH",
+      "Eau, bannières"
+    ],
+    "etf": [
+      "mod",
+      "BVzZfTc1",
+      "swntgaHk",
+      "Entités et performances"
+    ],
+    "emf": [
+      "mod",
+      "4I1XuqiY",
+      "wSFU6tGo",
+      "Entités et performances"
+    ],
+    "EntityCulling": [
+      "mod",
+      "NNAgCjsB",
+      "kPeEL9g4",
+      "Entités et performances"
+    ],
+    "Fabric Loader": [
+      "loader",
+      "",
+      "0.20.1",
+      "Démarrage et Mixin"
+    ],
+    "Iris": [
+      "mod",
+      "YL57xq9U",
+      "nBF8yX1c",
+      "Portage lab.3"
+    ],
+    "Sodium": [
+      "mod",
+      "AANobbMI",
+      "Q5eO2uNw",
+      "Portage lab.1"
+    ],
+    "Java": [
+      "github",
+      "adoptium/temurin25-binaries",
+      "jdk-25.0.5.1+2",
+      "Linux x64"
+    ],
+    "Prism": [
+      "github",
+      "PrismLauncher/PrismLauncher",
+      "12.0.0",
+      "Connexion Microsoft"
+    ],
+    "Couchcraft Omega": [
+      "github",
+      "Vasissualiyp/CouchcraftOmega",
+      "v0.2.0",
+      "Comparer au fork lab.29"
+    ],
+    "Derivative": [
+      "curse",
+      "",
+      "26.5",
+      "Eau et éclairage"
+    ]
+  }
+}

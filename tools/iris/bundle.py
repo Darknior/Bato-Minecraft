@@ -53,7 +53,7 @@ check_languages(resources / "assets/couchcraft/lang")
 cc = files(Path('out/cc'), '*.class')
 cc.update(files(resources, '*'))
 cc['LICENSE'] = (repos / 'CouchcraftOmegaIris/LICENSE').read_bytes()
-build(None, 'couchcraft-omega', '0.2.0+lab.24', cc, 'CouchcraftOmegaIris')
+build(None, 'couchcraft-omega', '0.2.0+lab.29', cc, 'CouchcraftOmegaIris')
 build('original/iris.jar', 'iris', '1.12.5+mc26.4.1.lab.3', files(Path('out/ir'), '*.class'), 'Iris')
 notices = {'META-INF/sodium/' + key: data for key, data in files(sodium / 'thirdparty', '*').items()}
 notices['META-INF/sodium/LICENSE.md'] = (sodium / 'LICENSE.md').read_bytes()

@@ -12,9 +12,9 @@ from pathlib import Path
 import updates as u
 from launch import setup_worlds
 
-TEXTURE = '1.5.2.7'
-MC, LOADER = '26.4.1', '0.20.1'
-PACK = 'ComplementaryUnbound_r5.10.1.zip'
+TEXTURE = u.PACK['texture']
+MC, LOADER = u.PACK['minecraft'], u.PACK['fabricloader']
+PACK = 'ComplementaryUnbound_r'+u.PACK['shader']+'.zip'
 
 
 def checked(url, digest, local=None):
@@ -115,6 +115,12 @@ def migrate_263(report):
         dest = mods.get(key, root / 'game/mods' / (key + '.jar'))
         u.require(key in mods or not dest.exists(), 'Fichier déjà utilisé · ' + dest.name)
         changes[str(dest.relative_to(root))] = data
+    # Legacy installations could skip the HD demo. Bring the free pack along.
+    demo = 'game/resourcepacks/'+u.texture_name(TEXTURE)
+    if not u.safe(demo).exists():
+        data = checked(**lock['default-hd'])
+        u.validate_texture(data)
+        changes[demo] = data
     # Retire only known 26.3 add-ons. Leave private archives in the backup.
     for rel, digest in LEGACY_VISUALS.items():
         path = u.safe(rel)
@@ -125,6 +131,7 @@ def migrate_263(report):
         install_client(MC, report)
     u.classpath(MC, LOADER)
     u.install_visual_base(root, report)
+    changes.update(u.fabric_migration())
     report('Sauvegarde des mondes')
     saves = (root / 'worlds').resolve(strict=True)
     backup = root / 'backups'
@@ -134,6 +141,7 @@ def migrate_263(report):
     shutil.copytree(saves, dest / 'saves', symlinks=True)
     meta = u.read(root / 'base.json')
     meta['minecraft'] = MC
+    changes['pack-state.json'] = json.dumps({'version': u.PACK['version']}).encode()
     changes['base.json'] = json.dumps(meta).encode()
     u.checkpoint()
     u.transaction(changes, 'minecraft', MC)
@@ -168,4 +176,7 @@ def install(report):
         if not (root / path).exists():
             u.atomic(root / path, content.encode())
     u.atomic(root / 'base.json', json.dumps(dict(minecraft=MC, fabricloader=LOADER)).encode())
+    import pack_manager
+    managed = pack_manager.inventory(pack_manager.files())
+    u.atomic(root/'pack-state.json', json.dumps(dict(version=u.PACK['version'], managed=managed)).encode())
     marker.unlink(missing_ok=True)
