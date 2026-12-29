@@ -457,7 +457,7 @@ def atomic(p, data, *, durable=True):
 def safe(rel):
     p = Path(rel)
     require(
-        str(p) in REALISM or str(p) in (PHYSICS_CONFIG, PARTICLES, 'game/shaderpacks/Derivative.zip.txt', 'game/shaderpacks/Derivative-Pro.zip.txt', 'base.json', 'game/config/iris.properties', 'game/options.txt')
+        str(p) in REALISM or str(p) in (TRIAL_STATE, GIVRE, ALPINE, PHYSICS_CONFIG, PARTICLES, 'game/shaderpacks/Derivative.zip.txt', 'game/shaderpacks/Derivative-Pro.zip.txt', 'base.json', 'game/config/iris.properties', 'game/options.txt')
         or (p.parent == Path('game/resourcepacks') and re.fullmatch(r'Default HD 512x Demo [0-9.]+\.zip', p.name))
         or (p.parent == Path('game/mods') and p.suffix == '.jar')
         or (p.parent == Path('game/shaderpacks') and p.suffix == '.zip'), 'Fichier non géré')
@@ -547,6 +547,120 @@ PATRIX = (
     'game/resourcepacks/Patrix_26.3_models.zip',
 )
 
+PATRIX_HD = {
+    128: {
+        'game/resourcepacks/Patrix_26.3_128x_basic.zip': (502345938, 'adfa7bf8ee5db62420bd4b69b89cf885cc77eeac5f58c91d7deaadcf50385050'),
+        'game/resourcepacks/Patrix_26.3_128x_addon.zip': (106660794, 'bae9adf578096cdcfde33c29021c80f2a9563f6205d48bc7f4619d8b652a6483'),
+        'game/resourcepacks/Patrix_26.3_128x_bonus.zip': (30556637, '24c1aefce0be12014cb71546ab192ac9b29418091e011054ff32820e7335c501'),
+        'game/resourcepacks/Patrix_26.3_128x_items.zip': (29072391, '7761e00623f524ddb90e6459e9684c165f00483aee5cfddf3a73195fa7068e38'),
+        'game/resourcepacks/Patrix_26.3_128x_mobs.zip': (150128209, '95e11d39c41c469ee5b7d31fdbe6e97b4329b1609e5d3f8b87e01d068602c6aa'),
+    },
+    256: {
+        'game/resourcepacks/Patrix_26.3_256x_basic.zip': (1751247287, '99dbaaf070e1c0f07664a2775d7f13a1675a9d2de5b5aa32036b257d1ce3061d'),
+        'game/resourcepacks/Patrix_26.3_256x_addon.zip': (375993438, '7cadd5a6c2d446e2906160ee7f539194733ceb63226282ca4073d927006109c3'),
+        'game/resourcepacks/Patrix_26.3_256x_bonus.zip': (111411832, '33d2ce0ebbdadfd1fa815582511b9c5ebd0102f9fc4ffba90fe56348e33cb081'),
+        'game/resourcepacks/Patrix_26.3_256x_items.zip': (96018863, '31761cb769a45054989bf0bcd2bd83da7c9e1a0a15a9f3949d7f70202759604f'),
+        'game/resourcepacks/Patrix_26.3_256x_mobs.zip': (516865253, '2c09a3c738daaacb5e2da52d2959865b5d29b3db9f4feb4197766077ab1c85c3'),
+    },
+}
+
+
+def hd_memory():
+    try:
+        return os.sysconf('SC_PHYS_PAGES') * os.sysconf('SC_PAGE_SIZE') >= 24 * 1024 * MiB
+    except (ValueError, OSError, AttributeError):
+        return False
+
+
+HD_TARGET = {'R1': 32, 'R2': 128, 'R3': 256}
+HD_RELEASE = 'https://github.com/Darknior/Bato-Minecraft/releases/download/patrix-26.3/'
+EC_URL = 'https://cdn.modrinth.com/data/NNAgCjsB/versions/kPeEL9g4/entityculling-fabric-1.12.3-mc26.4.jar'
+
+
+def missing_hd(choice):
+    size = HD_TARGET.get(choice, choice)
+    if size not in PATRIX_HD or not hd_memory():
+        return {}
+    result = {}
+    for rel, spec in PATRIX_HD[size].items():
+        path = under(ROOT, rel)
+        if path.exists():
+            require(path.is_file() and path.stat().st_size == spec[0], 'Vérifier ' + path.name)
+        else:
+            result[rel] = spec
+    return result
+
+
+def install_hd(choice, progress):
+    files = missing_hd(choice)
+    total = sum(size for size, _ in files.values())
+    require(shutil.disk_usage(ROOT).free >= total + 128*MiB, 'Espace disque insuffisant')
+    done = 0
+    for rel, (size, digest) in files.items():
+        dest = under(ROOT, rel)
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        progress((done, total, dest.name))
+        local = under(ROOT, 'visuals/' + dest.name)
+        try:
+            stream = local.open('rb') if local.is_file() else urllib.request.urlopen(
+                HD_RELEASE + dest.name, timeout=45)
+        except OSError as exc:
+            raise ValueError('HD indisponible · Importer les ZIP Patreon ou choisir Mini') from exc
+        with stream, tempfile.TemporaryDirectory(dir=dest.parent) as tmp:
+            part = Path(tmp)/'download'
+            check = hashlib.sha256()
+            written = 0
+            with part.open('xb') as out:
+                while chunk := stream.read(MiB):
+                    written += len(chunk)
+                    require(written <= size, 'Taille incorrecte · ' + dest.name)
+                    out.write(chunk)
+                    check.update(chunk)
+                    progress((done + written, total, dest.name))
+                out.flush()
+                os.fsync(out.fileno())
+            require(written == size and check.hexdigest() == digest, 'ZIP invalide · ' + dest.name)
+            require(not dest.exists(), 'Déjà installé · ' + dest.name)
+            os.replace(part, dest)
+            done += written
+    require(hd_complete(HD_TARGET.get(choice, choice)), 'Pack HD incomplet')
+
+
+def install_visual_base(root, report):
+    # The five HD files per tier are deliberately absent from the initial install.
+    for rel in PATRIX:
+        url, size, digest = REALISM[rel]
+        path = under(root, rel)
+        report(path.name)
+        checkpoint()
+        if path.exists():
+            require(sha(path.read_bytes()) == digest, 'Fichier modifié · ' + path.name)
+        else:
+            data = fetch(url, size+1, 90)
+            require(len(data) == size and sha(data) == digest, 'Pack invalide · ' + path.name)
+            atomic(path, data)
+    ec = under(root, 'visuals/trial-ec.jar')
+    if not ec.exists():
+        report('EntityCulling')
+        data = fetch(EC_URL, 2*MiB, 60)
+        require(sha(data) == TRIAL_SHA, 'EntityCulling invalide')
+        atomic(ec, data)
+
+
+def hd_complete(resolution, verify=False):
+    if resolution not in PATRIX_HD or not hd_memory():
+        return False
+    for rel, (size, digest) in PATRIX_HD[resolution].items():
+        path = under(ROOT, rel)
+        if not path.is_file() or path.stat().st_size != size:
+            return False
+        if verify:
+            with path.open('rb') as stream:
+                if hashlib.file_digest(stream, 'sha256').hexdigest() != digest:
+                    return False
+    return True
+
+
 REALISM = {
     PATRIX[0]: ('https://cdn.modrinth.com/data/olO1TaXd/versions/V9k0Ak3w/Patrix_26.3_32x_basic.zip', 76017425, 'da9e9e17ec3a2808dd1440d45d37f85a65191a3d921a47bcb15050fd501df9bc'),
     PATRIX[1]: ('https://cdn.modrinth.com/data/olO1TaXd/versions/V9k0Ak3w/Patrix_26.3_32x_addon.zip', 17507922, 'e30f911706d2007c3edf6dd9a0f98d7ff76478e325be375a674f05720991ceab'),
@@ -561,7 +675,42 @@ REALISM = {
 }
 
 
+GIVRE_VERSION = '1.0.0'
+GIVRE_SOURCE = f'textures/Bato-Givre-Village-{GIVRE_VERSION}.zip'
+GIVRE = 'game/resourcepacks/Bato-Givre-Village.zip'
+GIVRE_SHA = '7585b23dec1b0e88bf10353f9dedccf3eef396f2b6ba6137d7215b0887098084'
+
+
+def add_givre(packs, changes):
+    source = under(ROOT, GIVRE_SOURCE)
+    if not source.is_file():
+        return
+    data = source.read_bytes()
+    require(sha(data) == GIVRE_SHA, 'Givre & Village modifié')
+    target = safe(GIVRE)
+    if not target.is_file() or target.read_bytes() != data:
+        changes[GIVRE] = data
+    # Resource packs are listed from lowest to highest priority.
+    packs.append('file/' + target.name)
+
+
 def visual_status():
+    state = 'Absent'
+    if under(ROOT,GIVRE_SOURCE).is_file():
+        state = 'Disponible'
+    if safe(GIVRE).is_file() and sha(safe(GIVRE).read_bytes()) == GIVRE_SHA:
+        state = 'Installé'
+    yield 'Bato · Givre & Village', GIVRE_VERSION + ' · ' + state
+    for resolution, files in PATRIX_HD.items():
+        yield f'Patrix {resolution}×', 'Patreon · Import ou téléchargement sur demande · Mini 32×'
+        for rel, (size, _) in files.items():
+            path = under(ROOT, rel)
+            state = 'Non installé' if not path.is_file() else 'Installé' if path.stat().st_size == size else 'à vérifier'
+            layer = path.stem.split('_')[-1].title()
+            yield f'Patrix {layer} {resolution}×', '26.3 · ' + state
+    if not hd_memory():
+        yield 'Patrix HD RAM', '24 GiB · Repli gratuit 32×'
+    yield 'Physics Mod Pro (v190b)', 'Patreon · Manuel uniquement · Physics Mod gratuit'
     for (name, version), (rel, (_, size, _)) in zip(VISUAL_VERSIONS, REALISM.items(), strict=True):
         target = safe(rel)
         cache = under(ROOT, 'visuals/' + target.name)
@@ -578,11 +727,167 @@ def visual_status():
         yield name, version + ' · ' + state
 
 
+ALPINE = 'game/resourcepacks/Bato-Alpine.zip'
+ALPINE_SOURCE = 'ui/assets/Bato-Alpine.zip'
+
+
+def active_patrix(root):
+    opts = root / 'game/options.txt'
+    if opts.is_file():
+        for line in opts.read_text().splitlines():
+            if line.startswith('resourcePacks:'):
+                if 'file/Bato-Alpine.zip' in line:
+                    return 'alpine'
+                for size in (32, *PATRIX_HD):
+                    if f'Patrix_26.3_{size}x_basic.zip' in line:
+                        return size
+    return None
+
+
+# Temporary TEST profiles. Keys are stable across launches and both login modes.
+TRIAL_STATE = 'game/config/bato-trial.json'
+TRIAL_MOD = 'game/mods/bato-trial-entityculling.jar'
+TRIAL_SHA = 'ce40ab8cf4142025e9fcfcb37e3e1f1d6610173c9ad8a2fa12e9ca71467c09b4'
+TRIAL_NAMES = ('Optimisé', 'EntityCulling activé', 'Bannières fixes 12 blocs',
+               'Cadres en détail complet', 'Fumée volumétrique', 'Référence')
+TRIALS = {api+str(i): ('Vulkan' if api == 'V' else 'OpenGL') + ' · ' + name
+          for api in 'VG' for i, name in enumerate(TRIAL_NAMES, 1)}
+
+
+def trial_enabled(root):
+    return (root/'visuals/trial-ec.jar').is_file() and (
+        (root/'DEVELOPMENT.txt').is_file() or
+        ((root/'base.json').is_file() and read(root/'base.json').get('minecraft') == '26.4.1'))
+
+
+# Keep the old identifiers readable to migrate existing TEST installs.
+TIERS = {'R1': ('1 · Mini', 12, 6), 'R2': ('2 · Équilibré', 16, 8), 'R3': ('3 · Max', 32, 12)}
+
+
+def tier_size(key):
+    sizes = {'R1': (), 'R2': (128,), 'R3': (256, 128)}
+    return next((n for n in sizes[key] if hd_complete(n)), 32)
+
+
+def selected_trial(root):
+    path = root / TRIAL_STATE
+    if trial_enabled(root) and path.is_file():
+        key = read(path).get('id')
+        if key in TIERS and active_patrix(root) == read(path).get('size'):
+            return key
+        if key in TRIALS and active_patrix(root) == 128:
+            return key
+    return None
+
+
+def trial_flags(key):
+    return [arg for numbers, arg in [('36', '-Dcouchcraft.fixedCloth=true'),
+                                     ('46', '-Dcouchcraft.fullFrames=true')] if key in TRIALS and key[1] in numbers]
+
+
+def smoke_budget(key):
+    # V6 remains the unmodified high-cost comparison.
+    if key[1] == '6':
+        return {}
+    if key[1] == '5':
+        return dict(smokePhysicsRange=12., smokeParticleLimit=700,
+                    smokeVolumeShadow=False, smokeVolumeQuality2=1,
+                    particleLifetimeSmokeVolumetric=30.)
+    return dict(smokePhysicsRange=24., smokeParticleLimit=1600, smokeDensity=1.15,
+                smokeColorRed=.72, smokeColorGreen=.72, smokeColorBlue=.72, smokeCampfire=.45)
+
+
+def trial_changes(index, choice):
+    key = choice if index == 5 and (choice in TRIALS or choice in TIERS) else None
+    # V2/G2 are legacy A/B probes, never offered in the preset menu.
+    enable_ec = key in TIERS or key in ('V2', 'G2')
+    if safe(TRIAL_MOD).exists():
+        require(sha(safe(TRIAL_MOD).read_bytes()) == TRIAL_SHA, 'EntityCulling modifié')
+    if enable_ec:
+        for path in (ROOT/'game/mods').glob('*.jar'):
+            if path != safe(TRIAL_MOD) and modmeta(path).get('id') == 'entityculling':
+                raise ValueError('EntityCulling déjà présent · ' + path.name)
+    if key:
+        require(trial_enabled(ROOT), 'Composants Ultra absents')
+    state = read(safe(TRIAL_STATE)) if safe(TRIAL_STATE).exists() else {}
+    size = tier_size(key) if key in TIERS else 128
+    if key and key not in TIERS:
+        require(hd_complete(128), 'Patrix 128× requis')
+        require(under(ROOT, 'visuals/' + PRO_FILE).is_file(), 'Physics Pro requis')
+    changes = graphics_changes(index, size if key else choice)
+    if enable_ec:
+        data = under(ROOT, 'visuals/trial-ec.jar').read_bytes()
+        require(sha(data) == TRIAL_SHA, 'EntityCulling invalide')
+        if not safe(TRIAL_MOD).exists():
+            changes[TRIAL_MOD] = data
+    elif safe(TRIAL_MOD).exists():
+        changes[TRIAL_MOD] = None
+    if not key and not state:
+        return changes
+    opts = 'game/options.txt'
+    raw = changes[opts].decode().splitlines()
+    def setting(name):
+        return next((s.split(':',1)[1] for s in raw if s.startswith(name+':')), None)
+    if key:
+        require(f'file/Patrix_26.3_{size}x_basic.zip' in setting('resourcePacks'), f'Patrix {size}× invalide')
+    current = read(safe(PHYSICS_CONFIG)) if safe(PHYSICS_CONFIG).exists() else {}
+    config = json.loads(changes[PHYSICS_CONFIG]) if PHYSICS_CONFIG in changes else current.copy()
+    fields = ('smokeMode', 'bannerPhysics', 'bannerPhysicsRange')
+    if not state:
+        state = dict(backend=setting('preferredGraphicsBackend'), original={k:current.get(k) for k in fields})
+    # Migrate existing trials once. Restore every field before changing modes.
+    for name in sorted(smoke_budget('V1').keys() | smoke_budget('V5').keys()):
+        value = state['original'].setdefault(name, current.get(name))
+        if value is None:
+            config.pop(name, None)
+        else:
+            config[name] = value
+    for name in ('oceanPhysics', 'oceanRainDropParticles','oceanRenderer'):
+        if name in state['original'] or key in TIERS:
+            value = state['original'].setdefault(name,current.get(name))
+            if value is None:
+                config.pop(name, None)
+            else:
+                config[name] = value
+    if key in TIERS:
+        _, view, sim = TIERS[key]
+        raw = [v for v in raw if not v.startswith(('renderDistance:', 'simulationDistance:'))]
+        raw += [f'renderDistance:{view}', f'simulationDistance:{sim}']
+        waves = key != 'R1' and under(ROOT, 'visuals/' + PRO_FILE).is_file()
+        config.update(oceanPhysics=waves, oceanRainDropParticles=waves, oceanRenderer=1 if key=='R3' and waves else 0)
+        state['size'] = size
+    backend = json.dumps('vulkan' if key[0] in 'VR' else 'opengl') if key else state['backend']
+    raw = [s for s in raw if not s.startswith('preferredGraphicsBackend:')]
+    if backend is not None:
+        raw.append('preferredGraphicsBackend:' + backend)
+    changes[opts] = ('\n'.join(raw)+'\n').encode()
+    if key:
+        config.update(**smoke_budget(key), smokeMode='VOLUMETRIC' if key[1] in '56' else 'PIXELATED',
+                      bannerPhysics=True, bannerPhysicsRange=12.0)
+        if key == 'R1':
+            config.update(smokePhysicsRange=12., smokeParticleLimit=800, bannerPhysicsRange=6.)
+        state['id'] = key
+        changes[TRIAL_STATE] = json.dumps(state).encode()
+    else:
+        for name in fields:
+            value = state['original'].get(name)
+            if value is None:
+                config.pop(name, None)
+            else:
+                config[name] = value
+        changes[TRIAL_STATE] = None
+    changes[PHYSICS_CONFIG] = json.dumps(config, indent=2).encode()
+    return changes
+
+
 def java_options(root):
-    return shlex.split((root / 'java.template').read_text())
+    args = shlex.split((root / 'java.template').read_text())
+    if hd_memory() and active_patrix(root) in PATRIX_HD:
+        args = ['-Xmx10240M' if arg in ('-Xmx4096M', '-Xmx4G') else arg for arg in args]
+    return args + trial_flags(selected_trial(root))
 
 
-def realism_changes(enabled):
+def realism_changes(enabled, patrix=True):
     changes = {}
     if enabled:
         require(base()[0] == '26.4.1', 'Minecraft 26.4.1 requis')
@@ -593,6 +898,8 @@ def realism_changes(enabled):
                         mod = fabric_metadata(jar).get('id')
                         require(mod not in ('continuity', 'lithium', 'physicsmod', 'entity_texture_features', 'entity_model_features'), f'{mod} · doublon')
     for rel, (url, size, digest) in REALISM.items():
+        if not patrix and rel in PATRIX:
+            continue
         jar = rel.endswith('.jar')
         use = enabled
         if not (use or jar):
@@ -616,8 +923,15 @@ def realism_changes(enabled):
                 url = None
                 config = safe(PHYSICS_CONFIG)
                 settings = read(config) if config.exists() else {}
-                if not settings.get('oceanPhysics') or not settings.get('oceanRainDropParticles'):
-                    settings.update(oceanPhysics=True, oceanRainDropParticles=True)
+                desired = dict(oceanPhysics=True, oceanRainDropParticles=True, bannerPhysicsRange=12.0)
+                options = safe('game/options.txt')
+                if options.is_file():
+                    values = dict(line.split(':', 1) for line in options.read_text().splitlines() if ':' in line)
+                    backend = values.get('preferredGraphicsBackend', 'default').strip().strip('"')
+                    if backend != 'opengl' and settings.get('smokeMode', 'VOLUMETRIC') == 'VOLUMETRIC':
+                        desired['smokeMode'] = 'PIXELATED'
+                if any(settings.get(k) != v for k, v in desired.items()):
+                    settings.update(desired)
                     changes[PHYSICS_CONFIG] = json.dumps(settings, indent=2).encode()
         if current == digest:
             continue
@@ -696,7 +1010,7 @@ def pro_shader(changes):
 PARTICLES = 'game/resourcepacks/Bato-Particles-26.4.1.zip'
 
 
-def particle_layer(changes):
+def particle_layer(changes, layers):
     # Only override Patrix models with missing particle references on 26.4.1.
     rules = {
         r'block/(?:andesite|diorite|granite|netherrack|stone)[23]': 'all',
@@ -710,8 +1024,8 @@ def particle_layer(changes):
     }
     prefix = 'assets/minecraft/models/'
     models = {}
-    for rel in PATRIX:
-        with zipfile.ZipFile(io.BytesIO(changes[rel]) if rel in changes else safe(rel)) as src:
+    for rel in layers:
+        with zipfile.ZipFile(io.BytesIO(changes[rel]) if rel in changes else under(ROOT, rel)) as src:
             for name in src.namelist():
                 if not name.startswith(prefix) or not name.endswith('.json'):
                     continue
@@ -735,13 +1049,24 @@ def particle_layer(changes):
     changes[PARTICLES] = stream.getvalue()
 
 
-def graphics_changes(index):
+def graphics_changes(index, resolution=32):
     _, view, sim, hd, light, _ = PRESETS[index]
     packs = ['vanilla']
-    changes = realism_changes(index == 5)
-    if index == 5:
-        packs.extend('file/' + Path(path).name for path in PATRIX)
-        particle_layer(changes)
+    alpine = index == 5 and resolution == 'alpine'
+    changes = realism_changes(index == 5, patrix=not alpine)
+    if alpine:
+        data = under(ROOT, ALPINE_SOURCE).read_bytes()
+        if not safe(ALPINE).exists() or safe(ALPINE).read_bytes() != data:
+            changes[ALPINE] = data
+        packs.extend(['file/' + Path(ALPINE).name, 'continuity:glass_pane_culling_fix'])
+    elif index == 5:
+        layers = PATRIX
+        if resolution in PATRIX_HD:
+            require(hd_complete(resolution, verify=True), 'Pack HD incomplet ou modifié')
+            layers = (*PATRIX_HD[resolution], PATRIX[-1])
+        add_givre(packs, changes)
+        packs.extend('file/' + Path(path).name for path in layers)
+        particle_layer(changes, layers)
         packs.extend(['file/' + Path(PARTICLES).name, 'continuity:glass_pane_culling_fix'])
     if hd:
         version = texture_version()
@@ -761,7 +1086,7 @@ def graphics_changes(index):
         config = 'game/shaderpacks/' + iris['shaderPack'] + '.txt'
         source = safe(config) if safe(config).exists() else safe('game/shaderpacks/Derivative.zip.txt')
         changes[config] = edited(source, '=', dict(
-            NORMAL_MAP='true', SPECULAR_MAP='false', PARALLAX='false',
+            NORMAL_MAP='true', SPECULAR_MAP='true', REFLECTION_FILTER='false', PARALLAX='false',
             VOLUMETRIC_FOG_DENSITY='1.0',
             BLOOM_AMOUNT='0.3', AUTO_EXPOSURE_BIAS='-0.5', SPECULAR_HIGHLIGHT_BRIGHTNESS='0.25'))
     elif light:
@@ -776,9 +1101,9 @@ def graphics_changes(index):
         ('game/options.txt', ':', settings), ('game/config/iris.properties', '=', iris))}
 
 
-def apply_graphics(index):
+def apply_graphics(index, resolution=32):
     require(not JOURNAL.exists(), 'Restauration nécessaire')
-    changes = graphics_changes(index)
+    changes = trial_changes(index, resolution)
     before = snapshot(changes)
     atomic(JOURNAL, json.dumps(dict(before=before, prior=read(LAST) if LAST.exists() else None)).encode())
     try:

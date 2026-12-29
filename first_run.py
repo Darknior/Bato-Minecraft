@@ -80,6 +80,7 @@ def dependencies(root, report):
         else:
             u.require(u.modmeta(data)['id'] == key, 'Mod incorrect : ' + key)
         u.atomic(dst, data)
+    u.install_visual_base(root, report)
 
 
 def install_client(version, report):
