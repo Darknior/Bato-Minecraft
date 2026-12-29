@@ -1,0 +1,44 @@
+name: Bato Minecraft · veille des mises à jour
+on:
+  schedule:
+    - cron: '17 6 * * *'
+  workflow_dispatch:
+  push:
+    paths: ['tools/watch_pack.py', 'tools/pack-watch.json', '.github/workflows/pack-watch.yml']
+permissions:
+  contents: read
+jobs:
+  versions:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - id: audit
+        name: Comparer les publications au pack validé
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 tools/watch_pack.py
+      - name: Chercher une alerte identique
+        if: steps.audit.outputs.attention == 'yes'
+        id: previous
+        uses: actions/cache/restore@v4
+        with:
+          path: .watch-alert
+          key: pack-watch-v1-${{ steps.audit.outputs.key }}
+          lookup-only: true
+      - name: Marquer cette alerte
+        if: steps.audit.outputs.attention == 'yes' && steps.previous.outputs.cache-hit != 'true'
+        run: touch .watch-alert
+      - name: Mémoriser cette alerte
+        if: steps.audit.outputs.attention == 'yes' && steps.previous.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: .watch-alert
+          key: pack-watch-v1-${{ steps.audit.outputs.key }}
+      - name: Alerte de version ou de source indisponible
+        if: steps.audit.outputs.attention == 'yes' && steps.previous.outputs.cache-hit != 'true'
+        run: |
+          echo "::error::Consulter la synthèse de veille avant de modifier le pack."
+          exit 1
