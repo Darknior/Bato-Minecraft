@@ -1,3 +1,5 @@
+> **0.6.1 · Minecraft Java 26.4.1** — [Update guide and screenshots](docs/0.6.1/README.md) · [TV measurements](https://github.com/Darknior/Bato-Minecraft/blob/v0.6.1/docs/port-26.4.1.md) · [Local builds](https://github.com/Darknior/Bato-Minecraft/blob/v0.6.1/tools/iris/README.md) · [Avatar gallery](https://github.com/Darknior/Bato-Minecraft/blob/v0.6.1/docs/test-264/test-264-package.md)
+
 <p align="center">
   <img src="ui/assets/title.png" width="900" alt="Bato Minecraft • Java Edition">
 </p>
@@ -12,6 +14,7 @@
   <a href="#install-from-ports">Install</a> ·
   <a href="#release-history">Releases</a> ·
   <a href="#compare-six-graphics-profiles">Graphics</a> ·
+  <a href="docs/givre-village/">Givre &amp; Village</a> · <a href="docs/givre-village/decors.md">Blocks</a> · <a href="textures/">Texture packs</a> ·
   <a href="#four-player-performance">Benchmarks</a> ·
   <a href="#menu-language">Languages</a> ·
   <a href="#contribute">Contribute</a></strong>
@@ -33,7 +36,7 @@ Bato Minecraft starts one native Java installation for one to four local players
 
 ## The new menu
 
-**Bato Minecraft 0.5.0** puts the active profile in the footer and separates menu controls from in-game shortcuts. Connect a controller to see the configured Batocera buttons. Disconnect it to see [keyboard controls](docs/interface/keyboard.png). The launcher draws its own pixel icons, including the Hotkey, Select and Start symbols.
+**Bato Minecraft** puts the active profile in the footer and separates menu controls from in-game shortcuts. Connect a controller to see the configured Batocera buttons. Disconnect it to see [keyboard controls](docs/interface/keyboard.png). The launcher draws its own pixel icons, including the Hotkey, Select and Start symbols.
 
 | [Local and Microsoft profiles](docs/accounts.md) | [Graphics presets](#compare-six-graphics-profiles) |
 | --- | --- |
@@ -50,6 +53,8 @@ Bato Minecraft starts one native Java installation for one to four local players
 
 | Launcher | Highlights | Explore |
 | --- | --- | --- |
+| 0.6.1 | Single pack check, automatic recovery, visible installation folder and optional private HD access | [Updates](#updates) · [Graphics](#compare-six-graphics-profiles) · [Monitoring](tools/VEILLE.md) |
+| 0.6.0 | Local parties, controller guide, progression, avatar editor and Ultra Realistic tiers | [Co-op](https://github.com/Darknior/CouchcraftOmegaIris/pull/6) · [Graphics](https://github.com/Darknior/Bato-Minecraft/blob/v0.6.1/docs/test-264/test-264-graphics.md) |
 | [0.5.1](docs/ultra-realism.md) | Ultra Realistic, native 32-chunk terrain, animal models and water fixes | [Six views](#compare-six-graphics-profiles) |
 | [0.5.0](docs/menu-0.5.0.md) | Animated menu, local music, adaptive controls and manual runtime updates | [Gallery](docs/interface/README.md) · [Runtime safety](#prism-and-java) · [Translations](langues/README.md) |
 | [0.4.1](https://github.com/Darknior/Bato-Minecraft/releases/tag/v0.4.1) | One-click compatible updates and server resource pack preferences | [Updates](#updates) · [Pack settings](https://github.com/Darknior/CouchcraftOmegaIris/blob/lab-v0.4.1/docs/network/README.md#server-resource-packs) |
@@ -82,10 +87,10 @@ curl -fsSL https://raw.githubusercontent.com/Darknior/Bato-Minecraft/codex/share
 
 ![First launch before Minecraft assets are available](docs/interface/first-launch.png)
 
-Refresh the game lists in EmulationStation, open **Ports → Bato Minecraft** and select **Install Minecraft Java 26.3**. The first run requires Internet access. During installation, press **B** or **Escape**, or choose **Cancel and quit**. At the next launch, choose **Resume installation**. The installer checks cached resources and downloads missing or damaged objects.
-Wait for **Play Minecraft 26.3**, then open a world. After checking the launcher, the menu verifies the selected client, asset index and game libraries before checking modules. If the client is missing or damaged, choose **Repair** to fetch the selected version again.
+Refresh the game lists in EmulationStation, open **Ports → Bato Minecraft** and select **Install Minecraft Java 26.4.1**. The first run requires Internet access. During installation, press **B** or **Escape**, or choose **Cancel and quit**. At the next launch, choose **Resume installation**. The installer checks cached resources and downloads missing or damaged objects.
+Wait for **Play Minecraft 26.4.1**, then open a world. After checking the launcher, the menu verifies the selected client, asset index and game libraries before checking modules. If the client is missing or damaged, choose **Repair** to fetch the selected version again.
 
-The menu selects **release 26.3** from [Mojang's version manifest](https://piston-meta.mojang.com/mc/game/version_manifest_v2.json). It verifies downloads and places the client at `shared/versions/26.3/26.3.jar` alongside its JSON and libraries. It also downloads the matching assets. There is no manual JAR copy. In the official launcher, the equivalent selection is **Java Edition → Installations → New installation → release 26.3**.
+The menu selects **release 26.4.1** from [Mojang's version manifest](https://piston-meta.mojang.com/mc/game/version_manifest_v2.json). It verifies downloads and places the client at `shared/versions/26.4.1/26.4.1.jar` alongside its JSON and libraries. It also downloads the matching assets. There is no manual JAR copy. In the official launcher, the equivalent selection is **Java Edition → Installations → New installation → release 26.4.1**.
 
 ### Menu language
 
@@ -103,13 +108,13 @@ The launcher includes Arabic, English, French, German, Italian, Japanese, Portug
 | --- | --- |
 | Java 25 for Linux x64 | [Eclipse Temurin](https://adoptium.net/temurin/releases/?version=25) |
 | Fabric Loader 0.20.1 | [Fabric](https://fabricmc.net/) |
-| Fabric API 0.170.0 | [Fabric API](https://modrinth.com/mod/fabric-api) on Modrinth |
-| Sodium 0.9.4 with the shared terrain patch | [Bato build](https://github.com/Darknior/Bato-Minecraft/releases/tag/v0.2.0) based on [Sodium](https://modrinth.com/mod/sodium) |
-| CouchcraftOmegaIris and Iris | [Couchcraft build](https://github.com/Darknior/CouchcraftOmegaIris/releases/tag/lab-v0.4.1) and [Iris build](https://github.com/Darknior/Iris/releases/tag/lab-v0.2.0) |
+| Fabric API 0.170.1 | [Fabric API](https://modrinth.com/mod/fabric-api) on Modrinth |
+| Sodium 0.9.4 lab.1, Couchcraft lab.29 and Iris 1.12.5 lab.3 | [Couchcraft](https://github.com/Darknior/Bato-Minecraft/releases/tag/v0.6.1) · [Sodium and Iris](https://github.com/Darknior/Bato-Minecraft/releases/tag/v0.6.0) |
+| ViaFabricPlus 5.2.2 | [Modrinth](https://modrinth.com/mod/viafabricplus) |
 | Default HD 512× Demo 1.5.2.7 | [Modrinth](https://modrinth.com/resourcepack/default-hd-512x) |
 | Complementary Unbound r5.10.1 | [Modrinth](https://modrinth.com/shader/complementary-unbound) |
 
-**Upgrading an existing install.** Launch from Ports and let the launcher restart. Choose **Update** for compatible modules. The installer pins lab.5. The [lab.6 update](https://github.com/Darknior/CouchcraftOmegaIris/releases/tag/lab-v0.4.2) includes the online controller fix. Keep Minecraft 26.3, Iris lab.2 and Sodium lab.2. If startup checks are off, choose **Updates → Check now**. TEST accounts stay separate. Pair once on each device to play online.
+**Upgrading from 0.5.1.** Start Ports, let the launcher restart and choose the Minecraft 26.3 → 26.4.1 update. Keep enough space for a full copy of your worlds. The launcher backs them up under `backups/worlds-*` and updates the client and mods together. Reapply your Ultra Realistic preset to load the new optional mods. Restore the saved world copy before opening an upgraded world in 26.3.
 
 ## Graphics on first launch
 
@@ -128,8 +133,9 @@ Open **Graphics presets** before launching Minecraft. Moving through the list pr
 | HD detail | 20 / 12 | Default HD 512× | Off |
 | Lighting | 24 / 16 | Minecraft | Complementary Unbound |
 | Ultra | 32 / 32 | Default HD 512× | Complementary Unbound |
+| [Ultra Realistic](https://github.com/Darknior/Bato-Minecraft/blob/v0.6.1/docs/port-26.4.1.md#patrix-resolution-and-shared-shader-data) | 12 / 6 · 16 / 8 · 32 / 12 | Patrix 32× · 128× · 256× | Derivative 26.5 |
 
-| [Ultra Realistic](docs/ultra-realism.md) | 32 / 12 | Patrix 32× | Derivative 26.5 |
+The 26.4.1 launcher installs the free 32× set. HD packs are optional and require their original ZIPs. [Bato Givre & Village](https://github.com/Darknior/Bato-Minecraft/raw/v0.6.1/textures/Bato-Givre-Village-1.0.0.zip) is a separate add-on.
 
 | Essential | Horizon | HD detail |
 | --- | --- | --- |
@@ -139,9 +145,13 @@ Open **Graphics presets** before launching Minecraft. Moving through the list pr
 
 [Ultra Realistic setup and camera coordinates](docs/ultra-realism.md) · [Compare the full-size landscape captures](docs/interface/README.md#six-graphics-presets)
 
-Essential reproduces the distances observed in our VM. Try Horizon for longer views, HD detail for sharper blocks, or Lighting for shadows and reflections. Ultra uses our TV distances and increases entity distance to 125%. On the test TV it uses the local cave shader variant when the companion mod is present. A standard installation uses the installed Complementary Unbound pack.
+Essential reproduces the distances observed in our VM. Try Horizon for longer views, HD detail for sharper blocks, or Lighting for shadows and reflections. Ultra uses our TV distances and increases entity distance to 125%. Lighting and Ultra use the Complementary Unbound version specified by the pack.
 
-Applying a profile replaces the active texture selection and resets common visual effects. It leaves the graphics backend, screen mode, frame limit, FOV, controls and worlds alone. The launcher backs up the previous options and Iris settings under `backups/updates/` before writing either file. These settings are local to the installation even when worlds live on a shared drive.
+Applying a profile replaces the active texture selection and resets common visual effects. Ultra Realistic selects Vulkan. Leaving it restores your previous graphics backend. Screen mode, frame limit, FOV, controls and worlds are preserved. The launcher temporarily backs up the previous options and Iris settings under `backups/updates/` before writing either file. These settings are local to the installation even when worlds live on a shared drive.
+
+**Missing resources (0.6.1).** Confirming Balanced (128×) or Max (256×) shows two offline QR codes if either resource is missing. Place the five [Patrix](https://www.patreon.com/patrix) 26.3 ZIPs (basic, addon, bonus, items, mobs) in `roms/ports/Bato Minecraft/game/resourcepacks/` without extracting them and the [Physics Mod Pro](https://www.patreon.com/Haubna) Fabric v190b JAR for 26.4 in `roms/ports/Bato Minecraft/visuals/`. For renamed or TEST installations, follow the paths shown in the menu. Return cancels without changing profiles. If both resources are present, the profile applies directly.
+
+**Optional private access (0.6.1).** Mini (32×) and public Physics work without a password. For Balanced or Max, choose **Continuer** on the missing resources screen, then enter your private code and select **Valider** to download missing files and apply the profile. **Annuler** leaves the profile unchanged. You can reuse a saved code, replace it or choose **Oublier** on the keypad. Treat the derived key and private URLs as confidential. Below 24 GiB the launcher keeps 32× textures.
 
 ### Activate a pack manually
 
@@ -189,43 +199,17 @@ For a minimal Ports package, run `python3 package_ports.py` from the source dire
 
 ## Updates
 
-![Update menu showing installed component versions, startup checks and available releases](docs/interface/updates.png)
+The launcher checks the latest stable Bato release separately. **Updates** shows the installed Bato pack, Minecraft and Fabric Loader. On startup, an optional prompt offers the reviewed pack shipped with the launcher. Automatic checks can be disabled. A newer Mojang release is shown separately while a compatible pack is pending.
 
-*Example catalog. Select a row to browse available versions. Yellow entries need review. The live catalog changes over time.*
+- **Check now** checks local dependencies and the files managed by the active pack. The Minecraft release lookup requires Internet. Public upstream builds never replace custom multiplayer builds automatically.
+- Confirm the proposed update or choose **Later**. If the current pack is incomplete, checking offers a repair instead. The launcher checks downloads against the approved hashes, replaces changed files and retires unchanged files tracked by the pack that are no longer required. Temporary recovery copies are discarded after verification. World migration backups are separate.
+- The memory recommendation is a guide, not a graphics benchmark. The Ultra Realistic line shows the available Patrix resolution and Physics edition. Private resources are optional.
 
-**Launcher first.** Starting with 0.3.2, the Ports entry checks the latest stable [Bato Minecraft release](https://github.com/Darknior/Bato-Minecraft/releases/latest) on every launch. A slow check or download shows a progress dialog. The launcher checks GitHub’s SHA-256, the archive contents and the version before replacing its own files. It restarts once and keeps the previous files in `backups/launcher`. If startup fails before the new menu appears, the entry point restores the previous files. The shell entry, bootstrap, JVM settings, game files, profiles and worlds stay in place. Offline checks leave the current version usable. For installations older than 0.3.2, back up your launcher first and manually upgrade to the latest release.
-
-**Modules second.** Choose **Update** once to install all compatible stable releases listed at startup. The launcher checks each download and its dependencies again before installing, saves a backup per component and returns to the main menu. If an update fails or becomes incompatible, the launcher lists the skipped modules and continues when safe. **Later** dismisses the prompt. Open **Updates** for manual selection, rollback or conflict review.
-
-**Default HD 512× Demo.** The launcher filters Modrinth releases by the installed Minecraft version. We validated 1.5.2.7 with Minecraft 26.3. Switching to another Minecraft version with the pack installed raises a compatibility warning.
-
-Select a component and a published version, including older builds, or a previous local copy. The menu checks the selected download before asking for confirmation. Declared Fabric requirements and conflicts are checked against the installed versions. A missing compatibility marker or unverified shader requires **Force**. This does not bypass identity, integrity or file checks. Declared compatibility cannot guarantee runtime behavior.
-
-Minecraft updates use the latest stable release from Mojang and offer the tested 26.3 version for rollback. The menu flags declared mod conflicts before installation. **Cancel** is selected by default. **Force** can leave the game unable to start. Mod and loader updates use releases published by Darknior. Source branches and tags alone cannot be installed. Assets require a SHA-256 digest from GitHub. Include the exact internal version in each name.
-
-| Repository | Release asset |
-| --- | --- |
-| CouchcraftOmegaIris | couchcraft-omega-VERSION.jar |
-| Iris | iris-VERSION.jar |
-| Bato-Minecraft | sodium-fabric-VERSION.jar or fabric-api-VERSION.jar |
-| Bato-Minecraft | ComplementaryUnbound_rVERSION.zip |
-| Bato-Minecraft | fabric-loader-VERSION.zip containing loader.json and its libraries/ tree |
-
-Only distribute assets with permission. Minecraft binaries, libraries and assets come from Mojang after checking the selected metadata against its official manifest. Java is checked separately and remains locally managed. Changing Minecraft creates a local world backup. Restoring a game version does not downgrade worlds. Restore an appropriate copy separately before opening a newer save in an older game.
-
-Each successful switch keeps the previous component under backups/updates. The transaction journal recovers interrupted writes on startup. Game and module changes always require confirmation.
+[Daily upstream monitoring](tools/VEILLE.md) reviews new Minecraft, Fabric, mod, texture and shader releases for maintainers. To publish an independent resource update, update the approved file and its hash, advance the pack version, validate the profiles and ship the new recipe with the next launcher. A launcher-only release can keep the same pack version.
 
 ### Prism and Java
 
-**Prism is optional for online play.** Its loading screen explains Microsoft sign-in. The moving bar shows activity. Press F1 to reveal Prism for troubleshooting. The first local installation downloads its own Java runtime.
-
-| Online launch | Manual compatibility warning |
-| --- | --- |
-| ![Prism sign-in screen](docs/interface/prism-loading.png) | ![Unverified Prism version with Cancel selected](docs/interface/compatibility.png) |
-
-**Updates → Check now** also checks installed Prism and Temurin 25 versions. Neither is included in the [one-click update](docs/interface/compatible-updates.png). The tested combination is Minecraft 26.3, Prism 12.0.0 and Java 25.0.5.1. Keep these versions unless troubleshooting. Selecting another build can prevent launch or sign-in. **Cancel** is selected by default.
-
-Choose the original local version to switch back offline. This restores the executable only. Account data and worlds stay in place.
+The pack manager stages the approved Java runtime and, if already installed, Prism Launcher. It switches the active versions together with the other pack files. An interrupted transaction restores the previous selection. Local players do not need a Prism account.
 
 ## Contribute
 
@@ -236,7 +220,7 @@ Choose the original local version to switch back offline. This restores the exec
 
 ### Development
 
-Run `python3 -B -m unittest -v` with packaging and evdev installed. Tests use disposable installations. See the [release checklist](CONTRIBUTING.md), [integration notes](docs/upstream.md), the [Sodium patch](tools/sodium/README.md) and [capture protocol](docs/capture.md).
+Run `python3 -B -m unittest -v` with packaging, evdev and pygame installed. Tests use disposable installations. See the [release checklist](CONTRIBUTING.md), [integration notes](docs/upstream.md), the [Sodium patch](tools/sodium/README.md) and [capture protocol](docs/capture.md).
 
 
 ## Credits
