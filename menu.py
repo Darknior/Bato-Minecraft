@@ -429,7 +429,7 @@ def show(restart, ready):
     pack_version = pack.state()['version'] if current else ''
     latest_mc = None
     button = 0
-    update_buttons = [p.Rect(308,363+i*46,664,42) for i in range(6)]
+    update_buttons = [p.Rect(308,383+i*70,664,54) for i in range(3)]
 
     def start(task, arg=None):
         nonlocal busy, notice
@@ -488,6 +488,8 @@ def show(restart, ready):
                 feedback += ' · ' + up.TIERS[resolution][0]
         elif error:
             notice = 'Erreur · ' + error
+            if task == 'batch':
+                notice = 'Échec · Vérifier maintenant pour réessayer · ' + error[:50]
         elif task == 'install':
             scene = scenery.Scenery(p, root, not (root/'static-menu').exists())
             media.play(p,root)
@@ -500,8 +502,11 @@ def show(restart, ready):
             if task == 'check':
                 latest_mc = data['latest']
             available = up.newer(data['target'],pack_version)
-            if task == 'check' and page=='main' and available and not login and not removing:
-                offers, button = 'update', 0
+            if task == 'check' and page in ('main','updates') and not login and not removing:
+                if available:
+                    offers, button = 'update', 0
+                elif page == 'updates' and (data['missing'] or data['issues']):
+                    offers, button = 'repair', 0
             notice = ('Pack disponible · '+data['target'] if available else
                       'Réparation conseillée' if data['issues'] or data['missing'] else 'Pack à jour')
 
@@ -546,8 +551,7 @@ def show(restart, ready):
             if 'R1' in resolutions:
                 return [(v[0], '') for v in up.TIERS.values()] + [('Retour', '')]
             return [(v[0], v[-1]) for v in up.PRESETS] + [('Retour', '')]
-        return [(label, '') for label in ('Vérifier maintenant','Mettre à jour le pack',
-                'Réparer l’installation','Restaurer le pack précédent',
+        return [(label, '') for label in ('Vérifier maintenant',
                 'Vérification au démarrage · '+('Non' if auto_disabled else 'Oui'), 'Retour')]
 
     def stone(x, y, w, h, label, active=False, size=23):
@@ -822,8 +826,7 @@ def show(restart, ready):
             stone(456,614,368,48,'Retour',True,20)
         if offers:
             panel(135,195,1010,322)
-            title = {'update':'Mettre à jour le pack','repair':'Réparer l’installation',
-                     'restore':'Restaurer le pack précédent'}[offers]
+            title = 'Mettre à jour le pack' if offers=='update' else 'Réparer l’installation'
             center(232,title,29)
             center(293,'Pack Bato · '+pack_version+('  →  '+up.PACK['version'] if offers=='update' else ''),23,'#a5f2d4')
             center(346,'Les mondes et les comptes sont conservés.',19)
@@ -833,7 +836,13 @@ def show(restart, ready):
 
     if current and not auto_file.exists(): start('check')
     draw()
+    # The stable bootstrap keeps its rollback copy until the new menu draws.
+    pending = root/'backups/launcher/pending'
+    backup = pending.read_text() if pending.is_file() else ''
     ready()
+    if re.fullmatch(r'before-[a-z0-9_]+',backup) and not pending.exists():
+        import shutil
+        shutil.rmtree(pending.parent/backup,ignore_errors=True)
     p.time.wait(250)
     p.event.clear([p.KEYDOWN, p.JOYBUTTONDOWN, p.JOYHATMOTION, p.JOYAXISMOTION])
     while True:
@@ -1119,8 +1128,8 @@ def show(restart, ready):
                 if row == 1:
                     resolutions, resolution = [32], 32
                 page, row = ('graphics' if row == 1 else 'updates'), 0
-                if page=='updates' and not busy:
-                    start('check')
+                if page=='updates' and not busy and not summary:
+                    notice = 'Vérifiez votre installation'
             elif page == 'graphics':
                 if back or row == len(rows())-1:
                     if 'R1' in resolutions:
@@ -1146,16 +1155,10 @@ def show(restart, ready):
             elif page == 'updates' and not busy:
                 if row == 0:
                     start('check')
-                elif row == 4:
+                elif row == 1:
                     if auto_file.exists(): auto_file.unlink()
                     else: auto_file.touch()
                     auto_disabled = auto_file.exists()
-                elif row == 3 and not (summary and summary['previous']):
-                    notice = 'Aucune sauvegarde disponible'
-                elif row==1 and not up.newer(up.PACK['version'],pack_version):
-                    notice = 'Pack à jour' if summary and not (summary['issues'] or summary['missing']) else 'Réparation conseillée'
-                else:
-                    offers,button = ('','update','repair','restore')[row],0
         draw()
 
 

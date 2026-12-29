@@ -144,9 +144,11 @@ def stage_engines(changes, progress):
 
 def inspect_local():
     report = dict(version=state()['version'], target=u.PACK['version'], issues=[], missing=[],
-                  previous=bool(state().get('before')), advice=advice())
+                  advice=advice())
     try:
-        report['missing'] = [p for p,s in files().items() if not matches(u.safe(p),s['digest'])]
+        specs = files()
+        report['missing'] = [p for p,s in specs.items() if not matches(u.safe(p),s['digest'])]
+        report['missing'].extend(obsolete(state(),specs))
         if report['version']=='0.0.0':
             report['issues'].append('Version du pack inconnue')
         if u.base() != (first_run.MC,first_run.LOADER):
@@ -168,67 +170,83 @@ def check():
     except Exception as exc:
         u.log('Mojang '+repr(exc))
         result['latest'] = None
+    if (result['version']==result['target'] and not result['missing'] and not result['issues']
+            and 'managed' not in state()):
+        # Adopt pre-inventory installations only after a successful integrity check.
+        u.atomic(u.safe(STATE),json.dumps(dict(version=result['version'],managed=inventory(files()))).encode())
     return result
 
 
-def commit(changes, version, restore=False):
-    """Reuse the crash recovery journal. Publish the installed version last."""
+def permanent(rel):
+    path = Path(rel)
+    return (path.parent in (Path('game/mods'), Path('game/shaderpacks'))
+            or rel.startswith('game/resourcepacks/Default HD ')) and rel not in u.REALISM and rel != u.TRIAL_MOD
+
+
+def inventory(specs):
+    # Profiles can disable optional resources independently of pack updates.
+    return {rel:spec['digest'] for rel,spec in specs.items() if permanent(rel)}
+
+
+def obsolete(old, specs):
+    for rel,digest in old.get('managed',{}).items():
+        if rel in specs or not permanent(rel):
+            continue
+        path = u.safe(rel)
+        if matches(path,digest):
+            yield rel
+
+
+def commit(changes, managed):
+    """Keep the recovery copy only until the entire batch has been verified."""
     u.require(not u.JOURNAL.exists(), 'Restauration nécessaire')
     needed = sum(len(data or b'') + (u.safe(k).stat().st_size if u.safe(k).is_file() else 0)
                  for k,data in changes.items())
     u.require(shutil.disk_usage(u.ROOT).free > needed + 64*u.MiB, 'Espace disque insuffisant')
     before = u.snapshot([*changes, STATE])
-    marker = dict(version=version, before=before,
-                  after={k:u.sha(v) if v is not None else None for k,v in changes.items()})
+    marker = dict(version=u.PACK['version'], managed=managed)
     prior = u.read(u.LAST) if u.LAST.exists() else None
     u.atomic(u.JOURNAL,json.dumps(dict(before=before,prior=prior)).encode())
     try:
         u.write_changes(changes)
-        for k,digest in marker['after'].items():
-            u.require(matches(u.safe(k),digest) if digest else not u.safe(k).exists(), k)
+        for k,data in changes.items():
+            u.require(matches(u.safe(k),u.sha(data)) if data is not None else not u.safe(k).exists(), k)
         u.classpath(*u.base())
-        issues = u.compatibility(restoring=restore)
+        issues = u.compatibility()
         u.require(not issues, ' · '.join(issues[:2]))
-        if not restore:
-            check = inspect_local()
-            u.require(not check['missing'] and not check['issues'], 'Ressources incomplètes')
         u.atomic(u.safe(STATE),json.dumps(marker).encode())
+        check = inspect_local()
+        u.require(not check['missing'] and not check['issues'], 'Ressources incomplètes')
         u.JOURNAL.unlink()
     except Exception:
         u.recover()
         raise
+    u.discard_snapshot(before)
 
 
 def apply(action, progress):
     old = state()
-    changes = {}
-    if action == 'restore':
-        u.require(old.get('before'), 'Aucune sauvegarde disponible')
-        saved = u.contents(old['before'])
-        for rel,digest in old['after'].items():
-            p = u.safe(rel)
-            u.require(matches(p,digest) if digest else not p.exists(), 'Fichier modifié · '+p.name)
-        prev = json.loads(saved.pop(STATE) or '{"version":"0.6.0"}')
-        u.require(set(saved)==set(old['after']), 'Sauvegarde incomplète')
-        progress('Restauration…')
-        commit(saved,prev['version'],True)
-    else:
-        u.require(action in ('repair','update'), 'Action inconnue')
-        u.require(u.base()==(first_run.MC,first_run.LOADER),'Migration requise')
-        u.require(not u.newer(old['version'],u.PACK['version']), 'Pack plus récent installé')
-        if not u.client_ready(first_run.MC):
-            first_run.install_client(first_run.MC,progress)
-        changes.update(u.fabric_migration())
-        downloads = {}
-        for rel,spec in files().items():
-            if not matches(u.safe(rel),spec['digest']):
-                progress(Path(rel).name)
-                # Local cache and active JAR sometimes share the same source.
-                digest = spec['digest']
-                if digest not in downloads:
-                    downloads[digest] = first_run.checked(**spec)
-                changes[rel] = downloads[digest]
-        stage_engines(changes, progress)
-        if changes or old['version']!=u.PACK['version']:
-            commit(changes,u.PACK['version'])
+    u.require(action in ('repair','update'), 'Action inconnue')
+    u.require(u.base()==(first_run.MC,first_run.LOADER),'Migration requise')
+    u.require(not u.newer(old['version'],u.PACK['version']), 'Pack plus récent installé')
+    if not u.client_ready(first_run.MC):
+        first_run.install_client(first_run.MC,progress)
+    changes = dict(u.fabric_migration())
+    specs = files()
+    changes.update({rel:None for rel in obsolete(old,specs)})
+    downloads = {}
+    for rel,spec in specs.items():
+        digest = spec['digest']
+        if not matches(u.safe(rel),digest):
+            progress(Path(rel).name)
+            if digest not in downloads:
+                local = None
+                if (u.ROOT/'run-dev').is_file() and spec.get('url'):
+                    local = u.under(u.ROOT/'packages',Path(spec['url']).name)
+                downloads[digest] = first_run.checked(**(spec if local is None else dict(spec,local=local)))
+            changes[rel] = downloads[digest]
+    stage_engines(changes, progress)
+    managed = inventory(specs)
+    if changes or old['version']!=u.PACK['version'] or old.get('managed')!=managed:
+        commit(changes,managed)
     return inspect_local()

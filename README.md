@@ -53,7 +53,7 @@ Bato Minecraft starts one native Java installation for one to four local players
 
 | Launcher | Highlights | Explore |
 | --- | --- | --- |
-| 0.6.1 (candidate) | Single pack update, repair and rollback, visible installation folder and optional private HD access | [Updates](#updates) · [Graphics](#compare-six-graphics-profiles) · [Monitoring](tools/VEILLE.md) |
+| 0.6.1 (candidate) | Single pack check, automatic recovery, visible installation folder and optional private HD access | [Updates](#updates) · [Graphics](#compare-six-graphics-profiles) · [Monitoring](tools/VEILLE.md) |
 | 0.6.0 | Local parties, controller guide, progression, avatar editor and Ultra Realistic tiers | [Co-op](https://github.com/Darknior/CouchcraftOmegaIris/pull/6) · [Graphics](docs/test-264/test-264-graphics.md) |
 | [0.5.1](docs/ultra-realism.md) | Ultra Realistic, native 32-chunk terrain, animal models and water fixes | [Six views](#compare-six-graphics-profiles) |
 | [0.5.0](docs/menu-0.5.0.md) | Animated menu, local music, adaptive controls and manual runtime updates | [Gallery](docs/interface/README.md) · [Runtime safety](#prism-and-java) · [Translations](langues/README.md) |
@@ -109,7 +109,7 @@ The launcher includes Arabic, English, French, German, Italian, Japanese, Portug
 | Java 25 for Linux x64 | [Eclipse Temurin](https://adoptium.net/temurin/releases/?version=25) |
 | Fabric Loader 0.20.1 | [Fabric](https://fabricmc.net/) |
 | Fabric API 0.170.1 | [Fabric API](https://modrinth.com/mod/fabric-api) on Modrinth |
-| Sodium 0.9.4 lab.1, Couchcraft lab.24 and Iris 1.12.5 lab.3 | [Verified release files](https://github.com/Darknior/Bato-Minecraft/releases/tag/v0.6.0) |
+| Sodium 0.9.4 lab.1, Couchcraft lab.25 (candidate) and Iris 1.12.5 lab.3 | [Verified release files](https://github.com/Darknior/Bato-Minecraft/releases/tag/v0.6.0) |
 | ViaFabricPlus 5.2.2 | [Modrinth](https://modrinth.com/mod/viafabricplus) |
 | Default HD 512× Demo 1.5.2.7 | [Modrinth](https://modrinth.com/resourcepack/default-hd-512x) |
 | Complementary Unbound r5.10.1 | [Modrinth](https://modrinth.com/shader/complementary-unbound) |
@@ -147,7 +147,7 @@ The 26.4.1 launcher installs the free 32× set. HD packs are optional and requir
 
 Essential reproduces the distances observed in our VM. Try Horizon for longer views, HD detail for sharper blocks, or Lighting for shadows and reflections. Ultra uses our TV distances and increases entity distance to 125%. Lighting and Ultra use the Complementary Unbound version specified by the pack.
 
-Applying a profile replaces the active texture selection and resets common visual effects. Ultra Realistic selects Vulkan. Leaving it restores your previous graphics backend. Screen mode, frame limit, FOV, controls and worlds are preserved. The launcher backs up the previous options and Iris settings under `backups/updates/` before writing either file. These settings are local to the installation even when worlds live on a shared drive.
+Applying a profile replaces the active texture selection and resets common visual effects. Ultra Realistic selects Vulkan. Leaving it restores your previous graphics backend. Screen mode, frame limit, FOV, controls and worlds are preserved. The launcher temporarily backs up the previous options and Iris settings under `backups/updates/` before writing either file. These settings are local to the installation even when worlds live on a shared drive.
 
 **Missing resources (0.6.1).** Confirming Balanced (128×) or Max (256×) shows two offline QR codes if either resource is missing. Place the five [Patrix](https://www.patreon.com/patrix) 26.3 ZIPs (basic, addon, bonus, items, mobs) in `roms/ports/Bato Minecraft/game/resourcepacks/` without extracting them and the [Physics Mod Pro](https://www.patreon.com/Haubna) Fabric v190b JAR for 26.4 in `roms/ports/Bato Minecraft/visuals/`. For renamed or TEST installations, follow the paths shown in the menu. Return cancels without changing profiles. If both resources are present, the profile applies directly.
 
@@ -202,15 +202,14 @@ For a minimal Ports package, run `python3 package_ports.py` from the source dire
 The launcher checks the latest stable Bato release separately. **Updates** shows the installed Bato pack, Minecraft and Fabric Loader. On startup, an optional prompt offers the reviewed pack shipped with the launcher. Automatic checks can be disabled. A newer Mojang release is shown separately while a compatible pack is pending.
 
 - **Check now** checks local dependencies and the files managed by the active pack. The Minecraft release lookup requires Internet. Public upstream builds never replace custom multiplayer builds automatically.
-- **Update pack** uses the approved versions and hashes in `install-lock.json`. **Repair** retrieves missing or damaged managed resources. Optional profile files are checked when present or required.
-- **Restore previous pack** reverts the latest recorded batch after checking for intervening edits. This is separate from the Minecraft 26.3 migration, which backs up worlds before switching. Restoring a pack does not convert worlds or undo launcher updates.
+- Confirm the proposed update or choose **Later**. If the current pack is incomplete, checking offers a repair instead. The launcher checks downloads against the approved hashes, replaces changed files and retires unchanged files tracked by the pack that are no longer required. Temporary recovery copies are discarded after verification. World migration backups are separate.
 - The memory recommendation is a guide, not a graphics benchmark. The Ultra Realistic line shows the available Patrix resolution and Physics edition. Private resources are optional.
 
 [Daily upstream monitoring](tools/VEILLE.md) reviews new Minecraft, Fabric, mod, texture and shader releases for maintainers. To publish an independent resource update, update the approved file and its hash, advance the pack version, validate the profiles and ship the new recipe with the next launcher. A launcher-only release can keep the same pack version.
 
 ### Prism and Java
 
-The pack manager stages the approved Java runtime and, if already installed, Prism Launcher. It switches the active versions together with the other pack files. Rollback restores the previous selection. Local players do not need a Prism account.
+The pack manager stages the approved Java runtime and, if already installed, Prism Launcher. It switches the active versions together with the other pack files. An interrupted transaction restores the previous selection. Local players do not need a Prism account.
 
 ## Contribute
 

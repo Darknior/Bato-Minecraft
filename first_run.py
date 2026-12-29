@@ -176,5 +176,7 @@ def install(report):
         if not (root / path).exists():
             u.atomic(root / path, content.encode())
     u.atomic(root / 'base.json', json.dumps(dict(minecraft=MC, fabricloader=LOADER)).encode())
-    u.atomic(root/'pack-state.json', json.dumps({'version':u.PACK['version']}).encode())
+    import pack_manager
+    managed = pack_manager.inventory(pack_manager.files())
+    u.atomic(root/'pack-state.json', json.dumps(dict(version=u.PACK['version'], managed=managed)).encode())
     marker.unlink(missing_ok=True)

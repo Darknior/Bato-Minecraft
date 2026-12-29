@@ -30,6 +30,7 @@ class FirstRun(unittest.TestCase):
         self.assertFalse((self.root / '.installing').exists())
 
     def test_resume_and_preserve_profile(self):
+        (self.root / "install-lock.json").write_bytes((package_ports.ROOT / "install-lock.json").read_bytes())
         (self.root / 'player.json').write_text('{"nickname":"Alex"}')
         def dependencies(root, report):
             packs = root / 'game/resourcepacks'

@@ -34,13 +34,13 @@ class Pack(unittest.TestCase):
         self.enterContext(patch.object(pack,'files',return_value=self.specs))
         self.download = self.enterContext(patch.object(u,'fetch',return_value=b'new'))
 
-    def test_batch_restore(self):
+    def test_batch_cleanup(self):
         self.assertEqual(pack.apply('update',str)['missing'],[])
         self.assertEqual(pack.state()['version'],u.PACK['version'])
         pack.apply('repair',str)
         self.download.assert_called_once()
-        self.assertEqual(pack.apply('restore',str)['version'],'0.6.0')
-        self.assertEqual(u.safe(self.jar).read_bytes(),b'original')
+        self.assertEqual(list(u.STORE.iterdir()),[])
+        self.assertEqual(u.safe(self.jar).read_bytes(),b'new')
         self.assertEqual((u.ROOT/'worlds/world/level.dat').read_bytes(),b'world')
         self.assertEqual(u.safe(self.other).read_bytes(),b'untouched')
 
@@ -50,12 +50,18 @@ class Pack(unittest.TestCase):
         self.download.assert_called_once()
         self.assertEqual(u.safe('game/mods/other.jar').read_bytes(),b'new')
 
-    def test_external_change_blocks_restore(self):
+    def test_retire_only_unchanged_owned_files(self):
+        for name in ('old','edited'):
+            self.specs['game/mods/'+name+'.jar'] = dict(self.specs[self.jar])
         pack.apply('update',str)
-        u.atomic(u.safe(self.jar),b'user')
-        with self.assertRaisesRegex(ValueError,'modifié'):
-            pack.apply('restore',str)
-        self.assertEqual(u.safe(self.jar).read_bytes(),b'user')
+        u.atomic(u.safe('game/mods/edited.jar'),b'user')
+        for name in ('old','edited'):
+            del self.specs['game/mods/'+name+'.jar']
+        self.assertEqual(pack.inspect_local()['missing'],['game/mods/old.jar'])
+        pack.apply('repair',str)
+        self.assertFalse(u.safe('game/mods/old.jar').exists())
+        self.assertEqual(u.safe('game/mods/edited.jar').read_bytes(),b'user')
+        self.assertEqual(u.safe(self.other).read_bytes(),b'untouched')
 
     def test_interruption(self):
         with patch.object(u,'write_changes',side_effect=KeyboardInterrupt),self.assertRaises(KeyboardInterrupt):

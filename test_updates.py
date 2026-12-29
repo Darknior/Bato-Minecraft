@@ -52,7 +52,7 @@ class Updates(unittest.TestCase):
         u.check_test_runtime()
         self.assertEqual(target.read_bytes(), good)
         u.check_test_runtime()
-        self.assertEqual(len(list(u.STORE.glob('*/manifest.json'))), 1)
+        self.assertEqual(len(list(u.STORE.glob('*/manifest.json'))), 0)
 
     def test_texture_validation(self):
         pack = archive({'pack.mcmeta': {'pack': {}}, 'assets/minecraft/textures/block/test.png': b'test'})

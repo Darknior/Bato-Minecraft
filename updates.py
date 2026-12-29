@@ -170,8 +170,7 @@ def check_test_runtime():
     meta = read(path)
     classpath(mc, loader)
     if changes:
-        snapshot(changes)
-        write_changes(changes)
+        apply_changes(changes)
         log('TEST · ' + ', '.join(changes))
     if set(meta) == {'inheritsFrom', 'libraries'} and meta['inheritsFrom'] != mc:
         meta['inheritsFrom'] = mc
@@ -407,6 +406,11 @@ def write_changes(changes):
         if data is None: safe(rel).unlink(missing_ok=True)
 
 
+def discard_snapshot(name):
+    if re.fullmatch(r'\d{8}-\d{6}-[a-z0-9_]+', name):
+        shutil.rmtree(under(STORE, name), ignore_errors=True)
+
+
 def recover():
     if JOURNAL.exists():
         j = json.loads(JOURNAL.read_text())
@@ -414,6 +418,7 @@ def recover():
         if j['prior'] is None: LAST.unlink(missing_ok=True)
         else: atomic(LAST, json.dumps(j['prior']).encode())
         JOURNAL.unlink()
+        discard_snapshot(j['before'])
         log('Opération interrompue annulée')
 
 
@@ -997,13 +1002,18 @@ def graphics_changes(index, resolution=32):
 
 def apply_graphics(index, resolution=32):
     require(not JOURNAL.exists(), 'Restauration nécessaire')
-    changes = trial_changes(index, resolution)
+    apply_changes(trial_changes(index, resolution))
+
+
+def apply_changes(changes):
+    require(not JOURNAL.exists(), 'Restauration nécessaire')
     before = snapshot(changes)
     atomic(JOURNAL, json.dumps(dict(before=before, prior=read(LAST) if LAST.exists() else None)).encode())
     try:
         write_changes(changes)
         require(all((not safe(k).exists() if v is None else safe(k).read_bytes() == v) for k, v in changes.items()), 'Échec de vérification')
         JOURNAL.unlink()
+        discard_snapshot(before)
     except Exception:
         recover()
         raise
@@ -1138,6 +1148,7 @@ def minecraft(v, data, report=None):
             except OSError:
                 old.rename(dst)
                 raise
+            shutil.rmtree(old.parent, ignore_errors=True)
         else:
             folder.rename(dst)
 
