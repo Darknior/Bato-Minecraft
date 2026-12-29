@@ -148,6 +148,16 @@ FRAGMENTS = (
 PARTS = re.compile('|'.join(map(re.escape, FRAGMENTS)))
 
 
+def resource_folder(base, folder):
+    """Show the active installation, including visible and TEST folders."""
+    path = base / folder
+    for parent in base.parents:
+        if parent.name == 'ports' and parent.parent.name == 'roms':
+            path = path.relative_to(parent.parent.parent)
+            break
+    return path.as_posix() + '/'
+
+
 def translate(text, language):
     primary = MESSAGES.get(language, {})
     base = MESSAGES.get(language.split('_')[0], {})
@@ -698,7 +708,7 @@ def show(restart, ready):
             canvas.blit(tile, tile.get_rect(center=(x+270,328)))
             line(438, url, 19, '#a5f2d4')
             line(476, hint)
-            line(508, folder, 20, '#ffdc83')
+            line(508, resource_folder(root, folder), 19, '#ffdc83')
         fallback = 'Physics Mod Pro' if physics else 'Physics Mod public'
         center(558, f'Configuration disponible · Patrix {actual}× · {fallback}', 22, '#a5f2d4')
         for i, label in enumerate(('Retour', 'Continuer')):
