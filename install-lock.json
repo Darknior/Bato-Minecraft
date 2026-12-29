@@ -9,20 +9,20 @@
       "digest": "376b56e67cd1fba6d07580b5fe905e7a8ae9b624aa19ea5014cee05e077c72153f50a03b6c23dc8f3f28069c86418260149201a787eb21a7aed4c07852d0f5f4"
     },
     "sodium": {
-      "package": "sodium-fabric-0.9.4_mc26.4.lab.1.jar",
-      "digest": "0c55f2db236ae1ca98c15554d58a3ade64ec6a7d56bc4bba400e5ad447b9b1bf"
+      "digest": "0c55f2db236ae1ca98c15554d58a3ade64ec6a7d56bc4bba400e5ad447b9b1bf",
+      "url": "https://github.com/Darknior/Bato-Minecraft/releases/download/v0.6.0/sodium-fabric-0.9.4_mc26.4.lab.1.jar"
     },
     "complementary-unbound": {
       "url": "https://cdn.modrinth.com/data/R6NEzAwj/versions/6R8q1g3h/ComplementaryUnbound_r5.10.1.zip",
       "digest": "a4dd92aad49c96db70c12e5958febb45aea39db9d05705b9e7cab564c3e24c7b41ed39ce900a955747f2505728198b996320117429a26854781ec47264dbad02"
     },
     "iris": {
-      "package": "iris-1.12.5_mc26.4.1.lab.3.jar",
-      "digest": "bf3d8a8f722abfcd65c5e4ec4e66beadade52f601a900ce57424913e8966b298"
+      "digest": "bf3d8a8f722abfcd65c5e4ec4e66beadade52f601a900ce57424913e8966b298",
+      "url": "https://github.com/Darknior/Bato-Minecraft/releases/download/v0.6.0/iris-1.12.5_mc26.4.1.lab.3.jar"
     },
     "couchcraft_omega": {
-      "package": "couchcraft-omega-0.2.0_lab.24.jar",
-      "digest": "a7ec1ef4d29473be8cdf391feea5ac94a50b36cd18255e091a0ee8cbc2a87774"
+      "digest": "a7ec1ef4d29473be8cdf391feea5ac94a50b36cd18255e091a0ee8cbc2a87774",
+      "url": "https://github.com/Darknior/Bato-Minecraft/releases/download/v0.6.0/couchcraft-omega-0.2.0_lab.24.jar"
     },
     "default-hd": {
       "url": "https://cdn.modrinth.com/data/Vo7pxueF/versions/l4pMNHhl/Default%20HD%20512x%20Demo%201.5.2.7.zip",

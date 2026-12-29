@@ -1,6 +1,6 @@
 # Minecraft Java 26.4.1 on Batocera
 
-Development build 0.6.0 runs in a separate TEST installation. Keep a copy of 26.3 worlds before opening them. The public installer still points to stable. This branch expects three locally built JARs in `packages/` matching [install-lock.json](../install-lock.json). See [build instructions](../tools/iris/README.md).
+Version 0.6.0 upgrades the 26.3 profile and saves a copy of the worlds. The three custom builds are pinned in [install-lock.json](../install-lock.json). See [build instructions](../tools/iris/README.md).
 
 ## Changes
 

@@ -411,7 +411,8 @@ def show(restart, ready):
     media.play(p,root)
     offers = []
     profile = up.base() if (root / 'base.json').exists() else None
-    current = up.installed() if profile and up.client_ready(profile[0]) else None
+    migration = bool(profile and profile[0] == '26.3')
+    current = up.installed() if profile and not migration and up.client_ready(profile[0]) else None
     progress = Queue()
     hd_prompt = None
     hd_progress = Queue()
@@ -585,6 +586,10 @@ def show(restart, ready):
             return [('Installation en cours', 'Les fichiers vérifiés seront conservés.'),
                     ('Annuler et quitter', 'Reprendre au prochain lancement')]
         if current is None:
+            if migration:
+                return [('Mettre à jour Minecraft 26.3 → 26.4.1',
+                         'Sauvegarde des mondes et mise à jour des mods · Internet requis'),
+                        language_row(), ('Quitter', 'Retour à EmulationStation')]
             resume = not profile and (root / '.installing').exists()
             version = profile[0] if profile else first_run.MC
             action = 'Réparer' if profile else 'Installer'

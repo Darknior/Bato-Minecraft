@@ -675,19 +675,33 @@ REALISM = {
 }
 
 
-GIVRE_VERSION = '1.0.0'
+GIVRE_VERSION = '32x'
 GIVRE_SOURCE = f'textures/Bato-Givre-Village-{GIVRE_VERSION}.zip'
 GIVRE = 'game/resourcepacks/Bato-Givre-Village.zip'
-GIVRE_SHA = '7585b23dec1b0e88bf10353f9dedccf3eef396f2b6ba6137d7215b0887098084'
+GIVRE_HASHES = {
+    "32": "e5fb8ff0092bf6dcd7fc578ef29733119dc48a90613ba6b3ea81bd6728f21a11",
+    "64": "3cc6bdcc7b7e88624588f83d6b87feb0e1a3759c2397151c9dc8ff18b07a7698",
+    "128": "1bc1b5dd4126a5598818d11d9fee8ff196b89a332b21b75581c4e36568e24dc1",
+    "256": "7b2bdfcbf612d9c66bfe7376226203772bd94c4b6d9742457fba6971c3fc4f58"
+}
+GIVRE_SHA = GIVRE_HASHES['32']
+GIVRE_URL = 'https://raw.githubusercontent.com/Darknior/Bato-Minecraft/f4c04f372d6129d772ff344af99ed05bd6c73be4/textures/'
 
 
-def add_givre(packs, changes):
-    source = under(ROOT, GIVRE_SOURCE)
-    if not source.is_file():
-        return
-    data = source.read_bytes()
-    require(sha(data) == GIVRE_SHA, 'Givre & Village modifié')
+def add_givre(packs, changes, resolution=32):
+    size = str(resolution)
+    digest = GIVRE_HASHES[size]
     target = safe(GIVRE)
+    source = under(ROOT, f'textures/Bato-Givre-Village-{size}x.zip')
+    if source.is_file():
+        data = source.read_bytes()
+    elif target.is_file() and sha(target.read_bytes()) == digest:
+        data = target.read_bytes()
+    elif size == '32':
+        return
+    else:
+        data = fetch(GIVRE_URL + source.name, 80 * MiB, 120)
+    require(sha(data) == digest, 'Givre & Village modifié')
     if not target.is_file() or target.read_bytes() != data:
         changes[GIVRE] = data
     # Resource packs are listed from lowest to highest priority.
@@ -698,9 +712,13 @@ def visual_status():
     state = 'Absent'
     if under(ROOT,GIVRE_SOURCE).is_file():
         state = 'Disponible'
-    if safe(GIVRE).is_file() and sha(safe(GIVRE).read_bytes()) == GIVRE_SHA:
-        state = 'Installé'
-    yield 'Bato · Givre & Village', GIVRE_VERSION + ' · ' + state
+    version = GIVRE_VERSION
+    if safe(GIVRE).is_file():
+        digest = sha(safe(GIVRE).read_bytes())
+        for size, expected in GIVRE_HASHES.items():
+            if digest == expected:
+                state, version = 'Installé', size + 'x'
+    yield 'Bato · Givre & Village', version + ' · ' + state
     for resolution, files in PATRIX_HD.items():
         yield f'Patrix {resolution}×', 'Patreon · Import ou téléchargement sur demande · Mini 32×'
         for rel, (size, _) in files.items():
@@ -905,7 +923,10 @@ def realism_changes(enabled, patrix=True):
         if not (use or jar):
             continue
         path = safe(rel)
+        # Keep the 26.3 cache intact for players who roll back.
         cache = under(ROOT, 'visuals/' + path.name)
+        if jar and cache.is_file() and sha(cache.read_bytes()) != digest:
+            cache = under(ROOT, 'visuals/26.4.1/' + path.name)
         if path.exists():
             current = sha(path.read_bytes())
             require(current == digest or (rel == PHYSICS and current == PRO_SHA256),
@@ -1064,8 +1085,8 @@ def graphics_changes(index, resolution=32):
         if resolution in PATRIX_HD:
             require(hd_complete(resolution, verify=True), 'Pack HD incomplet ou modifié')
             layers = (*PATRIX_HD[resolution], PATRIX[-1])
-        add_givre(packs, changes)
         packs.extend('file/' + Path(path).name for path in layers)
+        add_givre(packs, changes, resolution)
         particle_layer(changes, layers)
         packs.extend(['file/' + Path(PARTICLES).name, 'continuity:glass_pane_culling_fix'])
     if hd:
@@ -1355,6 +1376,12 @@ def apply(prepared, force=False):
         meta = read(ROOT / 'base.json')
         meta[k] = v
         changes = {'base.json': json.dumps(meta).encode()}
+        if k == 'minecraft' and 'local' in item:
+            # A profile migration snapshots the matching mods with the version.
+            saved = contents(item['local'])
+            if 'base.json' in saved and json.loads(saved['base.json'])['minecraft'] == v:
+                changes.update({path: content for path, content in saved.items()
+                                if path.startswith('game/mods/')})
     return transaction(changes, k, v)
 
 
