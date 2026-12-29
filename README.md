@@ -1,20 +1,19 @@
-> **0.6.1 · Minecraft Java 26.4.1** — [Update guide and screenshots](docs/0.6.1/README.md) · [TV measurements](https://github.com/Darknior/Bato-Minecraft/blob/v0.6.1/docs/port-26.4.1.md) · [Local builds](https://github.com/Darknior/Bato-Minecraft/blob/v0.6.1/tools/iris/README.md) · [Avatar gallery](https://github.com/Darknior/Bato-Minecraft/blob/v0.6.1/docs/test-264/test-264-package.md)
-
 <p align="center">
   <img src="ui/assets/title.png" width="900" alt="Bato Minecraft • Java Edition">
 </p>
 
 <p align="center">
+  <strong><a href="https://github.com/Darknior/Bato-Minecraft/releases/tag/v0.6.1">Bato Minecraft 0.6.1</a> · Minecraft Java 26.4.1 · Fabric Loader 0.20.1 · Couchcraft lab.29</strong><br>
   <strong>Tested on <a href="https://github.com/batocera-linux/batocera.linux">Batocera</a> v44 stable and v45 beta</strong><br>
   Linux x86-64 · EmulationStation → Ports
 </p>
 
 <p align="center">
-  <strong><a href="#the-new-menu">Menu</a> · <a href="https://github.com/Darknior/Bato-Minecraft/releases/latest">Download</a> ·
+  <strong><a href="#updates">Updates</a> · <a href="#the-new-menu">Menu</a> · <a href="https://github.com/Darknior/Bato-Minecraft/releases/latest">Download</a> ·
   <a href="#install-from-ports">Install</a> ·
   <a href="#release-history">Releases</a> ·
   <a href="#compare-six-graphics-profiles">Graphics</a> ·
-  <a href="docs/givre-village/">Givre &amp; Village</a> · <a href="docs/givre-village/decors.md">Blocks</a> · <a href="textures/">Texture packs</a> ·
+  <a href="https://github.com/Darknior/Bato-Minecraft/blob/v0.6.1/docs/givre-village/README.md">Givre &amp; Village</a> · <a href="https://github.com/Darknior/Bato-Minecraft/blob/v0.6.1/docs/givre-village/decors.md">Blocks</a> · <a href="https://github.com/Darknior/Bato-Minecraft/tree/v0.6.1/textures">Texture packs</a> ·
   <a href="#four-player-performance">Benchmarks</a> ·
   <a href="#menu-language">Languages</a> ·
   <a href="#contribute">Contribute</a></strong>
@@ -26,13 +25,56 @@
   <strong><a href="tools/sodium/README.md">Sodium</a></strong> · Terrain patch
 </p>
 
-Bato Minecraft starts one native Java installation for one to four local players. Select **Play Minecraft** and open a world. Use SELECT to assign player one and START to join. HOTKEY + SELECT cycles F3. HOTKEY + START requests a normal shutdown. Both shortcuts follow the exit permissions assigned by Batocera through evmapy. Only player one has access by default. Independent shadows remain enabled.
+Play Minecraft Java with up to four people on one Batocera display. [Install from Ports](#install-from-ports) for a new setup. **Already on 0.6.0?** Open **Ports → Bato Minecraft** while online and accept the pack update. If you postponed it, choose **Updates → Check now**.
 
-![Bato Minecraft 0.5.0 home screen with graphics presets, accounts, updates and language selection](docs/interface/launcher.png)
+![Bato Minecraft 0.6.1 home screen showing Minecraft 26.4.1 and the Updates button](docs/0.6.1/home.png)
+
+## Updates
+
+The launcher updates itself first. The game pack has its own confirmation so you can finish a session on the installed version. On the first restart, the old hidden folder moves to `roms/ports/Bato Minecraft/` if the destination is free. Keep your existing installation and reopen the port if prompted.
+
+| Check installed versions | Confirm the pack update |
+| --- | --- |
+| [![Pack version, Minecraft, Fabric, memory and profile guidance](docs/0.6.1/updates.png)](docs/0.6.1/updates.png) | [![Upgrade from 0.6.0 to 0.6.1 or postpone](docs/0.6.1/confirm.png)](docs/0.6.1/confirm.png) |
+
+*Launcher screenshots use local test profiles. The update prompt illustrates an upgrade from 0.6.0.*
+
+| What you see | What to do |
+| --- | --- |
+| A newer Bato pack | Choose **Continue** to install it or **Later** to postpone. |
+| A newer Minecraft release | Wait for a compatible Bato pack. The version notice alone does not install a new client. |
+| Missing or damaged files | Choose **Check now** and confirm the repair. Retry after a failed download. |
+| Reduced graphics quality | Check the memory recommendation and installed texture resolution before selecting a larger profile. |
+
+The updater verifies downloads and removes obsolete tracked files only if they still match their recorded versions. Temporary recovery copies are discarded after a successful switch. World backups for major migrations are kept separately.
+
+### Ultra Realistic
+
+**Mini (32×)** uses the free assets. **Balanced (128×)** and **Max (256×)** check for optional files when selected. The missing resources screen gives the creator links and the folders for your installation. [See the graphics guide](#compare-six-graphics-profiles) for file names and memory limits.
+
+| Three graphics tiers | Optional files and QR codes |
+| --- | --- |
+| [![Mini, Balanced and Max](docs/0.6.1/ultra.png)](docs/0.6.1/ultra.png) | [![Missing Patrix and Physics Pro resources on a test installation](docs/0.6.1/qr.png)](docs/0.6.1/qr.png) |
+
+### Local co-op and FPS
+
+At the party screen, guests press **A** to join and **B** to leave. **X** creates a profile, **Y** edits the avatar and **START** on player one opens world selection. Choose colours for the jacket, trousers, shoes and their details. When the wheel closes, camera movement resumes when the right stick centres or after one second.
+
+**Hotkey + Select** cycles the debug display. The first line reads the active renderer, with OpenGL in blue and Vulkan in red. The examples below use sample values. **Hotkey + Start** requests a normal shutdown. Both shortcuts follow Batocera’s exit permissions.
+
+![Example FPS lines for OpenGL and Vulkan](docs/0.6.1/renderer.svg)
 
 ![Four local players sharing one Minecraft world with Iris shaders](docs/interface/four-players.png)
 
-*Four views on one display with [CouchcraftOmegaIris](https://github.com/Darknior/CouchcraftOmegaIris), [Iris](https://github.com/Darknior/Iris) and Complementary Unbound.*
+[Controller and avatar gallery](https://github.com/Darknior/CouchcraftOmegaIris#play) · [TV measurements](https://github.com/Darknior/Bato-Minecraft/blob/v0.6.1/docs/port-26.4.1.md) · [0.6.1 source](https://github.com/Darknior/Bato-Minecraft/tree/v0.6.1)
+
+### Givre & Village
+
+| Original blocks | HD ice, calcite and snow |
+| --- | --- |
+| [![Original wall](docs/0.6.1/beforeWALL.webp)](docs/0.6.1/beforeWALL.webp) | [![HD wall](docs/0.6.1/afterWALL.webp)](docs/0.6.1/afterWALL.webp) |
+
+[Compare 30 characters](https://github.com/Darknior/Bato-Minecraft/blob/v0.6.1/docs/givre-village/README.md) · [Compare blocks and cracked ice](https://github.com/Darknior/Bato-Minecraft/blob/v0.6.1/docs/givre-village/decors.md) · [Texture packs](https://github.com/Darknior/Bato-Minecraft/tree/v0.6.1/textures)
 
 ## The new menu
 
@@ -53,8 +95,8 @@ Bato Minecraft starts one native Java installation for one to four local players
 
 | Launcher | Highlights | Explore |
 | --- | --- | --- |
-| 0.6.1 | Single pack check, automatic recovery, visible installation folder and optional private HD access | [Updates](#updates) · [Graphics](#compare-six-graphics-profiles) · [Monitoring](tools/VEILLE.md) |
-| 0.6.0 | Local parties, controller guide, progression, avatar editor and Ultra Realistic tiers | [Co-op](https://github.com/Darknior/CouchcraftOmegaIris/pull/6) · [Graphics](https://github.com/Darknior/Bato-Minecraft/blob/v0.6.1/docs/test-264/test-264-graphics.md) |
+| [0.6.1](https://github.com/Darknior/Bato-Minecraft/releases/tag/v0.6.1) | Pack checks and repair, visible install folder, two colours per garment, wheel fix and renderer labels | [Updates](#updates) · [Graphics](#compare-six-graphics-profiles) · [Monitoring](tools/VEILLE.md) |
+| [0.6.0](https://github.com/Darknior/Bato-Minecraft/releases/tag/v0.6.0) | Local parties, controller guide, progression, avatar editor and Ultra Realistic tiers | [Co-op](https://github.com/Darknior/CouchcraftOmegaIris/pull/6) · [Graphics](https://github.com/Darknior/Bato-Minecraft/blob/v0.6.1/docs/test-264/test-264-graphics.md) |
 | [0.5.1](docs/ultra-realism.md) | Ultra Realistic, native 32-chunk terrain, animal models and water fixes | [Six views](#compare-six-graphics-profiles) |
 | [0.5.0](docs/menu-0.5.0.md) | Animated menu, local music, adaptive controls and manual runtime updates | [Gallery](docs/interface/README.md) · [Runtime safety](#prism-and-java) · [Translations](langues/README.md) |
 | [0.4.1](https://github.com/Darknior/Bato-Minecraft/releases/tag/v0.4.1) | One-click compatible updates and server resource pack preferences | [Updates](#updates) · [Pack settings](https://github.com/Darknior/CouchcraftOmegaIris/blob/lab-v0.4.1/docs/network/README.md#server-resource-packs) |
@@ -80,7 +122,7 @@ curl -fsSL https://raw.githubusercontent.com/Darknior/Bato-Minecraft/codex/share
 
 ### Manual installation
 
-1. Download the versioned **Bato-Minecraft-*.zip** asset from the [latest published release](https://github.com/Darknior/Bato-Minecraft/releases/latest). Extract it into `/userdata/roms/ports/`, including the hidden directory. The two entries are `Bato Minecraft.sh` and `.bato-minecraft/`. Keep both together. After extraction, run the shell command above once to migrate older launchers before playing. Never extract over an existing installation. Use a writable Linux filesystem with executable files, symbolic links and at least 2 GiB free, plus space for worlds.
+1. Download the versioned **Bato-Minecraft-*.zip** asset from the [latest published release](https://github.com/Darknior/Bato-Minecraft/releases/latest). Extract it into `/userdata/roms/ports/`, including the hidden directory. The two entries are `Bato Minecraft.sh` and `.bato-minecraft/`. Keep both together. The launcher moves the hidden folder on first launch. Never extract over an existing installation. Use a writable Linux filesystem with executable files, symbolic links and at least 2 GiB free, plus space for worlds.
 2. Make `Bato Minecraft.sh` executable if needed.
 
 ### First launch with either method
@@ -88,7 +130,7 @@ curl -fsSL https://raw.githubusercontent.com/Darknior/Bato-Minecraft/codex/share
 ![First launch before Minecraft assets are available](docs/interface/first-launch.png)
 
 Refresh the game lists in EmulationStation, open **Ports → Bato Minecraft** and select **Install Minecraft Java 26.4.1**. The first run requires Internet access. During installation, press **B** or **Escape**, or choose **Cancel and quit**. At the next launch, choose **Resume installation**. The installer checks cached resources and downloads missing or damaged objects.
-Wait for **Play Minecraft 26.4.1**, then open a world. After checking the launcher, the menu verifies the selected client, asset index and game libraries before checking modules. If the client is missing or damaged, choose **Repair** to fetch the selected version again.
+Wait for **Play Minecraft 26.4.1**, then open a world. After checking the launcher, the menu verifies the selected client, asset index and game libraries before checking modules. If the client is missing or damaged, choose **Updates → Check now** and confirm the proposed repair.
 
 The menu selects **release 26.4.1** from [Mojang's version manifest](https://piston-meta.mojang.com/mc/game/version_manifest_v2.json). It verifies downloads and places the client at `shared/versions/26.4.1/26.4.1.jar` alongside its JSON and libraries. It also downloads the matching assets. There is no manual JAR copy. In the official launcher, the equivalent selection is **Java Edition → Installations → New installation → release 26.4.1**.
 
@@ -195,15 +237,9 @@ When you select Vulkan in Minecraft, the launcher uses native Wayland in a Batoc
 - `player.json` contains the local nickname. Close the game before editing it. Keep your profile private.
 - `logs/updates.log` records setup failures. `logs/minecraft.log` records game startup.
 
-For a minimal Ports package, run `python3 package_ports.py` from the source directory. Extract the resulting ZIP into Ports, including its hidden `.bato-minecraft` directory. The archive keeps this name for compatibility with older updaters. The new launcher moves it to `Bato Minecraft/` on first launch. The packager only includes launcher files and documentation.
+From the [0.6.1 source tree](https://github.com/Darknior/Bato-Minecraft/tree/v0.6.1), run `python3 package_ports.py` from the source directory. Extract the resulting ZIP into Ports, including its hidden `.bato-minecraft` directory. The archive keeps this name for compatibility with older updaters. The new launcher moves it to `Bato Minecraft/` on first launch. The packager only includes launcher files and documentation.
 
-## Updates
-
-The launcher checks the latest stable Bato release separately. **Updates** shows the installed Bato pack, Minecraft and Fabric Loader. On startup, an optional prompt offers the reviewed pack shipped with the launcher. Automatic checks can be disabled. A newer Mojang release is shown separately while a compatible pack is pending.
-
-- **Check now** checks local dependencies and the files managed by the active pack. The Minecraft release lookup requires Internet. Public upstream builds never replace custom multiplayer builds automatically.
-- Confirm the proposed update or choose **Later**. If the current pack is incomplete, checking offers a repair instead. The launcher checks downloads against the approved hashes, replaces changed files and retires unchanged files tracked by the pack that are no longer required. Temporary recovery copies are discarded after verification. World migration backups are separate.
-- The memory recommendation is a guide, not a graphics benchmark. The Ultra Realistic line shows the available Patrix resolution and Physics edition. Private resources are optional.
+## Pack maintenance
 
 [Daily upstream monitoring](tools/VEILLE.md) reviews new Minecraft, Fabric, mod, texture and shader releases for maintainers. To publish an independent resource update, update the approved file and its hash, advance the pack version, validate the profiles and ship the new recipe with the next launcher. A launcher-only release can keep the same pack version.
 
