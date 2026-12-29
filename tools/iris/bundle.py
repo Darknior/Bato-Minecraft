@@ -36,10 +36,24 @@ def build(source, name, version, changes, repo):
             out.writestr(zipfile.ZipInfo(key), content[key], zipfile.ZIP_DEFLATED)
 
 
+def check_languages(root):
+    languages = {p.stem: json.loads(p.read_text(encoding="utf-8")) for p in root.glob("*.json")}
+    expected = set("ar_sa de_de en_gb en_us es_es es_mx fr_ca fr_fr it_it ja_jp pt_br pt_pt zh_cn".split())
+    missing = expected - languages.keys()
+    if missing:
+        raise ValueError(f"Missing language files: {sorted(missing)}")
+    for language, messages in languages.items():
+        for key, source in languages["en_us"].items():
+            value = messages.get(key)
+            if not value or not value.strip() or value.count("%s") != source.count("%s"):
+                raise ValueError(f"Missing or invalid translation: {language} / {key}")
+
+
+check_languages(resources / "assets/couchcraft/lang")
 cc = files(Path('out/cc'), '*.class')
 cc.update(files(resources, '*'))
 cc['LICENSE'] = (repos / 'CouchcraftOmegaIris/LICENSE').read_bytes()
-build(None, 'couchcraft-omega', '0.2.0+lab.20', cc, 'CouchcraftOmegaIris')
+build(None, 'couchcraft-omega', '0.2.0+lab.24', cc, 'CouchcraftOmegaIris')
 build('original/iris.jar', 'iris', '1.12.5+mc26.4.1.lab.3', files(Path('out/ir'), '*.class'), 'Iris')
 notices = {'META-INF/sodium/' + key: data for key, data in files(sodium / 'thirdparty', '*').items()}
 notices['META-INF/sodium/LICENSE.md'] = (sodium / 'LICENSE.md').read_bytes()
