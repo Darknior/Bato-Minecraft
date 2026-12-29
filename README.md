@@ -1,4 +1,4 @@
-> **0.6.1 candidate · Minecraft Java 26.4.1** — [TV measurements](docs/port-26.4.1.md) · [Local builds](tools/iris/README.md) · [Avatar gallery](docs/test-264/test-264-package.md)
+> **0.6.1 · Minecraft Java 26.4.1** — [Update guide and screenshots](docs/0.6.1/README.md) · [TV measurements](docs/port-26.4.1.md) · [Local builds](tools/iris/README.md) · [Avatar gallery](docs/test-264/test-264-package.md)
 
 <p align="center">
   <img src="ui/assets/title.png" width="900" alt="Bato Minecraft • Java Edition">
@@ -53,7 +53,7 @@ Bato Minecraft starts one native Java installation for one to four local players
 
 | Launcher | Highlights | Explore |
 | --- | --- | --- |
-| 0.6.1 (candidate) | Single pack check, automatic recovery, visible installation folder and optional private HD access | [Updates](#updates) · [Graphics](#compare-six-graphics-profiles) · [Monitoring](tools/VEILLE.md) |
+| 0.6.1 | Single pack check, automatic recovery, visible installation folder and optional private HD access | [Updates](#updates) · [Graphics](#compare-six-graphics-profiles) · [Monitoring](tools/VEILLE.md) |
 | 0.6.0 | Local parties, controller guide, progression, avatar editor and Ultra Realistic tiers | [Co-op](https://github.com/Darknior/CouchcraftOmegaIris/pull/6) · [Graphics](docs/test-264/test-264-graphics.md) |
 | [0.5.1](docs/ultra-realism.md) | Ultra Realistic, native 32-chunk terrain, animal models and water fixes | [Six views](#compare-six-graphics-profiles) |
 | [0.5.0](docs/menu-0.5.0.md) | Animated menu, local music, adaptive controls and manual runtime updates | [Gallery](docs/interface/README.md) · [Runtime safety](#prism-and-java) · [Translations](langues/README.md) |
@@ -109,7 +109,7 @@ The launcher includes Arabic, English, French, German, Italian, Japanese, Portug
 | Java 25 for Linux x64 | [Eclipse Temurin](https://adoptium.net/temurin/releases/?version=25) |
 | Fabric Loader 0.20.1 | [Fabric](https://fabricmc.net/) |
 | Fabric API 0.170.1 | [Fabric API](https://modrinth.com/mod/fabric-api) on Modrinth |
-| Sodium 0.9.4 lab.1, Couchcraft lab.28 (candidate) and Iris 1.12.5 lab.3 | [Verified release files](https://github.com/Darknior/Bato-Minecraft/releases/tag/v0.6.0) |
+| Sodium 0.9.4 lab.1, Couchcraft lab.29 and Iris 1.12.5 lab.3 | [Couchcraft](https://github.com/Darknior/Bato-Minecraft/releases/tag/v0.6.1) · [Sodium and Iris](https://github.com/Darknior/Bato-Minecraft/releases/tag/v0.6.0) |
 | ViaFabricPlus 5.2.2 | [Modrinth](https://modrinth.com/mod/viafabricplus) |
 | Default HD 512× Demo 1.5.2.7 | [Modrinth](https://modrinth.com/resourcepack/default-hd-512x) |
 | Complementary Unbound r5.10.1 | [Modrinth](https://modrinth.com/shader/complementary-unbound) |
