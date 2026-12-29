@@ -1,4 +1,6 @@
-# Givre & Village
+# Givre & Village · Personnages
+
+**Personnages** · [Décors](decors.md) · [Packs de textures](../../textures/)
 
 30 personnages vus de trois quarts, de face et de dos. Les vues de gauche montrent le jeu d’origine et celles de droite le rendu HD pour chaque angle.
 
