@@ -261,6 +261,7 @@ class Updates(unittest.TestCase):
         for key, n in zip(u.TIERS, (32,128,256)):
             u.apply_graphics(5, key)
             self.assertEqual(u.selected_trial(self.root), key)
+            self.assertEqual(u.active_graphics(self.root), (5, key))
             self.assertEqual(u.active_patrix(self.root), n)
             self.assertTrue(u.safe(u.TRIAL_MOD).exists())
             cfg = u.read(u.safe(u.PHYSICS_CONFIG))
@@ -310,6 +311,7 @@ class Updates(unittest.TestCase):
             u.atomic(self.root / 'visuals' / Path(rel).name, raw)
         for index, (_, view, sim, hd, light, _) in enumerate(u.PRESETS):
             u.apply_graphics(index)
+            self.assertEqual(u.active_graphics(self.root), (index, None))
             text = opts.read_text()
             self.assertEqual(text.count('renderDistance:'), 1)
             self.assertIn(f'renderDistance:{view}\n', text)
@@ -510,6 +512,24 @@ class Updates(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'personnalisé'):
             u.fabric_migration()
         self.assertEqual(u.read(u.safe(path)), profile)
+
+    def test_full_fabric_profile(self):
+        path = 'shared/loaders/0.20.1/loader.json'
+        lock = u.read(Path(__file__).parent/'install-lock.json')
+        u.atomic(self.root/'install-lock.json', json.dumps(lock).encode())
+        libs = [dict(name=k, sha256=v, url='https://maven.fabricmc.net/') for k,v in lock['fabric'].items()]
+        del libs[-1]['sha256']
+        profile = dict(inheritsFrom='26.3', id='fabric-loader-0.20.1-26.3',
+                       libraries=libs, arguments={'game': []})
+        u.atomic(u.safe(path), json.dumps(profile).encode())
+        migrated = json.loads(u.fabric_migration()[path])
+        self.assertEqual(migrated, dict(profile, inheritsFrom=u.PACK['minecraft'],
+                         id='fabric-loader-0.20.1-'+u.PACK['minecraft']))
+        for change in (dict(sha256='bad'),dict(url='other'),dict(rules=[]),dict(name='extra')):
+            bad = dict(profile, libraries=[dict(libs[0], **change), *libs[1:]])
+            u.atomic(u.safe(path), json.dumps(bad).encode())
+            with self.assertRaisesRegex(ValueError, 'personnalisé'):
+                u.fabric_migration()
 
     def test_conflicting_mod(self):
         u.atomic(self.root/'game/mods/iris.jar', mod('iris','2.0','>=27'))

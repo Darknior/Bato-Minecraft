@@ -418,6 +418,7 @@ def show(restart, ready):
     previews = {}
     feedback = ''
     page = 'main'
+    applied_profile, applied_tier = None, None
     resolutions, resolution = [32], 32
     entries = accounts.profiles()
     chosen = accounts.active(entries)
@@ -473,6 +474,7 @@ def show(restart, ready):
 
     def finish():
         nonlocal busy, notice, row, current, button, summary, pack_version, latest_mc
+        nonlocal applied_profile, applied_tier
         nonlocal offers, scene, feedback, private_code, transfer
         data, error = results.get()
         task, busy = busy, ''
@@ -484,6 +486,8 @@ def show(restart, ready):
                 start('hd', 5)
         elif task in ('graphics', 'hd'):
             feedback = ('Erreur · ' + error[:70]) if error else 'Profil appliqué · ' + up.PRESETS[5 if 'R1' in resolutions else row][0]
+            if not error:
+                applied_profile, applied_tier = up.active_graphics(root)
             if not error and resolution in up.TIERS:
                 feedback += ' · ' + up.TIERS[resolution][0]
         elif error:
@@ -687,12 +691,17 @@ def show(restart, ready):
                 scene.button(canvas,(58,y,425,56),row==i)
                 if tiers:
                     label += f' · {up.HD_TARGET[resolutions[i]]}×'
+                checked = applied_tier == resolutions[i] if tiers else applied_profile == i
+                if checked:
+                    points = [(444,y+28),(451,y+35),(464,y+19)]
+                    p.draw.lines(canvas,'#173822',False,points,8)
+                    p.draw.lines(canvas,'#62ff81',False,points,5)
                 txt(78,y+14,label,23,'#ffffaa' if row==i else 'white',width=244)
                 if i == 5 and not tiers:
-                    txt(330,y+16,'Choisir >',18,width=142)
+                    txt(330,y+16,'Choisir >',18,width=105)
                     continue
                 chunks = up.TIERS[resolutions[i]][1] if tiers else up.PRESETS[i][1]
-                txt(330,y+16,str(chunks)+' chunks',18,width=142)
+                txt(330,y+16,str(chunks)+' chunks',18,width=105)
             idx=5 if tiers else min(row,len(up.PRESETS)-1)
             _,view,sim,hd,light,desc=up.PRESETS[idx]
             tier = resolution if idx == 5 and resolution in up.TIERS else None
@@ -1126,6 +1135,7 @@ def show(restart, ready):
                     return ('prism', detected if choice == 'auto' else choice)
                 feedback = ''
                 if row == 1:
+                    applied_profile, applied_tier = up.active_graphics(root)
                     resolutions, resolution = [32], 32
                 page, row = ('graphics' if row == 1 else 'updates'), 0
                 if page=='updates' and not busy and not summary:
@@ -1140,7 +1150,7 @@ def show(restart, ready):
                     feedback = 'Vérification GitHub…'
                 elif row == 5:
                     resolutions = list(up.TIERS)
-                    active = up.selected_trial(root)
+                    active = applied_tier
                     resolution = active if active in resolutions else {32:'R1',256:'R3'}.get(up.active_patrix(root),'R2')
                     row, feedback = resolutions.index(resolution), ''
                 else:

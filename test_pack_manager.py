@@ -34,6 +34,24 @@ class Pack(unittest.TestCase):
         self.enterContext(patch.object(pack,'files',return_value=self.specs))
         self.download = self.enterContext(patch.object(u,'fetch',return_value=b'new'))
 
+    def test_old_preview(self):
+        path = u.safe(pack.CAVE_PREVIEW)
+        disabled = u.safe(pack.CAVE_PREVIEW+'.disabled')
+        u.atomic(path,b'preview')
+        with patch.object(pack,'CAVE_DIGESTS',{u.sha(b'preview')}):
+            self.check.return_value = ['conflict']
+            with self.assertRaisesRegex(ValueError,'conflict'):
+                pack.apply('update',str)
+            self.assertFalse(disabled.exists())
+            self.assertEqual(path.read_bytes(),b'preview')
+            self.check.return_value = []
+            pack.apply('update',str)
+            self.assertFalse(path.exists())
+            self.assertEqual(disabled.read_bytes(),b'preview')
+            u.atomic(path,b'personal')
+            pack.apply('repair',str)
+            self.assertEqual(path.read_bytes(),b'personal')
+
     def test_batch_cleanup(self):
         self.assertEqual(pack.apply('update',str)['missing'],[])
         self.assertEqual(pack.state()['version'],u.PACK['version'])

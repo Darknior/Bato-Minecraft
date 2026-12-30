@@ -21,8 +21,8 @@
       "url": "https://github.com/Darknior/Bato-Minecraft/releases/download/v0.6.0/iris-1.12.5_mc26.4.1.lab.3.jar"
     },
     "couchcraft_omega": {
-      "digest": "24590a08eda5cfdc63abbea8c57a25d359284f6354792b79bdc6420cc315855a",
-      "url": "https://github.com/Darknior/Bato-Minecraft/releases/download/v0.6.1/couchcraft-omega-0.2.0_lab.29.jar"
+      "digest": "f7dca2ca6c2c1036658ee66c28f99c820e62fe373b8b4b640834663fbf0551ff",
+      "url": "https://github.com/Darknior/Bato-Minecraft/releases/download/v0.6.2/couchcraft-omega-0.2.0_lab.31.jar"
     },
     "default-hd": {
       "url": "https://cdn.modrinth.com/data/Vo7pxueF/versions/l4pMNHhl/Default%20HD%20512x%20Demo%201.5.2.7.zip",
@@ -43,7 +43,7 @@
     "net.fabricmc:fabric-loader:0.20.1": "d0c5a082e07410aaff9de7ab196aa6b4236002870f9ba3ad5c1260fcce5110ad"
   },
   "pack": {
-    "version": "0.6.1",
+    "version": "0.6.2",
     "minecraft": "26.4.1",
     "fabricloader": "0.20.1",
     "texture": "1.5.2.7",

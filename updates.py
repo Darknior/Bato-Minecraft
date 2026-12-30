@@ -68,7 +68,7 @@ def loader_files(meta):
 
 
 def fabric_migration():
-    """Update only the launcher-generated 26.3 profile, keeping custom metadata intact."""
+    """Accept minimal and full Fabric profiles for the locked 26.3 loader."""
     rel = f'shared/loaders/{PACK["fabricloader"]}/loader.json'
     path = safe(rel)
     if not path.is_file():
@@ -76,8 +76,21 @@ def fabric_migration():
     meta = read(path)
     if meta.get('inheritsFrom') != '26.3' or PACK['minecraft'] == '26.3':
         return {}
-    expected = [{'name': k} for k in read(ROOT/'install-lock.json')['fabric']]
-    require(meta.get('libraries') == expected, 'Profil Fabric personnalisé à vérifier')
+    lock = read(ROOT/'install-lock.json')['fabric']
+    libraries = meta.get('libraries')
+    error = 'Profil Fabric personnalisé à vérifier'
+    old_id = f'fabric-loader-{PACK["fabricloader"]}-26.3'
+    require(meta.get('id', old_id) == old_id, error)
+    client = 'net.fabricmc.loader.impl.launch.knot.KnotClient'
+    require(meta.get('mainClass', client) == client, error)
+    require(isinstance(libraries, list) and len(libraries) == len(lock), error)
+    for lib, name in zip(libraries, lock):
+        require(isinstance(lib, dict) and lib.get('name') == name, error)
+        require(lib.keys() <= {'name','url','size','sha1','sha256','sha512','md5'}, error)
+        require(lib.get('url', 'https://maven.fabricmc.net/') == 'https://maven.fabricmc.net/'
+                and lib.get('sha256', lock[name]) == lock[name], error)
+    if 'id' in meta:
+        meta['id'] = f'fabric-loader-{PACK["fabricloader"]}-{PACK["minecraft"]}'
     meta['inheritsFrom'] = PACK['minecraft']
     return {rel: json.dumps(meta).encode()}
 
@@ -349,6 +362,7 @@ def safe(rel):
         return under(accounts.HOME, 'versions/selected')
     require(
         str(p) == f'shared/loaders/{PACK["fabricloader"]}/loader.json'
+        or str(p) == 'game/mods/cave-preview.jar.disabled'
         or str(p) in ('runtime/java/versions/selected','pack-state.json', 'visuals/trial-ec.jar')
         or str(p) in {'visuals/'+Path(name).name for name in REALISM if name.endswith('.jar')}
         or (str(p).startswith('shared/loaders/') and str(p) in {f'shared/loaders/{PACK["fabricloader"]}/libraries/{name}' for name in
@@ -701,6 +715,26 @@ def selected_trial(root):
         if key in TIERS and active_patrix(root) == read(path).get('size'):
             return key
     return None
+
+
+def active_graphics(root):
+    """Read the applied profile, including installs predating the menu indicator."""
+    def fields(path, sep):
+        return dict(line.split(sep, 1) for line in (root/path).read_text().splitlines()
+                    if sep in line and not line.startswith('#'))
+    try:
+        if active_patrix(root):
+            return 5, selected_trial(root)
+        opts = fields('game/options.txt', ':')
+        iris = fields('game/config/iris.properties', '=')
+        actual = (int(opts['renderDistance']), int(opts['simulationDistance']),
+                  TEXTURE_PREFIX in opts.get('resourcePacks', ''), iris['enableShaders'] == 'true')
+        for index, preset in enumerate(PRESETS[:5]):
+            if preset[1:5] == actual:
+                return index, None
+    except (OSError, ValueError, KeyError, AttributeError):
+        pass
+    return None, None
 
 
 # Restore these fields when leaving a legacy volumetric smoke profile.

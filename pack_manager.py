@@ -12,6 +12,13 @@ import updates as u
 import runtimes
 
 STATE = 'pack-state.json'
+# Untracked preview from the 26.3 launcher. Never disable a user replacement.
+CAVE_PREVIEW = 'game/mods/cave-preview.jar'
+CAVE_DIGESTS = {
+    '601b48ea790ef4b0edceb284475a9d87c6677481697a32c3daedb87bbf3f8c56',
+    'c18152228c3c53331e22133b08d6ec20b49f38a23931badba26212fb40f14893',
+    'a56956c40d9c510bef9d1878c6837dd31a3d84ebf728ee02d49e5e9325727167',
+}
 
 
 def state():
@@ -232,6 +239,15 @@ def apply(action, progress):
     if not u.client_ready(first_run.MC):
         first_run.install_client(first_run.MC,progress)
     changes = dict(u.fabric_migration())
+    preview = u.safe(CAVE_PREVIEW)
+    digest = next((h for h in CAVE_DIGESTS if matches(preview, h)), None)
+    if first_run.MC != '26.3' and digest:
+        disabled = CAVE_PREVIEW + '.disabled'
+        target = u.safe(disabled)
+        u.require(not target.exists() or matches(target, digest),
+                  'Conflit · cave-preview.jar.disabled')
+        changes[disabled] = preview.read_bytes()
+        changes[CAVE_PREVIEW] = None
     specs = files()
     changes.update({rel:None for rel in obsolete(old,specs)})
     downloads = {}

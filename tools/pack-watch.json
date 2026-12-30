@@ -1,5 +1,5 @@
 {
-  "version": "0.6.1",
+  "version": "0.6.2",
   "minecraft": "26.4.1",
   "sources": {
     "Fabric API": [
@@ -102,13 +102,13 @@
       "github",
       "Vasissualiyp/CouchcraftOmega",
       "v0.2.0",
-      "Comparer au fork lab.29"
+      "Comparer au fork lab.31"
     ],
     "Derivative": [
       "curse",
       "",
       "26.5",
-      "Eau et éclairage"
+      "Eau, éclairage et programmes de rendu des grottes"
     ]
   }
 }
