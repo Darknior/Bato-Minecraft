@@ -51,7 +51,7 @@ def video_driver(game, env):
     iris = game / 'config/iris.properties'
     shader = set(iris.read_text().splitlines()) if iris.is_file() else set()
     derivative = (backend == 'opengl' and 'enableShaders=true' in shader
-                  and shader.intersection({'shaderPack=Derivative.zip', 'shaderPack=Derivative-Pro.zip'}))
+                  and shader.intersection({'shaderPack=Derivative.zip', 'shaderPack=Derivative-Pro.zip', 'shaderPack=Bato-Relief.zip'}))
     if (backend != 'vulkan' and not derivative) or env.get('BATO_MINECRAFT_X11') == '1':
         return 'x11'
     session = env.get('XDG_SESSION_TYPE', '').lower()

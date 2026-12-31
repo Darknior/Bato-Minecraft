@@ -1,4 +1,4 @@
-> **0.6.1 · Minecraft Java 26.4.1** — [Update guide and screenshots](docs/0.6.1/README.md) · [TV measurements](docs/port-26.4.1.md) · [Local builds](tools/iris/README.md) · [Avatar gallery](docs/test-264/test-264-package.md)
+> **0.6.2 · Minecraft Java 26.4.1** — [Update guide and screenshots](docs/0.6.2/README.md) · [TV measurements](docs/port-26.4.1.md) · [Local builds](tools/iris/README.md) · [Avatar gallery](docs/test-264/test-264-package.md)
 
 <p align="center">
   <img src="ui/assets/title.png" width="900" alt="Bato Minecraft • Java Edition">
@@ -53,6 +53,7 @@ Bato Minecraft starts one native Java installation for one to four local players
 
 | Launcher | Highlights | Explore |
 | --- | --- | --- |
+| 0.6.2 | Fabric profile migration, selected graphics indicators and Couchcraft lab.31 | [Upgrade notes and verification](docs/0.6.2/README.md) |
 | 0.6.1 | Single pack check, automatic recovery, visible installation folder and optional private HD access | [Updates](#updates) · [Graphics](#compare-six-graphics-profiles) · [Monitoring](tools/VEILLE.md) |
 | 0.6.0 | Local parties, controller guide, progression, avatar editor and Ultra Realistic tiers | [Co-op](https://github.com/Darknior/CouchcraftOmegaIris/pull/6) · [Graphics](docs/test-264/test-264-graphics.md) |
 | [0.5.1](docs/ultra-realism.md) | Ultra Realistic, native 32-chunk terrain, animal models and water fixes | [Six views](#compare-six-graphics-profiles) |
@@ -109,7 +110,7 @@ The launcher includes Arabic, English, French, German, Italian, Japanese, Portug
 | Java 25 for Linux x64 | [Eclipse Temurin](https://adoptium.net/temurin/releases/?version=25) |
 | Fabric Loader 0.20.1 | [Fabric](https://fabricmc.net/) |
 | Fabric API 0.170.1 | [Fabric API](https://modrinth.com/mod/fabric-api) on Modrinth |
-| Sodium 0.9.4 lab.1, Couchcraft lab.29 and Iris 1.12.5 lab.3 | [Couchcraft](https://github.com/Darknior/Bato-Minecraft/releases/tag/v0.6.1) · [Sodium and Iris](https://github.com/Darknior/Bato-Minecraft/releases/tag/v0.6.0) |
+| Sodium 0.9.4 lab.1, Couchcraft lab.31 and Iris 1.12.5 lab.3 | [Couchcraft](https://github.com/Darknior/Bato-Minecraft/releases/tag/v0.6.2) · [Sodium and Iris](https://github.com/Darknior/Bato-Minecraft/releases/tag/v0.6.0) |
 | ViaFabricPlus 5.2.2 | [Modrinth](https://modrinth.com/mod/viafabricplus) |
 | Default HD 512× Demo 1.5.2.7 | [Modrinth](https://modrinth.com/resourcepack/default-hd-512x) |
 | Complementary Unbound r5.10.1 | [Modrinth](https://modrinth.com/shader/complementary-unbound) |
@@ -152,6 +153,8 @@ Applying a profile replaces the active texture selection and resets common visua
 **Missing resources (0.6.1).** Confirming Balanced (128×) or Max (256×) shows two offline QR codes if either resource is missing. Place the five [Patrix](https://www.patreon.com/patrix) 26.3 ZIPs (basic, addon, bonus, items, mobs) in `roms/ports/Bato Minecraft/game/resourcepacks/` without extracting them and the [Physics Mod Pro](https://www.patreon.com/Haubna) Fabric v190b JAR for 26.4 in `roms/ports/Bato Minecraft/visuals/`. For renamed or TEST installations, follow the paths shown in the menu. Return cancels without changing profiles. If both resources are present, the profile applies directly.
 
 **Optional private access (0.6.1).** Mini (32×) and public Physics work without a password. For Balanced or Max, choose **Continuer** on the missing resources screen, then enter your private code and select **Valider** to download missing files and apply the profile. **Annuler** leaves the profile unchanged. You can reuse a saved code, replace it or choose **Oublier** on the keypad. Treat the derived key and private URLs as confidential. Below 24 GiB the launcher keeps 32× textures.
+
+**Development branch** · [Local soft relief and close-up screenshots](docs/soft-relief/README.md). Balanced and Max can use existing relief files. The published 0.6.2 archive is unchanged.
 
 ### Activate a pack manually
 

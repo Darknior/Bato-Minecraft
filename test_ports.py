@@ -92,13 +92,12 @@ class Ports(unittest.TestCase):
             self.assertEqual(launch.video_driver(game, env), 'x11')
 
             (game / 'config').mkdir()
-            (game / 'config/iris.properties').write_text('shaderPack=Derivative.zip\nenableShaders=true\n')
-            self.assertEqual(launch.video_driver(game, env), 'wayland,x11')
-            self.assertEqual(launch.video_driver(game, dict(env, XDG_SESSION_TYPE='x11')), 'x11')
-
-            (game / 'config/iris.properties').write_text('shaderPack=Derivative-Pro.zip\nenableShaders=true\n')
-            self.assertEqual(launch.video_driver(game, env), 'wayland,x11')
-            self.assertEqual(launch.video_driver(game, dict(env, XDG_SESSION_TYPE='x11')), 'x11')
+            for shader in ('Derivative', 'Derivative-Pro', 'Bato-Relief'):
+                with self.subTest(shader=shader):
+                    (game / 'config/iris.properties').write_text(
+                        f'shaderPack={shader}.zip\nenableShaders=true\n')
+                    self.assertEqual(launch.video_driver(game, env), 'wayland,x11')
+                    self.assertEqual(launch.video_driver(game, dict(env, XDG_SESSION_TYPE='x11')), 'x11')
 
     def test_wayland_shortcuts(self):
         from unittest.mock import Mock

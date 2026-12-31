@@ -10,6 +10,9 @@ import zipfile
 
 class Scenery:
     def __init__(self, pg, root, animate=True):
+        # Limit the lifetime of cached surfaces to this menu session.
+        self.tile = lru_cache(maxsize=40)(self.tile)
+        self.pixel = lru_cache(maxsize=240)(self.pixel)
         self.pg = pg
         self.faces = None
         title = pg.image.load(str(root/'ui/assets/title.png')).convert_alpha()
@@ -135,7 +138,6 @@ class Scenery:
         pg.draw.rect(canvas,'#555555',(face.right-3,face.y+3,3,face.h-3))
         pg.draw.rect(canvas,'#555555',(face.x,face.bottom-4,face.w,4))
 
-    @lru_cache(maxsize=40)
     def tile(self,w,h):
         pg = self.pg
         result = pg.Surface((w,h))
@@ -147,7 +149,6 @@ class Scenery:
                     result.blit(tile,(x,y))
         return result
 
-    @lru_cache(maxsize=240)
     def pixel(self, text, n, color, width):
         pg = self.pg
         text = text.translate(str.maketrans({'’':"'",'…':'...','–':'-','—':'-','→':'>','·':'•'})).replace('•','-')

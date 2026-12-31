@@ -457,7 +457,7 @@ def show(restart, ready):
                     result = up.apply_graphics(arg, resolution)
                 elif task == 'install':
                     first_run.install(progress.put)
-                    result = dict(zip(('minecraft', 'fabricloader'), up.base()))
+                    result = dict(zip(('minecraft', 'fabricloader'), up.base(), strict=True))
                 elif task == 'batch':
                     result = pack.apply(arg, progress.put)
                 results.put((result, None))
@@ -1000,9 +1000,8 @@ def show(restart, ready):
                     horizontal = abs(e.value) > .65
                     if horizontal and not axes.get(('x', e.instance_id)): move = 1
                     axes['x', e.instance_id] = horizontal
-                elif e.type == p.JOYHATMOTION and e.value[0]:
-                    move = 1
-                elif e.type == p.JOYBUTTONDOWN and e.button in (13, 14):
+                elif ((e.type == p.JOYHATMOTION and e.value[0]) or
+                      (e.type == p.JOYBUTTONDOWN and e.button in (13, 14))):
                     move = 1
                 if move:
                     button = 1 - button

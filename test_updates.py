@@ -294,6 +294,60 @@ class Updates(unittest.TestCase):
         self.assertIn('preferredGraphicsBackend:"opengl"', u.safe('game/options.txt').read_text())
         self.assertFalse(u.safe(u.TRIAL_STATE).exists())
 
+    def test_inventory_reads_each_manifest_once(self):
+        with patch.object(u, 'fabric_metadata', wraps=u.fabric_metadata) as read:
+            jars, metadata = u.mod_inventory()
+            self.assertEqual(jars.keys(), metadata.keys())
+            self.assertEqual(read.call_count, len(jars))
+            self.assertGreater(len(jars), 0)
+
+    def test_fabric_build_metadata(self):
+        self.assertTrue(u.matches('26.4.1', '=26.4.1'))
+        self.assertTrue(u.matches('0.170.1+26.4.1', '>=0.169.2+26.4'))
+        self.assertFalse(u.matches('0.169.1+26.4', '>=0.169.2+26.4'))
+        with self.assertRaises(ValueError):
+            u.matches('1', '-')
+
+    def test_local_relief_requires_matching_layer_and_shader(self):
+        self.assertIsNone(u.relief_pack(32))
+        self.assertIsNone(u.relief_pack(128))
+        layer = self.root / 'game/resourcepacks/Bato-Relief-128.zip'
+        u.atomic(layer, b'unknown')
+        self.assertIsNone(u.relief_pack(128))
+        u.atomic(self.root / 'game/shaderpacks/Bato-Relief.zip', archive({}))
+        with self.assertRaisesRegex(ValueError, 'endommagé'):
+            u.relief_pack(128)
+        self.assertEqual(layer.read_bytes(), b'unknown')
+        self.assertIsNone(u.relief_pack(256))
+
+    def test_local_relief_selection(self):
+        for name in ('realism_changes', 'add_givre', 'particle_layer', 'hd_complete', 'pro_available', 'pro_shader'):
+            self.enterContext(patch.object(u, name))
+        u.realism_changes.side_effect = lambda enabled: {}
+        u.hd_complete.return_value = True
+        u.pro_available.return_value = True
+        u.pro_shader.return_value = 'Derivative-Pro.zip'
+        shader = 'game/shaderpacks/Bato-Relief.zip'
+        u.atomic(self.root / shader, archive({}))
+        u.atomic(self.root / 'game/shaderpacks/Derivative-Pro.zip.txt', b'CUSTOM=keep\n')
+        for size in (128, 256):
+            layer = f'Bato-Relief-{size}.zip'
+            data = archive({'pack.mcmeta': {'size': size}})
+            u.atomic(self.root / 'game/resourcepacks' / layer, data)
+            with patch.dict(u.RELIEF_PACKS, {size: u.sha(data)}):
+                changes = u.graphics_changes(5, size)
+            self.assertIn(('file/' + layer).encode(), changes['game/options.txt'])
+            self.assertIn(b'shaderPack=Bato-Relief.zip', changes['game/config/iris.properties'])
+            config = changes[shader + '.txt'].splitlines()
+            for value in (b'CUSTOM=keep', b'PARALLAX=true', b'PARALLAX_DEPTH=0.2',
+                          b'PARALLAX_SHADOW=true', b'DOF_ENABLED=false'):
+                self.assertIn(value, config)
+        u.pro_shader.assert_not_called()
+        u.pro_available.return_value = False
+        changes = u.graphics_changes(5, 128)
+        self.assertNotIn(b'Bato-Relief', changes['game/options.txt'])
+        self.assertIn(b'shaderPack=Derivative.zip', changes['game/config/iris.properties'])
+
     def test_graphics_profiles(self):
         self.enterContext(patch.object(u, "base", return_value=("26.4.1", "0.20.1")))
         opts = self.root / 'game/options.txt'

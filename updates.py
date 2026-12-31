@@ -84,7 +84,7 @@ def fabric_migration():
     client = 'net.fabricmc.loader.impl.launch.knot.KnotClient'
     require(meta.get('mainClass', client) == client, error)
     require(isinstance(libraries, list) and len(libraries) == len(lock), error)
-    for lib, name in zip(libraries, lock):
+    for lib, name in zip(libraries, lock, strict=True):
         require(isinstance(lib, dict) and lib.get('name') == name, error)
         require(lib.keys() <= {'name','url','size','sha1','sha256','sha512','md5'}, error)
         require(lib.get('url', 'https://maven.fabricmc.net/') == 'https://maven.fabricmc.net/'
@@ -124,13 +124,19 @@ def modmeta(data):
         return fabric_metadata(z)
 
 
+def mod_inventory():
+    """Read each top-level Fabric manifest once per snapshot."""
+    jars, metadata = {}, {}
+    for path in (ROOT / 'game/mods').glob('*.jar'):
+        meta = modmeta(path)
+        key = meta['id']
+        require(key not in jars, 'Mod en double : ' + key)
+        jars[key], metadata[key] = path, meta
+    return jars, metadata
+
+
 def paths():
-    found = {}
-    for p in (ROOT / 'game/mods').glob('*.jar'):
-        k = modmeta(p)['id']
-        require(k not in found, 'Mod en double : ' + k)
-        found[k] = p
-    return found
+    return mod_inventory()[0]
 
 
 TEXTURE_PREFIX = 'Default HD 512x Demo '
@@ -158,7 +164,7 @@ def check_test_runtime():
     if not (ROOT / 'run-dev').is_file() or not (ROOT / 'packages').is_dir():
         return
     mc, loader = base()
-    mods = paths()
+    mods, metadata = mod_inventory()
     changes = {}
     for key, spec in read(ROOT / 'install-lock.json')['files'].items():
         if 'package' not in spec:
@@ -168,7 +174,7 @@ def check_test_runtime():
         target = safe(rel)
         if sha(target.read_bytes()) == spec['digest']:
             continue
-        current = modmeta(target)
+        current = metadata[key]
         rule = current.get('depends', {}).get('minecraft', '*')
         if matches(mc, rule):
             continue
@@ -195,7 +201,7 @@ def installed(mods=None):
     mc, loader = base()
     result = {'minecraft': mc, 'fabricloader': loader}
     if mods is None:
-        mods = {k: modmeta(p) for k, p in paths().items()}
+        _, mods = mod_inventory()
     for key, meta in mods.items():
         result[key] = meta['version']
     result['texture'] = texture_version()
@@ -269,7 +275,11 @@ def matches(v, rule):
     if isinstance(rule, list): return any(matches(v, r) for r in rule)
     if rule == '*': return True
     for part in rule.split():
-        part = part.rstrip('-')
+        # Fabric ignores build metadata for ordering and accepts a single '='.
+        part = part.split('+', 1)[0].rstrip('-')
+        require(part, 'Règle Fabric vide')
+        if part.startswith('=') and not part.startswith('=='):
+            part = '=' + part
         if part.startswith('~'): part = '~=' + part[1:] + ('.0' if part.count('.') == 1 else '')
         if part.startswith('^'):
             nums = list(Version(part[1:]).release)
@@ -280,8 +290,10 @@ def matches(v, rule):
     return True
 
 
-def nested_versions(archive, ids):
-    for entry in fabric_metadata(archive).get('jars', []):
+def nested_versions(archive, ids, metadata=None):
+    if metadata is None:
+        metadata = fabric_metadata(archive)
+    for entry in metadata.get('jars', []):
         with zipfile.ZipFile(io.BytesIO(archive.read(entry['file']))) as nested:
             if 'fabric.mod.json' in nested.namelist():
                 meta = fabric_metadata(nested)
@@ -290,16 +302,16 @@ def nested_versions(archive, ids):
 
 def compatibility(*, restoring=False):
     # Check installed Fabric dependencies, including nested JARs.
-    jars = paths()
-    mods = {key: modmeta(path) for key, path in jars.items()}
+    jars, mods = mod_inventory()
     ids = installed(mods)
     issues = []
     for key, path in jars.items():
         m = mods[key]
         for alias in m.get('provides', []):
             ids[alias] = ids[key]
-        with zipfile.ZipFile(path) as z:
-            nested_versions(z, ids)
+        if m.get('jars'):
+            with zipfile.ZipFile(path) as z:
+                nested_versions(z, ids, m)
     loader = version_id(ids['fabricloader'])
     folder = ROOT / 'shared/loaders' / loader / 'libraries/net/fabricmc/fabric-loader' / loader
     loader_jar = folder / f'fabric-loader-{loader}.jar'
@@ -367,7 +379,7 @@ def safe(rel):
         or str(p) in {'visuals/'+Path(name).name for name in REALISM if name.endswith('.jar')}
         or (str(p).startswith('shared/loaders/') and str(p) in {f'shared/loaders/{PACK["fabricloader"]}/libraries/{name}' for name in
                       loader_files({'libraries':[{'name': k} for k in read(ROOT/'install-lock.json')['fabric']]})})
-        or str(p) in REALISM or str(p) in (TRIAL_STATE, GIVRE, ALPINE, PHYSICS_CONFIG, PARTICLES, 'game/shaderpacks/Derivative.zip.txt', 'game/shaderpacks/Derivative-Pro.zip.txt', 'base.json', 'game/config/iris.properties', 'game/options.txt')
+        or str(p) in REALISM or str(p) in (TRIAL_STATE, GIVRE, ALPINE, PHYSICS_CONFIG, PARTICLES, 'game/shaderpacks/Derivative.zip.txt', 'game/shaderpacks/Derivative-Pro.zip.txt', 'game/shaderpacks/Bato-Relief.zip.txt', 'base.json', 'game/config/iris.properties', 'game/options.txt')
         or (p.parent == Path('game/resourcepacks') and re.fullmatch(r'Default HD 512x Demo [0-9.]+\.zip', p.name))
         or (p.parent == Path('game/mods') and p.suffix == '.jar')
         or (p.parent == Path('game/shaderpacks') and p.suffix == '.zip'), 'Fichier non géré')
@@ -992,6 +1004,24 @@ def particle_layer(changes, layers):
     changes[PARTICLES] = stream.getvalue()
 
 
+# Local TEST overlay. Never bundle private Patrix or Physics resources.
+RELIEF_PACKS = {
+    128: '9d6418df8111439a54f60fa208af90954d2064e1af2366f0dcd573f4e4901e6f',
+    256: '9b7eb2b9b08a2881fd6347cfeb9dccdfccd1dc0e0ea832608e97b6d4841813b0'}
+
+
+def relief_pack(resolution):
+    if resolution not in RELIEF_PACKS:
+        return None
+    name = f'Bato-Relief-{resolution}.zip'
+    path = under(ROOT, 'game/resourcepacks/' + name)
+    shader = safe('game/shaderpacks/Bato-Relief.zip')
+    if not path.is_file() or not shader.is_file():
+        return None
+    require(sha(path.read_bytes()) == RELIEF_PACKS[resolution], 'Pack relief endommagé')
+    return 'file/' + name
+
+
 def graphics_changes(index, resolution=32):
     _, view, sim, hd, light, _ = PRESETS[index]
     packs = ['vanilla']
@@ -1003,6 +1033,10 @@ def graphics_changes(index, resolution=32):
             layers = (*PATRIX_HD[resolution], PATRIX[-1])
         packs.extend('file/' + Path(path).name for path in layers)
         add_givre(packs, changes, resolution)
+        pro = pro_available()
+        relief = relief_pack(resolution) if pro else None
+        if relief:
+            packs.append(relief)
         particle_layer(changes, layers)
         packs.extend(['file/' + Path(PARTICLES).name, 'continuity:glass_pane_culling_fix'])
     if hd:
@@ -1018,14 +1052,23 @@ def graphics_changes(index, resolution=32):
                     particles='0', renderClouds='"true"')
     iris = dict(enableShaders='true' if light else 'false')
     if index == 5:
-        pro = pro_available()
-        iris['shaderPack'] = pro_shader(changes) if pro else 'Derivative.zip'
+        if relief:
+            iris['shaderPack'] = 'Bato-Relief.zip'
+        else:
+            iris['shaderPack'] = pro_shader(changes) if pro else 'Derivative.zip'
         config = 'game/shaderpacks/' + iris['shaderPack'] + '.txt'
-        source = safe(config) if safe(config).exists() else safe('game/shaderpacks/Derivative.zip.txt')
-        changes[config] = edited(source, '=', dict(
-            NORMAL_MAP='true', SPECULAR_MAP='true', REFLECTION_FILTER='false', PARALLAX='false',
-            VOLUMETRIC_FOG_DENSITY='1.0',
-            BLOOM_AMOUNT='0.3', AUTO_EXPOSURE_BIAS='-0.5', SPECULAR_HIGHLIGHT_BRIGHTNESS='0.25'))
+        source = safe(config)
+        if relief and not source.is_file():
+            source = safe('game/shaderpacks/Derivative-Pro.zip.txt')
+        if not source.is_file():
+            source = safe('game/shaderpacks/Derivative.zip.txt')
+        params = dict(NORMAL_MAP='true', SPECULAR_MAP='true', REFLECTION_FILTER='false',
+                      PARALLAX='false', VOLUMETRIC_FOG_DENSITY='1.0', BLOOM_AMOUNT='0.3',
+                      AUTO_EXPOSURE_BIAS='-0.5', SPECULAR_HIGHLIGHT_BRIGHTNESS='0.25')
+        if relief:
+            params.update(PARALLAX='true', PARALLAX_SHADOW='true', PARALLAX_DEPTH='0.2',
+                          PARALLAX_SAMPLES='150', DOF_ENABLED='false')
+        changes[config] = edited(source, '=', params)
     elif light:
         pack = 'ComplementaryUnbound_r' + PACK['shader'] + '.zip'
         require(safe('game/shaderpacks/' + pack).is_file(), 'Installez Complementary Unbound.')
