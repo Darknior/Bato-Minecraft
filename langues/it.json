@@ -154,7 +154,6 @@
     " requiert ": " richiede ",
     " exclut ": " esclude ",
     " validé sur Minecraft 26.3 et 26.4.1": " testato su Minecraft 26.3 e 26.4.1",
-    "Patrix 26.3 · compatibilité expérimentale": "Patrix 26.3 · compatibilità sperimentale",
     "Profil Fabric prévu pour Minecraft ": "Profilo Fabric per Minecraft ",
     " requis": " richiesto",
     "ressources et bibliothèques": "risorse e librerie",
@@ -263,6 +262,7 @@
     "Vérification du pack…": "Verifica pacchetto…",
     "Espace disque insuffisant": "Spazio insufficiente",
     "Restauration…": "Ripristino…",
-    "Pack Bato": "Pacchetto Bato"
+    "Pack Bato": "Pacchetto Bato",
+    "Mise à jour des textures": "Aggiornamento delle texture"
   }
 }

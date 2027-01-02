@@ -154,7 +154,6 @@
     " requiert ": " が必要とする項目 ",
     " exclut ": " と競合する項目 ",
     " validé sur Minecraft 26.3 et 26.4.1": " Minecraft 26.3 と 26.4.1 でテスト済み",
-    "Patrix 26.3 · compatibilité expérimentale": "Patrix 26.3 · 試験的な互換性",
     "Profil Fabric prévu pour Minecraft ": "Fabric の対象 Minecraft バージョン ",
     " requis": " が必要です",
     "ressources et bibliothèques": "リソースとライブラリ",
@@ -263,6 +262,7 @@
     "Vérification du pack…": "パックを確認中…",
     "Espace disque insuffisant": "空き容量不足",
     "Restauration…": "復元中…",
-    "Pack Bato": "Bato パック"
+    "Pack Bato": "Bato パック",
+    "Mise à jour des textures": "テクスチャを更新中"
   }
 }

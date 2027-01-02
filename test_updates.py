@@ -181,7 +181,7 @@ class Updates(unittest.TestCase):
     def test_on_demand(self):
         self.assertEqual(set(u.PATRIX_HD), {128, 256})
         self.assertEqual([sum(n for n, _ in files.values()) for files in u.PATRIX_HD.values()],
-                         [818763969, 2851536673])
+                         [825085372, 2874008734])
         raw = b'x'*(u.MiB+1)
         files = {path:(len(raw),u.sha(raw)) for path in u.PATRIX_HD[128]}
         self.enterContext(patch.object(u, 'PATRIX_HD', {128:files}))
@@ -255,7 +255,7 @@ class Updates(unittest.TestCase):
         u.atomic(self.root/'visuals'/u.PRO_FILE, b'pro')
         u.atomic(self.root/u.PHYSICS_CONFIG, b'{"bannerPhysics":false,"smokeMode":"OFF"}')
         def options(index, size):
-            return {'game/options.txt': f'preferredGraphicsBackend:"default"\nresourcePacks:["file/Patrix_26.3_{size}x_basic.zip"]\n'.encode()}
+            return {'game/options.txt': f'preferredGraphicsBackend:"default"\nresourcePacks:["file/Patrix_26.4_{size}x_basic.zip"]\n'.encode()}
         u.graphics_changes.side_effect = options
 
         for key, n in zip(u.TIERS, (32,128,256)):

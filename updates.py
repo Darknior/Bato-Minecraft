@@ -379,6 +379,7 @@ def safe(rel):
         or str(p) in {'visuals/'+Path(name).name for name in REALISM if name.endswith('.jar')}
         or (str(p).startswith('shared/loaders/') and str(p) in {f'shared/loaders/{PACK["fabricloader"]}/libraries/{name}' for name in
                       loader_files({'libraries':[{'name': k} for k in read(ROOT/'install-lock.json')['fabric']]})})
+        or str(p) in {name.replace('Patrix_26.4_', 'Patrix_26.3_') for name in PATRIX}
         or str(p) in REALISM or str(p) in (TRIAL_STATE, GIVRE, ALPINE, PHYSICS_CONFIG, PARTICLES, 'game/shaderpacks/Derivative.zip.txt', 'game/shaderpacks/Derivative-Pro.zip.txt', 'game/shaderpacks/Bato-Relief.zip.txt', 'base.json', 'game/config/iris.properties', 'game/options.txt')
         or (p.parent == Path('game/resourcepacks') and re.fullmatch(r'Default HD 512x Demo [0-9.]+\.zip', p.name))
         or (p.parent == Path('game/mods') and p.suffix == '.jar')
@@ -463,29 +464,9 @@ PHYSICS_CONFIG = 'game/config/physicsmod/physics_client_config.json'
 PRO_FILE = 'physics-mod-pro-v190b-fabric-mc-26.4.jar'
 PRO_SIZE = 96098246
 PRO_SHA256 = '16e8bc785408f3c189268569517bbdc1d0e37c8e02b53d774b58a5247dec8736'
-PATRIX = (
-    'game/resourcepacks/Patrix_26.3_32x_basic.zip',
-    'game/resourcepacks/Patrix_26.3_32x_addon.zip',
-    'game/resourcepacks/Patrix_26.3_32x_bonus.zip',
-    'game/resourcepacks/Patrix_26.3_models.zip',
-)
-
-PATRIX_HD = {
-    128: {
-        'game/resourcepacks/Patrix_26.3_128x_basic.zip': (502345938, 'adfa7bf8ee5db62420bd4b69b89cf885cc77eeac5f58c91d7deaadcf50385050'),
-        'game/resourcepacks/Patrix_26.3_128x_addon.zip': (106660794, 'bae9adf578096cdcfde33c29021c80f2a9563f6205d48bc7f4619d8b652a6483'),
-        'game/resourcepacks/Patrix_26.3_128x_bonus.zip': (30556637, '24c1aefce0be12014cb71546ab192ac9b29418091e011054ff32820e7335c501'),
-        'game/resourcepacks/Patrix_26.3_128x_items.zip': (29072391, '7761e00623f524ddb90e6459e9684c165f00483aee5cfddf3a73195fa7068e38'),
-        'game/resourcepacks/Patrix_26.3_128x_mobs.zip': (150128209, '95e11d39c41c469ee5b7d31fdbe6e97b4329b1609e5d3f8b87e01d068602c6aa'),
-    },
-    256: {
-        'game/resourcepacks/Patrix_26.3_256x_basic.zip': (1751247287, '99dbaaf070e1c0f07664a2775d7f13a1675a9d2de5b5aa32036b257d1ce3061d'),
-        'game/resourcepacks/Patrix_26.3_256x_addon.zip': (375993438, '7cadd5a6c2d446e2906160ee7f539194733ceb63226282ca4073d927006109c3'),
-        'game/resourcepacks/Patrix_26.3_256x_bonus.zip': (111411832, '33d2ce0ebbdadfd1fa815582511b9c5ebd0102f9fc4ffba90fe56348e33cb081'),
-        'game/resourcepacks/Patrix_26.3_256x_items.zip': (96018863, '31761cb769a45054989bf0bcd2bd83da7c9e1a0a15a9f3949d7f70202759604f'),
-        'game/resourcepacks/Patrix_26.3_256x_mobs.zip': (516865253, '2c09a3c738daaacb5e2da52d2959865b5d29b3db9f4feb4197766077ab1c85c3'),
-    },
-}
+PATRIX = tuple(rel for rel in PACK['visuals'] if Path(rel).name.startswith('Patrix_'))
+PATRIX_HD = {int(size): {rel: tuple(spec) for rel, spec in files.items()}
+             for size, files in PACK['patrix_hd'].items()}
 
 
 def hd_memory():
@@ -562,7 +543,13 @@ def missing_hd(choice):
 
 
 def install_hd(choice, progress):
-    files = missing_hd(choice)
+    download_textures(missing_hd(choice), progress)
+    resolution = HD_TARGET.get(choice, choice)
+    if resolution in PATRIX_HD and hd_memory():
+        require(hd_complete(resolution), 'Pack HD incomplet')
+
+
+def download_textures(files, progress):
     total = sum(size for size, _ in files.values())
     require(shutil.disk_usage(ROOT).free >= total + 128*MiB, 'Espace disque insuffisant')
     done = 0
@@ -573,6 +560,8 @@ def install_hd(choice, progress):
         local = under(ROOT, 'visuals/' + dest.name)
         if local != dest and local.is_file():
             stream = local.open('rb')
+        elif rel in PATRIX and not private_folder():
+            stream = urllib.request.urlopen(REALISM[rel][0], timeout=45)
         else:
             stream = private_open(private_folder(), dest.name)
         with stream, tempfile.TemporaryDirectory(dir=dest.parent) as tmp:
@@ -592,9 +581,6 @@ def install_hd(choice, progress):
             require(not dest.exists(), 'Déjà installé · ' + dest.name)
             os.replace(part, dest)
             done += written
-    resolution = HD_TARGET.get(choice, choice)
-    if resolution in PATRIX_HD and hd_memory():
-        require(hd_complete(resolution), 'Pack HD incomplet')
 
 
 def install_visual_base(root, report):
@@ -663,23 +649,54 @@ GIVRE_SHA = GIVRE_HASHES['32']
 GIVRE_URL = PACK['givre_url']
 
 
-def add_givre(packs, changes, resolution=32):
-    size = str(resolution)
+def reduce_givre(data, size):
+    """Reuse the pinned original without re-encoding a single player texture."""
+    require(sha(data) == PACK['legacy_givre'][size], 'Givre & Village modifié')
+    out = io.BytesIO()
+    with zipfile.ZipFile(io.BytesIO(data)) as old, zipfile.ZipFile(out, 'w') as new:
+        for name in sorted(old.namelist()):
+            if (name == 'pack.mcmeta' or '/entity/' in name or '/particle/' in name
+                    or '/mob_effect/' in name or '/item/frostbite_spawn_egg' in name):
+                new.writestr(zipfile.ZipInfo(name), old.read(name))
+    return out.getvalue()
+
+
+def givre_data(size):
     digest = GIVRE_HASHES[size]
-    target = safe(GIVRE)
     source = under(ROOT, f'textures/Bato-Givre-Village-{size}x.zip')
-    if source.is_file():
-        data = source.read_bytes()
-    elif target.is_file() and sha(target.read_bytes()) == digest:
-        data = target.read_bytes()
-    elif size == '32':
-        return
+    cache = under(ROOT, f'textures/Bato-Givre-Village-26.4-{size}x.zip')
+    for path in (cache, source, safe(GIVRE)):
+        if not path.is_file():
+            continue
+        data = path.read_bytes()
+        current = sha(data)
+        if current == digest:
+            return data
+        if current == PACK['legacy_givre'][size]:
+            data = reduce_givre(data, size)
+            break
+        require(path == safe(GIVRE), 'Givre & Village modifié')
     else:
-        data = fetch(GIVRE_URL + source.name, 80 * MiB, 120)
+        if size == '32':
+            return None
+        if private_folder():
+            with private_open(private_folder(), cache.name) as response:
+                data = read_download(response, PACK['givre_bytes'][size])
+        else:
+            # Manual HD installations can still use the published original.
+            data = reduce_givre(fetch(GIVRE_URL + source.name, 80 * MiB, 120), size)
     require(sha(data) == digest, 'Givre & Village modifié')
+    atomic(cache, data)
+    return data
+
+
+def add_givre(packs, changes, resolution=32):
+    data = givre_data(str(resolution))
+    if data is None:
+        return
+    target = safe(GIVRE)
     if not target.is_file() or target.read_bytes() != data:
         changes[GIVRE] = data
-    # Resource packs are listed from lowest to highest priority.
     packs.append('file/' + target.name)
 
 
@@ -696,9 +713,77 @@ def active_patrix(root):
                 if 'file/Bato-Alpine.zip' in line:
                     return 'alpine'
                 for size in (32, *PATRIX_HD):
-                    if f'Patrix_26.3_{size}x_basic.zip' in line:
+                    if any(f'Patrix_{version}_{size}x_basic.zip' in line for version in ('26.4', '26.3')):
                         return size
     return None
+
+
+def texture_update_pending(root):
+    """A completed switch leaves no old active names. No network probe on restart."""
+    options = root / 'game/options.txt'
+    if options.is_file() and active_patrix(root) in (32, 128, 256):
+        return any(line.startswith('resourcePacks:') and
+                   re.search(r'file/Patrix_26[.]3_(32|128|256)x_basic[.]zip"', line)
+                   for line in options.read_text().splitlines())
+    # The public base pack was preinstalled even when Ultra was not active.
+    return ((root / 'game/resourcepacks/Patrix_26.3_32x_basic.zip').is_file()
+            and any(not (root / rel).is_file() for rel in PATRIX))
+
+
+def migrate_textures(progress):
+    """Stage versioned ZIPs first. Only the small active files need journal rollback."""
+    if not texture_update_pending(ROOT):
+        return
+    size = active_patrix(ROOT)
+    active = size in (32, 128, 256)
+    files = {rel: REALISM[rel][1:] for rel in PATRIX}
+    files.update(PATRIX_HD.get(size, {}))
+    pending = {}
+    progress((0, sum(n for n, _ in files.values()), 'Patrix 26.4'))
+    for rel, (length, digest) in files.items():
+        path = under(ROOT, rel)
+        if not path.exists():
+            pending[rel] = length, digest
+            continue
+        require(path.is_file() and path.stat().st_size == length, 'Vérifier ' + path.name)
+        with path.open('rb') as stream:
+            require(hashlib.file_digest(stream, 'sha256').hexdigest() == digest,
+                    'Vérifier ' + path.name)
+    if pending:
+        download_textures(pending, progress)
+    else:
+        progress((1, 1, 'Patrix 26.4'))
+    if not active:
+        return
+    options = safe('game/options.txt')
+    values = {}
+    names = {Path(rel).name for rel in files}
+    for line in options.read_text().splitlines():
+        key, _, raw = line.partition(':')
+        if key not in ('resourcePacks', 'incompatibleResourcePacks'):
+            continue
+        entries = json.loads(raw)
+        require(isinstance(entries, list), 'Profil Ultra inconnu')
+        values[key] = [entry.replace('Patrix_26.3_', 'Patrix_26.4_', 1)
+                       if isinstance(entry, str) and entry.startswith('file/Patrix_26.3_')
+                       and entry[5:].replace('26.3_', '26.4_', 1) in names else entry
+                       for entry in entries]
+    packs = values['resourcePacks']
+    require(f'file/Patrix_26.4_{size}x_basic.zip' in packs, 'Profil Ultra inconnu')
+    changes = {}
+    if 'file/Bato-Givre-Village.zip' in packs:
+        target = safe(GIVRE)
+        if target.is_file():
+            require(sha(target.read_bytes()) in (GIVRE_HASHES[str(size)], PACK['legacy_givre'][str(size)]),
+                    'Givre & Village modifié')
+        add_givre([], changes, size)
+        require(GIVRE in changes or target.is_file(), 'Givre & Village absent')
+    if 'file/' + Path(PARTICLES).name in packs:
+        layers = (*PATRIX_HD[size], PATRIX[-1]) if size in PATRIX_HD else PATRIX
+        particle_layer(changes, layers)
+    changes['game/options.txt'] = edited(options, ':', {
+        key: json.dumps(entries, separators=(',', ':')) for key, entries in values.items()})
+    apply_changes(changes)
 
 
 # Keep the on-disk filenames from earlier Ultra profiles for migration and recovery.
@@ -784,7 +869,7 @@ def trial_changes(index, choice):
     def setting(name):
         return next((s.split(':',1)[1] for s in raw if s.startswith(name+':')), None)
     if key:
-        require(f'file/Patrix_26.3_{size}x_basic.zip' in setting('resourcePacks'), f'Patrix {size}× invalide')
+        require(f'file/Patrix_26.4_{size}x_basic.zip' in setting('resourcePacks'), f'Patrix {size}× invalide')
     current = read(safe(PHYSICS_CONFIG)) if safe(PHYSICS_CONFIG).exists() else {}
     config = json.loads(changes[PHYSICS_CONFIG]) if PHYSICS_CONFIG in changes else current.copy()
     fields = ('smokeMode', 'bannerPhysics', 'bannerPhysicsRange')

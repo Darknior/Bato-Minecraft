@@ -154,7 +154,6 @@
     " requiert ": " 需要 ",
     " exclut ": " 排斥 ",
     " validé sur Minecraft 26.3 et 26.4.1": " 已在 Minecraft 26.3 和 26.4.1 上测试",
-    "Patrix 26.3 · compatibilité expérimentale": "Patrix 26.3 · 实验性兼容",
     "Profil Fabric prévu pour Minecraft ": "Fabric 配置适用于 Minecraft ",
     " requis": " 必需",
     "ressources et bibliothèques": "资源和库",
@@ -263,6 +262,7 @@
     "Vérification du pack…": "正在检查整合包…",
     "Espace disque insuffisant": "磁盘空间不足",
     "Restauration…": "正在恢复…",
-    "Pack Bato": "Bato 整合包"
+    "Pack Bato": "Bato 整合包",
+    "Mise à jour des textures": "正在更新纹理"
   }
 }

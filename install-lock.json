@@ -51,25 +51,25 @@
     "java": "25.0.5.1",
     "prism": "12.0.0",
     "visuals": {
-      "game/resourcepacks/Patrix_26.3_32x_basic.zip": [
-        "https://cdn.modrinth.com/data/olO1TaXd/versions/V9k0Ak3w/Patrix_26.3_32x_basic.zip",
-        76017425,
-        "da9e9e17ec3a2808dd1440d45d37f85a65191a3d921a47bcb15050fd501df9bc"
+      "game/resourcepacks/Patrix_26.4_32x_basic.zip": [
+        "https://cdn.modrinth.com/data/olO1TaXd/versions/BkgJcEEf/Patrix_26.4_32x_basic.zip",
+        76673613,
+        "78f835edb57e76507aa9af68f09547036bd95e72fc588cfbe77a76003da2d19c"
       ],
-      "game/resourcepacks/Patrix_26.3_32x_addon.zip": [
-        "https://cdn.modrinth.com/data/olO1TaXd/versions/V9k0Ak3w/Patrix_26.3_32x_addon.zip",
-        17507922,
-        "e30f911706d2007c3edf6dd9a0f98d7ff76478e325be375a674f05720991ceab"
+      "game/resourcepacks/Patrix_26.4_32x_addon.zip": [
+        "https://cdn.modrinth.com/data/olO1TaXd/versions/BkgJcEEf/Patrix_26.4_32x_addon.zip",
+        17623462,
+        "21be212fdd8cce091af3a1a3f8b163bf77ea99eb20643f5bf586e76bdee78e8c"
       ],
-      "game/resourcepacks/Patrix_26.3_32x_bonus.zip": [
-        "https://cdn.modrinth.com/data/olO1TaXd/versions/V9k0Ak3w/Patrix_26.3_32x_bonus.zip",
+      "game/resourcepacks/Patrix_26.4_32x_bonus.zip": [
+        "https://cdn.modrinth.com/data/olO1TaXd/versions/BkgJcEEf/Patrix_26.4_32x_bonus.zip",
         3675259,
-        "887bafb564fb5c932925305f1bf5fc2c3ae61d5454436d6f4d7b0ab899daf89c"
+        "0aa4a787f8a9fe2035da94aeebf82df547cdd34cda1a50f4341a89aa447e045a"
       ],
-      "game/resourcepacks/Patrix_26.3_models.zip": [
-        "https://cdn.modrinth.com/data/olO1TaXd/versions/V9k0Ak3w/Patrix_26.3_models.zip",
-        66914,
-        "27113e4f01658bb1d1cccb87329ffed87f7c26220aa95abf86fcdf20ca14f40d"
+      "game/resourcepacks/Patrix_26.4_models.zip": [
+        "https://cdn.modrinth.com/data/olO1TaXd/versions/BkgJcEEf/Patrix_26.4_models.zip",
+        66912,
+        "9de929f73b36bc77b9946e4caebd083def9aa7ab173bb07376957bcd96ac20e9"
       ],
       "game/shaderpacks/Derivative.zip": [
         "https://edge.forgecdn.net/files/10283/166/4lDerivative_26.5.zip",
@@ -107,15 +107,73 @@
       "ce40ab8cf4142025e9fcfcb37e3e1f1d6610173c9ad8a2fa12e9ca71467c09b4"
     ],
     "givre": {
-      "32": "e5fb8ff0092bf6dcd7fc578ef29733119dc48a90613ba6b3ea81bd6728f21a11",
-      "64": "3cc6bdcc7b7e88624588f83d6b87feb0e1a3759c2397151c9dc8ff18b07a7698",
-      "128": "1bc1b5dd4126a5598818d11d9fee8ff196b89a332b21b75581c4e36568e24dc1",
-      "256": "7b2bdfcbf612d9c66bfe7376226203772bd94c4b6d9742457fba6971c3fc4f58"
+      "32": "5cede89d246dae86233ec7a0f50257d23ec395a876c1cd3b7041c792177c4e60",
+      "64": "499288c124435eeee204687fe026d7f68a16b4fca6671c3b39444a31c218b36d",
+      "128": "e53f75c1b02684c5d73db758089056b5a771345bba79a5df39c80382ab070ec2",
+      "256": "fa0d3a4c3f41c0a0d2a090787ef6df4974bf32042e368c6c008115daba572509"
     },
     "givre_url": "https://raw.githubusercontent.com/Darknior/Bato-Minecraft/f4c04f372d6129d772ff344af99ed05bd6c73be4/textures/",
     "prism_app": {
       "url": "https://github.com/PrismLauncher/PrismLauncher/releases/download/12.0.0/PrismLauncher-Linux-x86_64.AppImage",
       "digest": "272c0a3278a8035dd3fcee9dc124783cc27d4c8b9f820684704034b0786b6863"
+    },
+    "patrix_hd": {
+      "128": {
+        "game/resourcepacks/Patrix_26.4_128x_basic.zip": [
+          508199092,
+          "c2abe8177ffd21983fae2d4d26c8790c67f501c323eca5e074f4b752370df3b7"
+        ],
+        "game/resourcepacks/Patrix_26.4_128x_addon.zip": [
+          107022641,
+          "89b9b48a152fe4d3d9a59b47634d62123bdca995af15ce692b1e03f785b2e004"
+        ],
+        "game/resourcepacks/Patrix_26.4_128x_bonus.zip": [
+          30556637,
+          "44a7f53207f68f2c40e91da5b9f6c666d607f23fe8607575fdbd5e98c20d44c1"
+        ],
+        "game/resourcepacks/Patrix_26.4_128x_items.zip": [
+          29178792,
+          "52fda029fe4bd266d22f0b6ca405ca4799e8ca48ad702feb6a4b596dde98c9be"
+        ],
+        "game/resourcepacks/Patrix_26.4_128x_mobs.zip": [
+          150128210,
+          "9a46177e40dbacb3f0bf62b04238de8306ba8ca4bb319d5ac6c2d4f684db4078"
+        ]
+      },
+      "256": {
+        "game/resourcepacks/Patrix_26.4_256x_basic.zip": [
+          1772128847,
+          "1d8596aa989ed644fce3091a660bb5d2ccc4d2e0151eee8d2221f3a61c5e9598"
+        ],
+        "game/resourcepacks/Patrix_26.4_256x_addon.zip": [
+          377271138,
+          "c50351a05fc4364d2a07299615abafc80ed2f1997b180c823b6b471678f15cc5"
+        ],
+        "game/resourcepacks/Patrix_26.4_256x_bonus.zip": [
+          111411832,
+          "13e7be49b6f69818c05c5a6a55557d91aa4784d9a03ec6b094b1f1a0f047c1f0"
+        ],
+        "game/resourcepacks/Patrix_26.4_256x_items.zip": [
+          96331663,
+          "559a9c8ae738dac2cd10b5905a2cd3143a27aa0de92d1381d0ca5479641f303a"
+        ],
+        "game/resourcepacks/Patrix_26.4_256x_mobs.zip": [
+          516865254,
+          "424db29519a75409ff8e68150d96315644f02172b14190e10e08684ade9a2598"
+        ]
+      }
+    },
+    "legacy_givre": {
+      "32": "e5fb8ff0092bf6dcd7fc578ef29733119dc48a90613ba6b3ea81bd6728f21a11",
+      "64": "3cc6bdcc7b7e88624588f83d6b87feb0e1a3759c2397151c9dc8ff18b07a7698",
+      "128": "1bc1b5dd4126a5598818d11d9fee8ff196b89a332b21b75581c4e36568e24dc1",
+      "256": "7b2bdfcbf612d9c66bfe7376226203772bd94c4b6d9742457fba6971c3fc4f58"
+    },
+    "givre_bytes": {
+      "32": 1098546,
+      "64": 4006777,
+      "128": 15605627,
+      "256": 64018684
     }
   }
 }

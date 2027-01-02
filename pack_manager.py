@@ -102,8 +102,7 @@ def files():
     if 'file/Bato-Givre-Village.zip' in enabled:
         size = str(u.active_patrix(u.ROOT) or 32)
         if size in u.GIVRE_HASHES:
-            specs[u.GIVRE] = dict(url=u.GIVRE_URL+'Bato-Givre-Village-'+size+'x.zip',
-                                  digest=u.GIVRE_HASHES[size])
+            specs[u.GIVRE] = dict(givre=size, digest=u.GIVRE_HASHES[size])
     if 'file/Bato-Alpine.zip' in enabled:
         bundled = u.under(u.ROOT,u.ALPINE_SOURCE)
         specs[u.ALPINE] = dict(local=bundled,digest=u.sha(bundled.read_bytes()),url=None)
@@ -256,6 +255,11 @@ def apply(action, progress):
         if not matches(u.safe(rel),digest):
             progress(Path(rel).name)
             if digest not in downloads:
+                if rel == u.GIVRE:
+                    data = u.givre_data(spec['givre'])
+                    u.require(data and u.sha(data) == digest, 'Givre & Village modifié')
+                    changes[rel] = data
+                    continue
                 local = None
                 if (u.ROOT/'run-dev').is_file() and spec.get('url'):
                     local = u.under(u.ROOT/'packages',Path(spec['url']).name)

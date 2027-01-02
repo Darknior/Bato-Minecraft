@@ -440,7 +440,9 @@ def show(restart, ready):
 
         def worker():
             try:
-                if task == 'check':
+                if task == 'textures':
+                    result = up.migrate_textures(hd_progress.put)
+                elif task == 'check':
                     result = pack.check()
                 elif task == 'private':
                     if arg:
@@ -478,7 +480,12 @@ def show(restart, ready):
         nonlocal offers, scene, feedback, private_code, transfer
         data, error = results.get()
         task, busy = busy, ''
-        if task == 'private':
+        if task == 'textures':
+            if error:
+                notice = 'Erreur · ' + error[:80]
+            elif not auto_disabled:
+                start('check')
+        elif task == 'private':
             if error:
                 private_code, feedback = '', error
             else:
@@ -499,7 +506,10 @@ def show(restart, ready):
             media.play(p,root)
             current, notice, row = data, 'Installation terminée', 0
             pack_version = pack.state()['version']
-            if not auto_file.exists(): start('check')
+            if up.texture_update_pending(root):
+                start('textures')
+            elif not auto_disabled:
+                start('check')
         elif task in ('check','batch'):
             summary = data
             pack_version = data['version']
@@ -585,7 +595,7 @@ def show(restart, ready):
         center(50, up.TIERS[resolution][0] + ' · Ressources manquantes', 31, '#ffdc83')
         center(100, 'Scannez les codes Patreon et installez les fichiers manquants à la main.', 21)
         for i, (name, ready, hint, folder) in enumerate((
-            (f'Patrix 26.3 · {size}×', textures, '5 ZIP sans les décompresser', 'game/resourcepacks/'),
+            (f'Patrix 26.4 · {size}×', textures, '5 ZIP sans les décompresser', 'game/resourcepacks/'),
             ('Physics Mod Pro', physics, 'JAR Fabric v190b · Minecraft 26.4', 'visuals/'),
         )):
             x = 90 + 560*i
@@ -782,10 +792,12 @@ def show(restart, ready):
                 stone(*keys_rect[i],label,cursor==i,21 if i < len(keypad) else 18)
             center(548,'Souris, clavier ou manette · A pour saisir · B pour revenir',17)
             center(585,feedback or 'Le code est mémorisé sur cet appareil.',17,'#ffffaa')
-        elif busy == 'hd':
+        elif busy in ('hd', 'textures'):
             done,total,filename = transfer
             panel(170,230,940,250)
-            center(265, filename if done < total else 'Vérification et application du profil…', 22, width=870)
+            if busy == 'textures':
+                center(245, 'Mise à jour des textures', 24)
+            center(285 if busy == 'textures' else 265, filename if done < total else 'Vérification et application du profil…', 22, width=870)
             center(330, f'{done/up.MiB:.1f} / {total/up.MiB:.1f} Mio  ·  {100*done//total} %', 22)
             p.draw.rect(canvas, '#263643', (240,393,800,18))
             p.draw.rect(canvas, '#80e7c2', (240,393,800*done//total,18))
@@ -843,7 +855,10 @@ def show(restart, ready):
                 stone(180+n*470,421,440,52,label,n==button,20)
         present()
 
-    if current and not auto_file.exists(): start('check')
+    if current and up.texture_update_pending(root):
+        start('textures')
+    elif current and not auto_disabled:
+        start('check')
     draw()
     # The stable bootstrap keeps its rollback copy until the new menu draws.
     pending = root/'backups/launcher/pending'
@@ -890,7 +905,7 @@ def show(restart, ready):
         for e in p.event.get():
             move = 0
             ok = back = False
-            if busy in ('batch', 'graphics', 'hd', 'private') or up.stop_install.is_set(): continue
+            if busy in ('batch', 'graphics', 'hd', 'private', 'textures') or up.stop_install.is_set(): continue
             if e.type == p.QUIT and busy != 'install':
                 if login: login.cancel()
                 return False

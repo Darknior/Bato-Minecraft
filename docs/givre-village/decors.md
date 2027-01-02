@@ -1,4 +1,6 @@
-# Givre & Village · Décors
+# Givre & Village · Décors historiques
+
+Depuis Patrix 26.4, le complément laisse ces décors au pack officiel. Ces captures montrent notre ancienne version.
 
 [Personnages](README.md) · **Décors** · [Packs de textures](../../textures/)
 
