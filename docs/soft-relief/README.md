@@ -2,7 +2,7 @@
 
 [Launcher guide](../../README.md#graphics-on-first-launch) · [Published 0.6.2 notes](../0.6.2/README.md)
 
-This branch recognises an existing local setup for three floor materials. Select **Graphics presets → Ultra Realistic** and choose Balanced or Max. Mini and the other presets keep their existing rendering paths.
+Launcher 0.6.3 recognises an existing local setup for three floor materials. Select **Graphics presets → Ultra Realistic** and choose Balanced or Max. Mini and the other presets keep their existing rendering paths.
 
 | Tier | Required local layer in game/resourcepacks |
 | --- | --- |

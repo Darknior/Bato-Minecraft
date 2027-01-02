@@ -1,10 +1,10 @@
-# Bato Minecraft 0.5.0 gallery
+# Bato Minecraft 0.6.3 gallery
 
 [Launcher guide](../../README.md) · [Accounts](../accounts.md) · [Contribute a translation](../../langues/README.md) · [Six graphics presets](#six-graphics-presets)
 
 ![Launcher home screen](launcher.png)
 
-These 1280 × 720 captures show the launcher running on Batocera 44 in a private display. The panorama angle is fixed for comparison. Profiles and update catalogs are examples. The demonstration QR opens the project repository.
+The home screen and [texture transfer](../0.6.3/README.md) show 0.6.3 on a local test profile. The remaining 1280 × 720 captures show the launcher running on Batocera 44 in a private display. The panorama angle is fixed for comparison. Profiles and update catalogs are examples. The demonstration QR opens the project repository.
 
 ## Nine languages
 

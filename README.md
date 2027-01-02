@@ -1,4 +1,4 @@
-> **0.6.2 · Minecraft Java 26.4.1** — [Update guide and screenshots](docs/0.6.2/README.md) · [TV measurements](docs/port-26.4.1.md) · [Local builds](tools/iris/README.md) · [Avatar gallery](docs/test-264/test-264-package.md)
+> **0.6.3 · Minecraft Java 26.4.1** — [Update guide and screenshots](docs/0.6.3/README.md) · [TV measurements](docs/port-26.4.1.md) · [Local builds](tools/iris/README.md) · [Avatar gallery](docs/test-264/test-264-package.md)
 
 <p align="center">
   <img src="ui/assets/title.png" width="900" alt="Bato Minecraft • Java Edition">
@@ -28,7 +28,7 @@
 
 Bato Minecraft starts one native Java installation for one to four local players. Select **Play Minecraft** and open a world. Use SELECT to assign player one and START to join. HOTKEY + SELECT cycles F3. HOTKEY + START requests a normal shutdown. Both shortcuts follow the exit permissions assigned by Batocera through evmapy. Only player one has access by default. Independent shadows remain enabled.
 
-![Bato Minecraft 0.5.0 home screen with graphics presets, accounts, updates and language selection](docs/interface/launcher.png)
+![Bato Minecraft 0.6.3 home screen with graphics presets, accounts, updates and language selection](docs/interface/launcher.png)
 
 ![Four local players sharing one Minecraft world with Iris shaders](docs/interface/four-players.png)
 
@@ -53,6 +53,7 @@ Bato Minecraft starts one native Java installation for one to four local players
 
 | Launcher | Highlights | Explore |
 | --- | --- | --- |
+| 0.6.3 | Automatic Patrix 26.4 texture migration, transfer progress and updated villagers layer | [Release guide and tests](docs/0.6.3/README.md) · [Texture update](docs/patrix-26.4/README.md) |
 | 0.6.2 | Fabric profile migration, selected graphics indicators and Couchcraft lab.31 | [Upgrade notes and verification](docs/0.6.2/README.md) |
 | 0.6.1 | Single pack check, automatic recovery, visible installation folder and optional private HD access | [Updates](#updates) · [Graphics](#compare-six-graphics-profiles) · [Monitoring](tools/VEILLE.md) |
 | 0.6.0 | Local parties, controller guide, progression, avatar editor and Ultra Realistic tiers | [Co-op](https://github.com/Darknior/CouchcraftOmegaIris/pull/6) · [Graphics](docs/test-264/test-264-graphics.md) |
@@ -154,7 +155,7 @@ Applying a profile replaces the active texture selection and resets common visua
 
 **Optional private access (0.6.1).** Mini (32×) and public Physics work without a password. For Balanced or Max, choose **Continuer** on the missing resources screen, then enter your private code and select **Valider** to download missing files and apply the profile. **Annuler** leaves the profile unchanged. You can reuse a saved code, replace it or choose **Oublier** on the keypad. Treat the derived key and private URLs as confidential. Below 24 GiB the launcher keeps 32× textures.
 
-**Development branch** · [Local soft relief and close-up screenshots](docs/soft-relief/README.md). Balanced and Max can use existing relief files. The published 0.6.2 archive is unchanged.
+**Optional local files** · [Local soft relief and close-up screenshots](docs/soft-relief/README.md). Balanced and Max can use existing relief files. The published 0.6.2 archive is unchanged.
 
 ### Activate a pack manually
 

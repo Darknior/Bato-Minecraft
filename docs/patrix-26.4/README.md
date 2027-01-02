@@ -16,4 +16,4 @@ The public files come from [Patrix 32× release 94](https://modrinth.com/resourc
 
 The launcher verifies archive sizes and SHA-256 before switching. It preserves the previous ZIPs, other resource packs and user settings. If a download fails, the old profile stays selected. Restart to retry. Completed ZIPs are reused. The progress bar covers the Patrix transfers. The final application step also refreshes the particle fix and the matching [Givre & Village](../../textures/) layer when active.
 
-The optional component is independent of the launcher version. Existing 0.6.2 launchers pin the previous file names and checksums. They need a newer launcher build to perform this migration. Server files alone do not trigger it.
+Launcher 0.6.3 performs this migration even when the game pack already reports 0.6.2. The 0.6.2 launcher pins the previous filenames and checksums.
