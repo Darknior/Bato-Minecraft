@@ -1,3 +1,5 @@
+> **Development branch for Minecraft 26.4.1.** See the [TV test report](docs/port-26.4.1.md) and [local build instructions](tools/iris/README.md). The public installer below still targets the stable release.
+
 <p align="center">
   <img src="ui/assets/title.png" width="900" alt="Bato Minecraft • Java Edition">
 </p>

@@ -1,6 +1,7 @@
 from pathlib import Path
 import xml.etree.ElementTree as ET
 import os, sys, traceback
+import zipfile
 import base64, json, re
 from functools import lru_cache
 
@@ -141,7 +142,7 @@ FRAGMENTS = (
     'Mise à jour de Bato Minecraft', ' mise à jour compatible', ' mises à jour compatibles',
     ' conflits', ' conflit', 'Installé   ', 'Fichier existant différent : ', 'Mod incorrect : ',
     'Absent : ', 'Mod en double : ', 'Règle inconnue : ', ' requiert ', ' exclut ',
-    ' validé sur Minecraft 26.3 uniquement', 'Profil Fabric prévu pour Minecraft ',
+    ' validé sur Minecraft 26.3 et 26.4.1', 'Profil Fabric prévu pour Minecraft ',
     ' requis', 'Ressources Mojang', 'Bibliothèques Mojang', 'Client Minecraft ', 'Simulation ', ' chunks',
 )
 PARTS = re.compile('|'.join(map(re.escape, FRAGMENTS)))
@@ -718,7 +719,8 @@ def show(restart, ready):
                 stone(120,76,510,46,data[0][0],row==0,20)
                 stone(650,76,510,46,tr(data[1][0])+' : '+tr(data[1][1]),row==1,20)
             elif page=='visuals':
-                center(82,'Versions du profil · Minecraft 26.3 requis',21,'#ffffaa')
+                center(68,'Versions du profil · Minecraft 26.4.1 requis',20,'#ffffaa')
+                center(100,'Patrix 26.3 · compatibilité expérimentale',18,'#ffdf48')
             else:
                 center(82,'Installé   '+display_version(current[selected]),21,'#ffffaa')
             scenery.panel(p,canvas,(115,135,1050,387))
@@ -1016,6 +1018,12 @@ def show(restart, ready):
                     page, row, feedback = 'accounts', entries.index(chosen)+1 if chosen else 0, ''
                     continue
                 if row == 0:
+                    try:
+                        up.check_test_runtime()
+                    except (OSError, ValueError, KeyError, zipfile.BadZipFile) as exc:
+                        up.log(str(exc))
+                        page, row, feedback = 'updates', 0, str(exc)[:65]
+                        continue
                     if not online: return True
                     return ('prism', False, detected if choice == 'auto' else choice)
                 feedback = ''

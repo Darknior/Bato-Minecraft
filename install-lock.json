@@ -5,28 +5,32 @@
       "digest": "2edef9e4f81ec5ee426d023336d4cfbd7b4644e99884e7a73a6a867b70b17acf"
     },
     "fabric-api": {
-      "url": "https://cdn.modrinth.com/data/P7dR8mSH/versions/uim1dISX/fabric-api-0.170.0%2B26.3.jar",
-      "digest": "a6788f663f7ab3744611952a1515d61373beb09d8db2f2646003c0260773da8300f6081eb8b67d485a2a7472b42093b85fb8fade63c4cd0284e24c755c49e854"
+      "url": "https://cdn.modrinth.com/data/P7dR8mSH/versions/PBs6hru1/fabric-api-0.170.1%2B26.4.1.jar",
+      "digest": "376b56e67cd1fba6d07580b5fe905e7a8ae9b624aa19ea5014cee05e077c72153f50a03b6c23dc8f3f28069c86418260149201a787eb21a7aed4c07852d0f5f4"
     },
     "sodium": {
-      "url": "https://github.com/Darknior/Bato-Minecraft/releases/download/v0.2.0/sodium-fabric-0.9.4_mc26.3.lab.2.jar",
-      "digest": "fcd1413a29bce79854001c7e106888ab119f17a684e35b84ab4a01c3435829f8"
+      "package": "sodium-fabric-0.9.4_mc26.4.lab.1.jar",
+      "digest": "0c55f2db236ae1ca98c15554d58a3ade64ec6a7d56bc4bba400e5ad447b9b1bf"
     },
     "complementary-unbound": {
       "url": "https://cdn.modrinth.com/data/R6NEzAwj/versions/6R8q1g3h/ComplementaryUnbound_r5.10.1.zip",
       "digest": "a4dd92aad49c96db70c12e5958febb45aea39db9d05705b9e7cab564c3e24c7b41ed39ce900a955747f2505728198b996320117429a26854781ec47264dbad02"
     },
     "iris": {
-      "url": "https://github.com/Darknior/Iris/releases/download/lab-v0.2.0/iris-1.12.3_mc26.3.lab.2.jar",
-      "digest": "36482e56cbaa7c9bf2735bc2b12c5b6fa4f551e8ccb24cc212de03de31bc9235"
+      "package": "iris-1.12.5_mc26.4.1.lab.1.jar",
+      "digest": "63b8dd14bbf7213843baca532962b6e5f8b5658aa56b707222aa6590bed0c61d"
     },
     "couchcraft_omega": {
-      "url": "https://github.com/Darknior/CouchcraftOmegaIris/releases/download/lab-v0.4.4/couchcraft-omega-0.2.0_lab.8.jar",
-      "digest": "dd3ac0b44b4dea08236be3a1c1c5834b6314a4b14dfabce3e6568a85c0770418"
+      "package": "couchcraft-omega-0.2.0_lab.11.jar",
+      "digest": "e2b8a192de8b1f4b6c764ef259a30adc5360210a23bdae6c929d5f53080381f3"
     },
     "default-hd": {
       "url": "https://cdn.modrinth.com/data/Vo7pxueF/versions/l4pMNHhl/Default%20HD%20512x%20Demo%201.5.2.7.zip",
       "digest": "e57973b9342b222dea428b75bed499c01a9b1bf455b005439add876a59930539733c8ac1560aa3f0cf996f5a1c6bf50ae9a95d3ddc9a5c59ff579a172fb40266"
+    },
+    "viafabricplus": {
+      "url": "https://cdn.modrinth.com/data/rIC2XJV4/versions/LtfhykQz/ViaFabricPlus-5.2.2.jar",
+      "digest": "2b31db83c5768d4ece66dd920d00e7c127ca1d1bb3a7d3ffe729def3b7647d7b"
     }
   },
   "fabric": {

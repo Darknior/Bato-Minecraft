@@ -153,7 +153,8 @@
     "Règle inconnue : ": "未知规则 — ",
     " requiert ": " 需要 ",
     " exclut ": " 排斥 ",
-    " validé sur Minecraft 26.3 uniquement": " 仅在 Minecraft 26.3 上验证",
+    " validé sur Minecraft 26.3 et 26.4.1": " 已在 Minecraft 26.3 和 26.4.1 上测试",
+    "Patrix 26.3 · compatibilité expérimentale": "Patrix 26.3 · 实验性兼容",
     "Profil Fabric prévu pour Minecraft ": "Fabric 配置适用于 Minecraft ",
     " requis": " 必需",
     "ressources et bibliothèques": "资源和库",
@@ -228,7 +229,7 @@
     "Risque de blocage du jeu ou de la connexion en ligne.": "游戏可能无法启动，或无法在线登录。",
     "Ultra réaliste": "超写实",
     "Matériaux en relief, eau et lumières réalistes.": "立体材质、逼真的水面与光影。",
-    "Minecraft 26.3 requis": "需要 Minecraft 26.3",
+    "Minecraft 26.4.1 requis": "需要 Minecraft 26.4.1",
     "Versions du profil": "预设版本",
     "Appliquer depuis les profils graphiques": "从画质预设中应用",
     "Installé": "已安装"

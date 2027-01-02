@@ -102,7 +102,7 @@ def inspect(item, mc, required_java, current_java):
     key, v = item['key'], item['version']
     if key == 'java' and int(v.split('.')[0]) < required_java:
         raise ValueError('Java ' + str(required_java) + ' requis')
-    tested = (key == 'prism' and v == PRISM and current_java == JAVA or key == 'java' and v == JAVA) and mc == '26.3'
+    tested = (key == 'prism' and v == PRISM and current_java == JAVA or key == 'java' and v == JAVA) and (mc == '26.3' or (key == 'java' and mc == '26.4.1'))
     return item, None, [] if tested else [UNTESTED]
 
 

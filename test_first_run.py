@@ -35,7 +35,7 @@ class FirstRun(unittest.TestCase):
             packs = root / 'game/resourcepacks'
             packs.mkdir(parents=True, exist_ok=True)
             (packs / u.texture_name(first.TEXTURE)).touch()
-        version = {'id': '26.3', 'type': 'release', 'url': 'sample', 'sha1': 'sample'}
+        version = {'id': first.MC, 'type': 'release', 'url': 'sample', 'sha1': 'sample'}
         with patch.object(first, 'dependencies', dependencies), \
              patch.object(u, 'fetch', return_value=json.dumps({'versions':[version]})), \
              patch.object(u, 'official', return_value=b'{}'), \
@@ -45,7 +45,7 @@ class FirstRun(unittest.TestCase):
                 first.install(lambda _: None)
             self.assertFalse((self.root / 'base.json').exists())
             first.install(lambda _: None)
-        self.assertEqual(u.base(), ('26.3', '0.20.1'))
+        self.assertEqual(u.base(), (first.MC, '0.20.1'))
         self.assertEqual(u.read(self.root / 'player.json')['nickname'], 'Alex')
         self.assertEqual((self.root / 'game/saves').resolve(), self.root / 'worlds')
         self.assertFalse((self.root / '.installing').exists())

@@ -14,15 +14,19 @@ def files(root, pattern):
 
 
 def build(source, name, version, changes, repo):
-    with zipfile.ZipFile(source) as jar:
-        content = {key: jar.read(key) for key in jar.namelist()}
+    content = {}
+    if source:
+        with zipfile.ZipFile(source) as jar:
+            content = {key: jar.read(key) for key in jar.namelist()}
     content.update(changes)
     meta = json.loads(content['fabric.mod.json'])
     meta['version'] = version
     meta.setdefault('contact', {})['sources'] = 'https://github.com/Darknior/' + repo
     if name == 'couchcraft-omega':
         meta['name'] = 'CouchcraftOmegaIris'
-        meta.pop('breaks', None)
+        meta['contact']['issues'] = meta['contact']['sources'] + '/issues'
+    if name == 'iris':
+        meta['depends']['minecraft'] = '26.4.1'
     if name == 'sodium-fabric':
         meta['name'] = 'Sodium (Bato Minecraft terrain patch)'
     content['fabric.mod.json'] = json.dumps(meta, indent=2).encode()
@@ -33,10 +37,10 @@ def build(source, name, version, changes, repo):
 
 
 cc = files(Path('out/cc'), '*.class')
-for resource in ('couchcraft.mixins.json', 'assets/couchcraft/lang/fr_fr.json'):
-    cc[resource] = (resources / resource).read_bytes()
-build('original/omega.jar', 'couchcraft-omega', '0.2.0+lab.3', cc, 'CouchcraftOmegaIris')
-build('original/iris.jar', 'iris', '1.12.3+mc26.3.lab.2', files(Path('out/ir'), '*.class'), 'Iris')
+cc.update(files(resources, '*'))
+cc['LICENSE'] = (repos / 'CouchcraftOmegaIris/LICENSE').read_bytes()
+build(None, 'couchcraft-omega', '0.2.0+lab.11', cc, 'CouchcraftOmegaIris')
+build('original/iris.jar', 'iris', '1.12.5+mc26.4.1.lab.1', files(Path('out/ir'), '*.class'), 'Iris')
 notices = {'META-INF/sodium/' + key: data for key, data in files(sodium / 'thirdparty', '*').items()}
 notices['META-INF/sodium/LICENSE.md'] = (sodium / 'LICENSE.md').read_bytes()
-build('sodium-lab.jar', 'sodium-fabric', '0.9.4+mc26.3.lab.2', notices, 'Bato-Minecraft')
+build('sodium-lab.jar', 'sodium-fabric', '0.9.4+mc26.4.lab.1', notices, 'Bato-Minecraft')

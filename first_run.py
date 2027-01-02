@@ -13,7 +13,7 @@ import updates as u
 from launch import setup_worlds
 
 TEXTURE = '1.5.2.7'
-MC, LOADER = '26.3', '0.20.1'
+MC, LOADER = '26.4.1', '0.20.1'
 PACK = 'ComplementaryUnbound_r5.10.1.zip'
 
 
@@ -66,8 +66,12 @@ def dependencies(root, report):
             u.require(hashlib.new(algorithm, dst.read_bytes()).hexdigest() == digest,
                       'Fichier existant différent : ' + dst.name)
             continue
-        local = root / 'packages' / Path(spec['url']).name if key == 'couchcraft_omega' else None
-        data = checked(**spec, local=local)
+        if 'package' in spec:
+            local = u.under(root / 'packages', spec['package'])
+            u.require(local.is_file(), 'Fichier absent · ' + local.name)
+            data = checked(None, spec['digest'], local)
+        else:
+            data = checked(**spec)
         if key == 'default-hd':
             u.validate_texture(data)
         elif pack:
