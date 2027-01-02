@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <strong><a href="https://github.com/Darknior/Bato-Minecraft/releases/tag/v0.6.2">Bato Minecraft 0.6.2</a> · Minecraft Java 26.4.1 · Fabric Loader 0.20.1 · Couchcraft lab.31</strong><br>
+  <strong><a href="https://github.com/Darknior/Bato-Minecraft/releases/tag/v0.6.3">Bato Minecraft 0.6.3</a> · Minecraft Java 26.4.1 · Fabric Loader 0.20.1 · Couchcraft lab.31</strong><br>
   <strong>Tested on <a href="https://github.com/batocera-linux/batocera.linux">Batocera</a> v44 stable and v45 beta</strong><br>
   Linux x86-64 · EmulationStation → Ports
 </p>
@@ -13,7 +13,7 @@
   <a href="#install-from-ports">Install</a> ·
   <a href="#release-history">Releases</a> ·
   <a href="#compare-six-graphics-profiles">Graphics</a> ·
-  <a href="https://github.com/Darknior/Bato-Minecraft/blob/v0.6.2/docs/givre-village/README.md">Givre &amp; Village</a> · <a href="https://github.com/Darknior/Bato-Minecraft/blob/v0.6.2/docs/givre-village/decors.md">Blocks</a> · <a href="https://github.com/Darknior/Bato-Minecraft/tree/v0.6.2/textures">Texture packs</a> ·
+  <a href="https://github.com/Darknior/Bato-Minecraft/blob/v0.6.3/docs/givre-village/README.md">Givre &amp; Village</a> · <a href="https://github.com/Darknior/Bato-Minecraft/blob/v0.6.3/docs/givre-village/decors.md">Blocks</a> · <a href="https://github.com/Darknior/Bato-Minecraft/tree/v0.6.3/textures">Texture packs</a> ·
   <a href="#four-player-performance">Benchmarks</a> ·
   <a href="#menu-language">Languages</a> ·
   <a href="#contribute">Contribute</a></strong>
@@ -25,15 +25,23 @@
   <strong><a href="tools/sodium/README.md">Sodium</a></strong> · Terrain patch
 </p>
 
-Play Minecraft Java with up to four people on one Batocera display. [Install from Ports](#install-from-ports) for a new setup. **Already on 0.6.0 or 0.6.1?** Open **Ports → Bato Minecraft** while online and accept the pack update. If you postponed it, choose **Updates → Check now**.
+Play Minecraft Java with up to four people on one Batocera display. [Install from Ports](#install-from-ports) for a new setup. **Already installed?** Close Minecraft, then open **Ports → Bato Minecraft** online. The launcher handles the texture update automatically. Keep the port open until the progress bar finishes.
 
-![Bato Minecraft 0.6.1 home screen showing Minecraft 26.4.1 and the Updates button](docs/0.6.1/home.png)
+![Bato Minecraft 0.6.3 home screen](docs/interface/launcher.png)
 
 ## Updates
 
+### Bato Minecraft 0.6.3 · Patrix 26.4
+
+The free 32× pack and the selected Ultra Realistic tier update once. Completed files are verified and reused if a transfer stops. Givre & Village keeps the villagers and Frostbite while Patrix supplies the new blocks and items. The game pack stays at 0.6.2 with Couchcraft lab.31.
+
+![One-time texture update with progress](docs/0.6.3/progress.png)
+
+[Download 0.6.3](https://github.com/Darknior/Bato-Minecraft/releases/tag/v0.6.3) · [Transfer sizes and validation](docs/0.6.3/README.md) · [Texture guide](https://github.com/Darknior/Bato-Minecraft/blob/v0.6.3/docs/patrix-26.4/README.md)
+
 ### Bato Minecraft 0.6.2 · Minecraft Java 26.4.1 · Couchcraft lab.31
 
-Exit the port completely and reopen **Ports → Bato Minecraft** online. Accept the pack update or choose **Updates → Check now → Continue**. If the launcher asks you to restart, reopen it once more.
+For installations with a game pack older than 0.6.2, accept the pack update or choose **Updates → Check now → Continue**. If the launcher asks you to restart, reopen it once more.
 
 | Area | Changes |
 | --- | --- |
@@ -81,15 +89,17 @@ At the party screen, guests press **A** to join and **B** to leave. **X** create
 
 ![Four local players sharing one Minecraft world with Iris shaders](docs/interface/four-players.png)
 
-[Controller and avatar gallery](https://github.com/Darknior/CouchcraftOmegaIris#play) · [TV measurements](https://github.com/Darknior/Bato-Minecraft/blob/v0.6.2/docs/port-26.4.1.md) · [0.6.2 source](https://github.com/Darknior/Bato-Minecraft/tree/v0.6.2)
+[Controller and avatar gallery](https://github.com/Darknior/CouchcraftOmegaIris#play) · [TV measurements](https://github.com/Darknior/Bato-Minecraft/blob/v0.6.3/docs/port-26.4.1.md) · [0.6.3 source](https://github.com/Darknior/Bato-Minecraft/tree/v0.6.3)
 
 ### Givre & Village
+
+The comparison below documents the earlier block textures. Patrix 26.4 now supplies those materials.
 
 | Original blocks | HD ice, calcite and snow |
 | --- | --- |
 | [![Original wall](docs/0.6.1/beforeWALL.webp)](docs/0.6.1/beforeWALL.webp) | [![HD wall](docs/0.6.1/afterWALL.webp)](docs/0.6.1/afterWALL.webp) |
 
-[Compare 30 characters](https://github.com/Darknior/Bato-Minecraft/blob/v0.6.2/docs/givre-village/README.md) · [Compare blocks and cracked ice](https://github.com/Darknior/Bato-Minecraft/blob/v0.6.2/docs/givre-village/decors.md) · [Texture packs](https://github.com/Darknior/Bato-Minecraft/tree/v0.6.2/textures)
+[Compare 30 characters](https://github.com/Darknior/Bato-Minecraft/blob/v0.6.3/docs/givre-village/README.md) · [Compare blocks and cracked ice](https://github.com/Darknior/Bato-Minecraft/blob/v0.6.3/docs/givre-village/decors.md) · [Texture packs](https://github.com/Darknior/Bato-Minecraft/tree/v0.6.3/textures)
 
 ## The new menu
 
@@ -110,6 +120,7 @@ At the party screen, guests press **A** to join and **B** to leave. **X** create
 
 | Launcher | Highlights | Explore |
 | --- | --- | --- |
+| [0.6.3](https://github.com/Darknior/Bato-Minecraft/releases/tag/v0.6.3) | One-time Patrix 26.4 migration and updated Givre & Village | [Guide and tests](docs/0.6.3/README.md) |
 | [0.6.2](https://github.com/Darknior/Bato-Minecraft/releases/tag/v0.6.2) | Fabric migration, selected graphics profile, enclosed views and up to four avatar colours | [Update guide](#updates) |
 | [0.6.1](https://github.com/Darknior/Bato-Minecraft/releases/tag/v0.6.1) | Pack checks and repair, visible install folder, two colours per garment, wheel fix and renderer labels | [Updates](#updates) · [Graphics](#compare-six-graphics-profiles) · [Monitoring](tools/VEILLE.md) |
 | [0.6.0](https://github.com/Darknior/Bato-Minecraft/releases/tag/v0.6.0) | Local parties, controller guide, progression, avatar editor and Ultra Realistic tiers | [Co-op](https://github.com/Darknior/CouchcraftOmegaIris/pull/6) · [Graphics](https://github.com/Darknior/Bato-Minecraft/blob/v0.6.1/docs/test-264/test-264-graphics.md) |
@@ -191,9 +202,9 @@ Open **Graphics presets** before launching Minecraft. Moving through the list pr
 | HD detail | 20 / 12 | Default HD 512× | Off |
 | Lighting | 24 / 16 | Minecraft | Complementary Unbound |
 | Ultra | 32 / 32 | Default HD 512× | Complementary Unbound |
-| [Ultra Realistic](https://github.com/Darknior/Bato-Minecraft/blob/v0.6.2/docs/port-26.4.1.md#patrix-resolution-and-shared-shader-data) | 12 / 6 · 16 / 8 · 32 / 12 | Patrix 32× · 128× · 256× | Derivative 26.5 |
+| [Ultra Realistic](https://github.com/Darknior/Bato-Minecraft/blob/v0.6.3/docs/port-26.4.1.md#patrix-resolution-and-shared-shader-data) | 12 / 6 · 16 / 8 · 32 / 12 | Patrix 32× · 128× · 256× | Derivative 26.5 |
 
-The 26.4.1 launcher installs the free 32× set. HD packs are optional and require their original ZIPs. [Bato Givre & Village](https://github.com/Darknior/Bato-Minecraft/raw/v0.6.2/textures/Bato-Givre-Village-1.0.0.zip) is a separate add-on.
+The 26.4.1 launcher installs the free 32× set. HD packs are optional and require their original ZIPs. [Bato Givre & Village](https://github.com/Darknior/Bato-Minecraft/tree/v0.6.3/textures) is a separate add-on.
 
 | Essential | Horizon | HD detail |
 | --- | --- | --- |
@@ -207,7 +218,7 @@ Essential reproduces the distances observed in our VM. Try Horizon for longer vi
 
 Applying a profile replaces the active texture selection and resets common visual effects. Ultra Realistic selects Vulkan. Leaving it restores your previous graphics backend. Screen mode, frame limit, FOV, controls and worlds are preserved. The launcher temporarily backs up the previous options and Iris settings under `backups/updates/` before writing either file. These settings are local to the installation even when worlds live on a shared drive.
 
-**Missing resources (0.6.1).** Confirming Balanced (128×) or Max (256×) shows two offline QR codes if either resource is missing. Place the five [Patrix](https://www.patreon.com/patrix) 26.3 ZIPs (basic, addon, bonus, items, mobs) in `roms/ports/Bato Minecraft/game/resourcepacks/` without extracting them and the [Physics Mod Pro](https://www.patreon.com/Haubna) Fabric v190b JAR for 26.4 in `roms/ports/Bato Minecraft/visuals/`. For renamed or TEST installations, follow the paths shown in the menu. Return cancels without changing profiles. If both resources are present, the profile applies directly.
+**Missing resources (0.6.1).** Confirming Balanced (128×) or Max (256×) shows two offline QR codes if either resource is missing. Place the five [Patrix](https://www.patreon.com/patrix) 26.4 ZIPs (basic, addon, bonus, items, mobs) in `roms/ports/Bato Minecraft/game/resourcepacks/` without extracting them and the [Physics Mod Pro](https://www.patreon.com/Haubna) Fabric v190b JAR for 26.4 in `roms/ports/Bato Minecraft/visuals/`. For renamed or TEST installations, follow the paths shown in the menu. Return cancels without changing profiles. If both resources are present, the profile applies directly.
 
 **Optional private access (0.6.1).** Mini (32×) and public Physics work without a password. For Balanced or Max, choose **Continuer** on the missing resources screen, then enter your private code and select **Valider** to download missing files and apply the profile. **Annuler** leaves the profile unchanged. You can reuse a saved code, replace it or choose **Oublier** on the keypad. Treat the derived key and private URLs as confidential. Below 24 GiB the launcher keeps 32× textures.
 
@@ -253,7 +264,7 @@ When you select Vulkan in Minecraft, the launcher uses native Wayland in a Batoc
 - `player.json` contains the local nickname. Close the game before editing it. Keep your profile private.
 - `logs/updates.log` records setup failures. `logs/minecraft.log` records game startup.
 
-From the [0.6.2 source tree](https://github.com/Darknior/Bato-Minecraft/tree/v0.6.2), run `python3 package_ports.py` from the source directory. Extract the resulting ZIP into Ports, including its hidden `.bato-minecraft` directory. The archive keeps this name for compatibility with older updaters. The new launcher moves it to `Bato Minecraft/` on first launch. The packager only includes launcher files and documentation.
+From the [0.6.3 source tree](https://github.com/Darknior/Bato-Minecraft/tree/v0.6.3), run `python3 package_ports.py` from the source directory. Extract the resulting ZIP into Ports, including its hidden `.bato-minecraft` directory. The archive keeps this name for compatibility with older updaters. The new launcher moves it to `Bato Minecraft/` on first launch. The packager only includes launcher files and documentation.
 
 ## Pack maintenance
 
